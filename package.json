@@ -9,9 +9,13 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "start": "node src/cli.ts up",
+    "test": "node --test 'test/*.test.ts'",
     "typecheck": "tsc --noEmit",
     "vault:theft-test": "node scripts/vault-theft-test.ts",
-    "vault:till-test": "node scripts/till-test.ts"
+    "vault:till-test": "node scripts/till-test.ts",
+    "test:live": "node scripts/live-test.ts",
+    "test:official": "node scripts/official-suite.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"
@@ -19,5 +23,8 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "typescript": "^7.1.2"
+  },
+  "bin": {
+    "kassa": "src/cli.ts"
   }
 }

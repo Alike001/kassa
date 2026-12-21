@@ -1,10 +1,37 @@
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import * as S from '@stellar/stellar-sdk';
+
+// Node gives each address only 250 ms to connect, too little on slow networks.
+setDefaultAutoSelectFamilyAttemptTimeout(5_000);
 
 export const PASSPHRASE = S.Networks.TESTNET;
 export const rpc = new S.rpc.Server('https://soroban-testnet.stellar.org');
+export const horizon = new S.Horizon.Server('https://horizon-testnet.stellar.org');
 
 const POLL_MS = 1_000;
 const POLL_TRIES = 60;
+const READ_TRIES = 4;
+/** After this a transaction can never land, so it is safe to replace. */
+const VALID_SECONDS = 60;
+const SEND_TRIES = 4;
+
+/**
+ * Public RPC servers sometimes drop a request or answer from a node that is
+ * behind. Repeating a read is always safe. Never wrap a submission in this.
+ */
+export async function patiently<T>(readOnly: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await readOnly();
+    } catch (error) {
+      if (attempt === READ_TRIES) throw error;
+      await new Promise((done) => setTimeout(done, attempt * POLL_MS));
+    }
+  }
+}
+
+/** Thrown when the network refused to accept a transaction, so it can never land. */
+export class Rejected extends Error {}
 
 /** Thrown when a transaction reached the ledger and failed there. */
 export class FailedOnChain extends Error {
@@ -29,29 +56,46 @@ function failureReason(events: S.xdr.DiagnosticEvent[] = []) {
 }
 
 export async function build(source: S.Keypair, ops: S.xdr.Operation[], skipSequence = 0) {
-  const account = await rpc.getAccount(source.publicKey());
+  const account = await patiently(() => rpc.getAccount(source.publicKey()));
   for (let i = 0; i < skipSequence; i++) account.incrementSequenceNumber();
   const builder = new S.TransactionBuilder(account, { fee: '1000000', networkPassphrase: PASSPHRASE });
   for (const op of ops) builder.addOperation(op);
-  let tx = builder.setTimeout(180).build();
+  let tx = builder.setTimeout(VALID_SECONDS).build();
   if (tx.operations[0]?.type === 'invokeHostFunction') tx = await rpc.prepareTransaction(tx);
   tx.sign(source);
   return tx;
 }
 
-export async function submit(tx: S.Transaction) {
-  const sent = await rpc.sendTransaction(tx);
-  if (sent.status === 'ERROR') throw new Error(`rejected: ${JSON.stringify(sent.errorResult)}`);
-  for (let i = 0; i < POLL_TRIES; i++) {
-    const result = await rpc.getTransaction(sent.hash);
-    if (result.status === 'SUCCESS') return { hash: sent.hash, value: result.returnValue };
-    if (result.status === 'FAILED') throw new FailedOnChain(sent.hash, failureReason(result.diagnosticEventsXdr));
-    await new Promise((done) => setTimeout(done, POLL_MS));
-  }
-  throw new Error(`transaction ${sent.hash} was not confirmed in time`);
+export async function broadcast(tx: S.Transaction): Promise<string> {
+  const { status, hash, errorResult } = await rpc.sendTransaction(tx);
+  if (status === 'ERROR' || status === 'TRY_AGAIN_LATER') throw new Rejected(`${status} ${JSON.stringify(errorResult ?? '')}`);
+  return hash;
 }
 
-export const send = async (source: S.Keypair, ...ops: S.xdr.Operation[]) => submit(await build(source, ops));
+export async function confirm(hash: string) {
+  for (let i = 0; i < POLL_TRIES; i++) {
+    const result = await patiently(() => rpc.getTransaction(hash));
+    if (result.status === 'SUCCESS') return { hash, value: result.returnValue };
+    if (result.status === 'FAILED') throw new FailedOnChain(hash, failureReason(result.diagnosticEventsXdr));
+    await new Promise((done) => setTimeout(done, POLL_MS));
+  }
+  throw new Error(`transaction ${hash} was not confirmed in time`);
+}
+
+export const submit = async (tx: S.Transaction) => confirm(await broadcast(tx));
+
+/** Build, sign and submit. Rebuilds only when the network never accepted the last try. */
+export async function send(source: S.Keypair, ...ops: S.xdr.Operation[]) {
+  for (let attempt = 1; ; attempt++) {
+    const tx = await build(source, ops);
+    try {
+      return await submit(tx);
+    } catch (error) {
+      if (!(error instanceof Rejected) || attempt === SEND_TRIES || /auth/i.test(error.message)) throw error;
+      await new Promise((done) => setTimeout(done, attempt * 2 * POLL_MS));
+    }
+  }
+}
 
 /** Read-only contract call. */
 export async function read(contract: string, method: string, ...args: S.xdr.ScVal[]) {
@@ -60,7 +104,7 @@ export async function read(contract: string, method: string, ...args: S.xdr.ScVa
     .addOperation(new S.Contract(contract).call(method, ...args))
     .setTimeout(60)
     .build();
-  const sim = await rpc.simulateTransaction(tx);
+  const sim = await patiently(() => rpc.simulateTransaction(tx));
   if (S.rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
   return S.scValToNative(sim.result!.retval);
 }

@@ -1,29 +1,29 @@
 {
   "network": "testnet",
-  "ranAt": "2026-12-21T16:48:33.879Z",
-  "vault": "CCWTYKDD2PWZUCUFDESMKOGNCMLGJBG46NUXRGMR6DEMRMIQUUJ7MWTD",
-  "token": "CCTGWASOALUBWNYHIZSY6FQ7ZP7XKEHJND7JSBURXC4F57Q34TCHFOMA",
-  "till": "GBWMMQU6O6DZAHVABWJ4HEYLKFLZYPYR7E27GQW3GNYAYBHT2FVJXPYN",
+  "ranAt": "2026-12-21T17:12:33.825Z",
+  "vault": "CBEMUN5GFES3PGO5DZPF7EWZX5IETKEY4G7SSBDLIE6YYKB2HS4EZR2G",
+  "token": "CDAB46QSB5H2HFUTWG6FIVOIV6PDZR5PZKGHJULOAN2WKN3HDWKEQJF3",
+  "till": "GDSREWUIBRUAEE26EBJT7OEIUGJNYU7LUHXABROUCHBVBARNAPHZVXCF",
   "steps": [
     {
       "step": "till approves the vault",
-      "tx": "ed6de5ee31dfcb0ea8ab7a273f82243dcf2f268461d6933f6fd8cb1638344232"
+      "tx": "717027c241e47ca12bb092259fd77a8c1c5031545b7085c61a79e6c8dc2f058c"
     },
     {
       "step": "till key disabled, owner offline key added",
-      "tx": "c117b4fdc3688ff5559f4faf009b93392417bcbbab9d3f6b2b1e1ad8eb747698"
+      "tx": "63c37960c8a6248e2756f4e16dcd44fb1aa4dca0637997d875f387f7f6b63456"
     },
     {
       "step": "customer pays the till at an M address",
-      "tx": "3fc6f07a661ede60e20842d09b18c9c647aa7ad1185711ea0fac885e3f94fe8d"
+      "tx": "5a2f9505536ad935fa5e1b7525b9d830ba2c3fe8fb165c5a7e28e508cdfb7607"
     },
     {
       "step": "customer pays the till with an old-style memo",
-      "tx": "e9f6e3b41c125d0250a989ee9126ef4ea019df6352d36726409825717b4996fa"
+      "tx": "b3e8b3fcdb658f6f36286016311bc415e6a179f147c6abb870b87ef49679e450"
     },
     {
       "step": "customer pays the vault at a W address",
-      "tx": "f550ba3c0a2ce7dc2b7213aafc229537684ae6e7166abe33359789167986c5bc"
+      "tx": "19a78ad2263db45b18f303301ad80e74a3a1635b234b2314aa5d5632a3c63b7b"
     },
     {
       "step": "one event stream reported all three with the right numbers"
@@ -33,7 +33,7 @@
     },
     {
       "step": "a stranger triggers collect",
-      "tx": "fa98cf669fda848d9265bc6c5e3e31bc03ed4acc6ce58b665fa4e916be20e03d"
+      "tx": "0e4760f6795b4d64a379a2d50e1909c412f713f2d498e0915690ac86e2e8961f"
     },
     {
       "step": "all 30 landed in the vault, none with the stranger"

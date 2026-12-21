@@ -1,0 +1,351 @@
+// The web server: SEP-1, 10, 12, 24 and 38, the bank's webhook and the desk.
+import { randomUUID } from 'node:crypto';
+import * as S from '@stellar/stellar-sdk';
+import { Auth, sameSecret } from './auth.ts';
+import { signatureMatches } from './bank.ts';
+import { PASSPHRASE } from './chain.ts';
+import type { Config, Secrets } from './config.ts';
+import { Refused, type Engine } from './engine.ts';
+import { HttpError, type Handler, type Reply, type Request } from './http.ts';
+import { dealFromBuy, dealFromSell, format, parse, ratio, type Side } from './money.ts';
+import { formPage, transferPage } from './pages.ts';
+import type { BankPayout, Customer, Held, Payout, Quote, Transfer } from './store.ts';
+import type { Worker } from './worker.ts';
+
+const FORM_SECONDS = 3_600;
+const QUOTE_SECONDS = 300;
+const DETAILS = {
+  first_name: 'Your first name',
+  last_name: 'Your last name',
+  email_address: 'Your email address',
+} as const;
+const OPTIONAL_DETAILS = {
+  bank_account_number: 'Bank account for cash-outs',
+  bank_number: 'Bank code',
+  bank_account_type: 'Type of bank account',
+} as const;
+const ACCOUNT = (a: string) => S.StrKey.isValidEd25519PublicKey(a) || S.StrKey.isValidMed25519PublicKey(a) || S.StrKey.isValidContract(a);
+
+export function createApp(engine: Engine, worker: Worker, config: Config, secrets: Secrets): Handler {
+  const { store } = engine;
+  const auth = new Auth(store, config, secrets);
+  const assets: Record<Side, string> = {
+    token: `stellar:${config.token.code}:${config.token.issuer}`,
+    fiat: `iso4217:${config.fiat.code}`,
+  };
+  const delivery = [{ name: 'bank_transfer', description: `Transfer to or from a bank account in ${config.fiat.code}` }];
+  const decimals: Record<Side, number> = { token: 7, fiat: 2 };
+  const html = (body: string): Reply => ({ type: 'text/html; charset=utf-8', body });
+  const poke = () => void worker.tick();
+
+  // ---- SEP-1 -------------------------------------------------------------
+  const toml = `VERSION = "2.0.0"
+NETWORK_PASSPHRASE = "${PASSPHRASE}"
+ACCOUNTS = ["${config.till}"]
+SIGNING_KEY = "${config.signingKey}"
+WEB_AUTH_ENDPOINT = "${config.url}/auth"
+KYC_SERVER = "${config.url}/sep12"
+TRANSFER_SERVER_SEP0024 = "${config.url}/sep24"
+ANCHOR_QUOTE_SERVER = "${config.url}/sep38"
+
+[DOCUMENTATION]
+ORG_NAME = "${config.name}"
+
+[[CURRENCIES]]
+code = "${config.token.code}"
+issuer = "${config.token.issuer}"
+status = "test"
+is_asset_anchored = false
+anchor_asset_type = "crypto"
+desc = "Practice token on Stellar testnet. It has no value."
+`;
+
+  // ---- SEP-12 ------------------------------------------------------------
+  const customer = (owner: string, memo = '') => store.one<Customer>('select * from customers where owner = ? and memo = ?', owner, memo);
+
+  /** Practice check: complete details are accepted. A real check plugs in here. */
+  function saveCustomer(owner: string, memo: string, given: Record<string, string>): string {
+    const existing = customer(owner, memo);
+    const fields: Record<string, string> = existing ? JSON.parse(existing.fields) : {};
+    for (const name of [...Object.keys(DETAILS), ...Object.keys(OPTIONAL_DETAILS)]) {
+      const value = given[name]?.trim();
+      if (value) fields[name] = value.slice(0, 200);
+    }
+    if (fields.email_address && !/^[^\s@]+@[^\s@]+$/.test(fields.email_address)) throw new HttpError(400, 'invalid email_address');
+    const status = Object.keys(DETAILS).every((name) => fields[name]) ? 'ACCEPTED' : 'NEEDS_INFO';
+    const id = existing?.id ?? randomUUID();
+    store.run(`insert into customers (id, owner, memo, fields, status) values (?, ?, ?, ?, ?)
+      on conflict (owner, memo) do update set fields = excluded.fields, status = excluded.status`, id, owner, memo, JSON.stringify(fields), status);
+    return id;
+  }
+
+  function ownCustomer(owner: string, { id, account, memo }: Record<string, string>): Customer | undefined {
+    if (account && account !== owner.split(':')[0]) throw new HttpError(403, 'that is not your account');
+    if (!id) return customer(owner, memo ?? '');
+    const found = store.one<Customer>('select * from customers where id = ? and owner = ?', id, owner);
+    if (!found) throw new HttpError(404, 'customer not found');
+    return found;
+  }
+
+  function customerView(c: Customer | undefined) {
+    const given = c ? Object.keys(JSON.parse(c.fields)) : [];
+    const describe = (names: Record<string, string>, optional: boolean, wanted: boolean) => Object.entries(names)
+      .filter(([name]) => given.includes(name) === wanted)
+      .map(([name, description]) => [name, { type: 'string', description, optional, ...(wanted && { status: 'ACCEPTED' }) }]);
+    return {
+      ...(c && { id: c.id }),
+      status: c?.status ?? 'NEEDS_INFO',
+      fields: Object.fromEntries([...describe(DETAILS, false, false), ...describe(OPTIONAL_DETAILS, true, false)]),
+      ...(c && { provided_fields: Object.fromEntries([...describe(DETAILS, false, true), ...describe(OPTIONAL_DETAILS, true, true)]) }),
+    };
+  }
+
+  // ---- SEP-38 ------------------------------------------------------------
+  const sideOf = (asset: string | undefined): Side => {
+    if (asset === assets.token) return 'token';
+    if (asset === assets.fiat) return 'fiat';
+    throw new HttpError(400, `unsupported asset: ${asset}`);
+  };
+  const opposite = (side: Side): Side => (side === 'token' ? 'fiat' : 'token');
+
+  function checkDelivery(input: Record<string, string>) {
+    for (const method of [input.sell_delivery_method, input.buy_delivery_method]) {
+      if (method && !delivery.some(({ name }) => name === method)) throw new HttpError(400, `unsupported delivery method: ${method}`);
+    }
+  }
+
+  function deal(input: Record<string, string>) {
+    const sold = sideOf(input.sell_asset);
+    if (sideOf(input.buy_asset) === sold) throw new HttpError(400, 'sell_asset and buy_asset must differ');
+    if (!['sep6', 'sep24', 'sep31'].includes(input.context ?? '')) throw new HttpError(400, 'context must be sep6, sep24 or sep31');
+    checkDelivery(input);
+    if (!input.sell_amount === !input.buy_amount) throw new HttpError(400, 'give either sell_amount or buy_amount');
+    try {
+      const terms = input.sell_amount
+        ? dealFromSell(parse(input.sell_amount), sold, engine.pricing)
+        : dealFromBuy(parse(input.buy_amount!), sold, engine.pricing);
+      if (terms.buy <= 0n) throw new Error('the amount is too small');
+      return { sold, ...terms };
+    } catch (error) {
+      throw new HttpError(400, (error as Error).message);
+    }
+  }
+  const priceView = ({ sold, sell, buy, fee }: ReturnType<typeof deal>) => ({
+    price: ratio(sell - fee, buy),
+    total_price: ratio(sell, buy),
+    sell_amount: format(sell),
+    buy_amount: format(buy),
+    fee: { total: format(fee), asset: assets[sold] },
+  });
+  const quoteView = (q: Quote) => ({
+    id: q.id,
+    expires_at: q.expires,
+    ...priceView({ sold: q.sold, sell: BigInt(q.sell), buy: BigInt(q.buy), fee: BigInt(q.fee) }),
+    sell_asset: assets[q.sold],
+    buy_asset: assets[opposite(q.sold)],
+  });
+
+  function prices(input: Record<string, string>) {
+    checkDelivery(input);
+    const { sell_asset, sell_amount } = input;
+    const sold = sideOf(sell_asset);
+    let amount: bigint;
+    try {
+      amount = parse(sell_amount ?? '');
+    } catch {
+      throw new HttpError(400, 'sell_amount is required');
+    }
+    const { sell, fee, buy } = dealFromSell(amount, sold, engine.pricing);
+    if (buy <= 0n) throw new HttpError(400, 'the amount is too small');
+    return { buy_assets: [{ asset: assets[opposite(sold)], price: ratio(sell - fee, buy), decimals: decimals[opposite(sold)] }] };
+  }
+
+  function makeQuote(owner: string, input: Record<string, string>) {
+    const terms = deal(input);
+    const id = randomUUID();
+    const wanted = input.expire_after ? Date.parse(input.expire_after) : 0;
+    if (Number.isNaN(wanted)) throw new HttpError(400, 'invalid expire_after');
+    if (wanted > Date.now() + 24 * 3_600_000) throw new HttpError(400, 'expire_after is too far away');
+    const expires = new Date(Math.max(wanted, Date.now() + QUOTE_SECONDS * 1_000)).toISOString();
+    store.run('insert into quotes (id, owner, sold, sell, buy, fee, created, expires) values (?, ?, ?, ?, ?, ?, ?, ?)',
+      id, owner, terms.sold, String(terms.sell), String(terms.buy), String(terms.fee), new Date().toISOString(), expires);
+    return quoteView(store.one<Quote>('select * from quotes where id = ?', id)!);
+  }
+
+  // ---- SEP-24 ------------------------------------------------------------
+  function transferView(t: Transfer) {
+    const deposit = t.kind === 'deposit';
+    const [paid, received] = deposit ? [assets.fiat, assets.token] : [assets.token, assets.fiat];
+    const money = (units: string | null) => (units ? format(BigInt(units)) : undefined);
+    return {
+      id: t.id,
+      kind: t.kind,
+      status: t.status,
+      more_info_url: `${config.url}/transfer/${t.id}?token=${auth.issue(t.id, FORM_SECONDS, 'form')}`,
+      amount_in: money(t.amount_in),
+      amount_in_asset: paid,
+      amount_out: money(t.amount_out),
+      amount_out_asset: received,
+      amount_fee: money(t.fee),
+      amount_fee_asset: paid,
+      quote_id: t.quote_id ?? undefined,
+      started_at: t.started,
+      updated_at: t.updated,
+      completed_at: t.completed,
+      stellar_transaction_id: t.stellar_tx,
+      message: t.message ?? undefined,
+      ...(deposit ? { to: t.account } : { from: t.account }),
+      ...(!deposit && t.status !== 'incomplete' && {
+        withdraw_anchor_account: config.till,
+        withdraw_memo: String(t.n),
+        withdraw_memo_type: 'id',
+      }),
+    };
+  }
+
+  function start(kind: Transfer['kind'], owner: string, body: Record<string, string>) {
+    if (body.asset_code !== config.token.code) throw new HttpError(400, 'unsupported asset_code');
+    if (body.asset_issuer && body.asset_issuer !== config.token.issuer) throw new HttpError(400, 'unsupported asset_issuer');
+    const account = body.account || owner.split(':')[0]!;
+    if (!ACCOUNT(account)) throw new HttpError(400, 'invalid account');
+    if (Object.keys(DETAILS).some((name) => body[name])) saveCustomer(owner, '', body);
+    const t = engine.open(kind, owner, account, body.quote_id);
+    return {
+      type: 'interactive_customer_info_needed',
+      url: `${config.url}/transfer/${t.id}?token=${auth.issue(t.id, FORM_SECONDS, 'form')}`,
+      id: t.id,
+    };
+  }
+
+  function find(owner: string, q: Record<string, string>) {
+    const [column, value] = q.id ? ['id', q.id] : q.stellar_transaction_id ? ['stellar_tx', q.stellar_transaction_id] : [];
+    // We give out no external ids, so none can match.
+    if (!column && q.external_transaction_id) throw new HttpError(404, 'transaction not found');
+    if (!column) throw new HttpError(400, 'id or stellar_transaction_id is required');
+    const t = store.one<Transfer>(`select * from transfers where ${column} = ? and owner = ?`, value!, owner);
+    if (!t) throw new HttpError(404, 'transaction not found');
+    return { transaction: transferView(t) };
+  }
+
+  function list(owner: string, q: Record<string, string>) {
+    if (q.asset_code !== config.token.code) throw new HttpError(400, 'unsupported asset_code');
+    const since = q.no_older_than ? new Date(q.no_older_than) : new Date(0);
+    if (Number.isNaN(since.getTime())) throw new HttpError(400, 'invalid no_older_than');
+    const limit = q.limit ? Number(q.limit) : 100;
+    if (!Number.isInteger(limit) || limit < 1) throw new HttpError(400, 'invalid limit');
+    const before = q.paging_id ? engine.transfer(q.paging_id)?.n ?? 0 : Number.MAX_SAFE_INTEGER;
+    const rows = store.all<Transfer>(
+      `select * from transfers where owner = ? and started >= ? and n < ? and (? = '' or kind = ?) order by n desc limit ?`,
+      owner, since.toISOString(), before, q.kind ?? '', q.kind ?? '', Math.min(limit, 100));
+    return { transactions: rows.map(transferView) };
+  }
+
+  function form(request: Request, id: string): Reply {
+    const token = request.query.token ?? request.body.token ?? '';
+    const t = engine.transfer(id);
+    if (!t || auth.check(token, 'form') !== id) throw new HttpError(403, 'this link has expired, please start again from your wallet');
+    if (t.status !== 'incomplete') return html(transferPage(config, t));
+    const needsDetails = () => customer(t.owner)?.status !== 'ACCEPTED';
+    if (request.method === 'GET') return html(formPage(config, t, token, needsDetails()));
+    try {
+      if (needsDetails()) saveCustomer(t.owner, '', request.body);
+      return html(transferPage(config, engine.confirm(id, request.body.amount ?? '', request.body.bank_account?.trim() ?? '')));
+    } catch (error) {
+      if (!(error instanceof Refused || error instanceof HttpError)) throw error;
+      return { status: 400, ...html(formPage(config, t, token, needsDetails(), error.message)) };
+    }
+  }
+
+  // ---- Operator desk and bank --------------------------------------------
+  function requireOperator(request: Request) {
+    const given = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1] ?? '';
+    if (!sameSecret(given, secrets.desk)) throw new HttpError(401, 'operator key required');
+  }
+  const money = <T extends { amount: string }>(row: T) => ({ ...row, amount: format(BigInt(row.amount)) });
+  const desk = async () => ({
+    books: await worker.books(),
+    alarms: Object.fromEntries(worker.alarms),
+    waiting: store.all<Transfer>("select * from transfers where status = 'pending_anchor' order by n").map(transferView),
+    held: store.all<Held>("select * from held where state <> 'returned' order by received").map(money),
+    payouts: store.all<Payout>("select * from payouts where state <> 'paid' order by created").map(money),
+    bankPayouts: store.all<BankPayout>("select * from bank_payouts where state <> 'paid' order by created").map(money),
+  });
+  function bankNotice(request: Request): Reply {
+    if (!signatureMatches(secrets.bank, request.raw, String(request.headers['x-signature'] ?? ''))) throw new HttpError(401, 'bad signature');
+    const { id, reference, amount, payer } = request.body;
+    if (!id || !reference || !amount || !payer) throw new HttpError(400, 'id, reference, amount and payer are required');
+    engine.bankIn({ id, reference, amount, payer });
+    poke();
+    return { body: { received: true } };
+  }
+
+  const on = { enabled: true, min_amount: Number(config.minAmount), max_amount: Number(config.maxAmount) };
+  const info = {
+    deposit: { [config.token.code]: on },
+    withdraw: { [config.token.code]: on },
+    fee: { enabled: false },
+    features: { account_creation: false, claimable_balances: false },
+  };
+
+  const routes: [string, RegExp, (request: Request, id: string) => Promise<Reply> | Reply][] = [
+    ['GET', /^\/\.well-known\/stellar\.toml$/, () => ({ type: 'text/plain; charset=utf-8', body: toml })],
+    ['GET', /^\/health$/, () => ({
+      status: worker.alarms.size ? 503 : 200,
+      body: { ok: !worker.alarms.size, paused: worker.paused, lastSync: worker.lastSync, alarms: [...worker.alarms.keys()] },
+    })],
+    ['GET', /^\/auth$/, (r) => ({ body: auth.challenge(r.query) })],
+    ['POST', /^\/auth$/, async (r) => ({ body: await auth.login(r.body.transaction) })],
+
+    ['GET', /^\/sep12\/customer$/, (r) => ({ body: customerView(ownCustomer(auth.require(r), r.query)) })],
+    ['PUT', /^\/sep12\/customer$/, (r) => {
+      const owner = auth.require(r);
+      const known = ownCustomer(owner, r.body);
+      return { status: 202, body: { id: saveCustomer(owner, known?.memo ?? r.body.memo ?? '', r.body) } };
+    }],
+    ['DELETE', /^\/sep12\/customer\/([A-Z0-9]+)$/, (r, account) => {
+      const found = ownCustomer(auth.require(r), { ...r.body, account });
+      if (!found) throw new HttpError(404, 'customer not found');
+      store.run('delete from customers where id = ?', found.id);
+      return { body: {} };
+    }],
+
+    ['GET', /^\/sep38\/info$/, () => ({ body: { assets: [{ asset: assets.token }, { asset: assets.fiat, country_codes: [config.fiat.country], sell_delivery_methods: delivery, buy_delivery_methods: delivery }] } })],
+    ['GET', /^\/sep38\/prices$/, (r) => ({ body: prices(r.query) })],
+    ['GET', /^\/sep38\/price$/, (r) => ({ body: priceView(deal(r.query)) })],
+    ['POST', /^\/sep38\/quote$/, (r) => ({ status: 201, body: makeQuote(auth.require(r), r.body) })],
+    ['GET', /^\/sep38\/quote\/([\w-]+)$/, (r, id) => {
+      const quote = store.one<Quote>('select * from quotes where id = ? and owner = ?', id, auth.require(r));
+      if (!quote) throw new HttpError(404, 'quote not found');
+      return { body: quoteView(quote) };
+    }],
+
+    ['GET', /^\/sep24\/info$/, () => ({ body: info })],
+    ['POST', /^\/sep24\/transactions\/deposit\/interactive$/, (r) => ({ body: start('deposit', auth.require(r), r.body) })],
+    ['POST', /^\/sep24\/transactions\/withdraw\/interactive$/, (r) => ({ body: start('withdrawal', auth.require(r), r.body) })],
+    ['GET', /^\/sep24\/transactions$/, (r) => ({ body: list(auth.require(r), r.query) })],
+    ['GET', /^\/sep24\/transaction$/, (r) => ({ body: find(auth.require(r), r.query) })],
+    ['GET', /^\/transfer\/([\w-]+)$/, form],
+    ['POST', /^\/transfer\/([\w-]+)$/, form],
+
+    ['POST', /^\/bank\/notice$/, bankNotice],
+    ['GET', /^\/desk\/api$/, async () => ({ body: await desk() })],
+    ['POST', /^\/desk\/api\/approve$/, (r) => { engine.approve(r.body.id ?? '', 'operator'); poke(); return { body: { ok: true } }; }],
+    ['POST', /^\/desk\/api\/return$/, (r) => { engine.giveBack(r.body.id ?? ''); poke(); return { body: { ok: true } }; }],
+    ['POST', /^\/desk\/api\/retry-bank$/, (r) => { engine.retryBankPayout(r.body.reference ?? ''); poke(); return { body: { ok: true } }; }],
+  ];
+
+  return async (request) => {
+    if (request.path.startsWith('/desk/api')) requireOperator(request);
+    for (const [method, pattern, handle] of routes) {
+      const match = pattern.exec(request.path);
+      if (!match || method !== request.method) continue;
+      try {
+        return await handle(request, match[1] ?? '');
+      } catch (error) {
+        if (error instanceof Refused) throw new HttpError(400, error.message);
+        throw error;
+      }
+    }
+    throw new HttpError(404, 'not found');
+  };
+}
