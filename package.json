@@ -10,7 +10,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "vault:theft-test": "node scripts/vault-theft-test.ts"
+    "vault:theft-test": "node scripts/vault-theft-test.ts",
+    "vault:till-test": "node scripts/till-test.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"

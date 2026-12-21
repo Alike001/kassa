@@ -7,9 +7,14 @@
 //! * The **admin** key stays offline. It changes the cap, replaces the
 //!   operator, pauses payouts and moves money out to cold storage.
 //!
-//! Customers fund the vault with a plain token transfer. Sending to a muxed
-//! address of this contract (`W...`, CAP-84, Protocol 30) tags the payment with
-//! the withdrawal it belongs to, so no memo is needed.
+//! Customers fund the vault in one of two ways:
+//!
+//! * A token transfer to a muxed address of this contract (`W...`, CAP-84,
+//!   Protocol 30), which carries the withdrawal number, so no memo is needed.
+//! * A classic payment to the **till**, a normal `G...` account, because most
+//!   wallets cannot pay a contract. The till has approved this contract to
+//!   spend its tokens and its own key is disabled, so anyone may call
+//!   `collect` but the money can only move here.
 
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, token::TokenClient,
@@ -26,17 +31,19 @@ const TTL_THRESHOLD: u32 = 30 * LEDGERS_PER_DAY;
 const TTL_EXTEND: u32 = 90 * LEDGERS_PER_DAY;
 
 #[contracterror]
+// Numbered from 101 because token contract errors use the low numbers, and both
+// can surface from the same call.
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 #[repr(u32)]
 pub enum Error {
     /// This payout id has already been paid.
-    AlreadyPaid = 1,
+    AlreadyPaid = 101,
     /// The payout would take the last 24 hours above the cap.
-    OverCap = 2,
+    OverCap = 102,
     /// Payouts are paused by the admin.
-    Paused = 3,
+    Paused = 103,
     /// Amounts and caps must be positive.
-    BadAmount = 4,
+    BadAmount = 104,
 }
 
 #[contracttype]
@@ -144,6 +151,18 @@ impl Vault {
         }
         .publish(&env);
         Ok(())
+    }
+
+    /// Move everything the till holds into the vault. Anyone may call this: the
+    /// destination is fixed, and it only works for accounts that approved it.
+    pub fn collect(env: Env, till: Address) -> i128 {
+        let token = TokenClient::new(&env, &load(&env).token);
+        let vault = env.current_contract_address();
+        let amount = token.balance(&till);
+        if amount > 0 {
+            token.transfer_from(&vault, &till, &vault, &amount);
+        }
+        amount
     }
 
     /// Change the daily cap. Admin only.

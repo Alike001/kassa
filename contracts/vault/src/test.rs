@@ -189,3 +189,26 @@ fn replaced_operator_key_stops_working() {
     }]);
     assert!(s.vault.try_pay(&args.0, &args.1, &args.2).is_err());
 }
+
+#[test]
+fn collect_moves_the_whole_till_into_the_vault() {
+    let s = setup();
+    let till = Address::generate(&s.env);
+    s.vault.sweep(&till, &300);
+    s.token.approve(&till, &s.vault.address, &i128::MAX, &1_000);
+    let before = s.token.balance(&s.vault.address);
+
+    s.env.set_auths(&[]);
+    assert_eq!(s.vault.collect(&till), 300);
+    assert_eq!(s.vault.collect(&till), 0);
+    assert_eq!(s.token.balance(&s.vault.address), before + 300);
+}
+
+#[test]
+fn collect_needs_the_till_to_have_approved() {
+    let s = setup();
+    let stranger = Address::generate(&s.env);
+    s.vault.sweep(&stranger, &300);
+    assert!(s.vault.try_collect(&stranger).is_err());
+    assert_eq!(s.token.balance(&stranger), 300);
+}

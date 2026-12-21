@@ -8,9 +8,9 @@ import { FailedOnChain, PASSPHRASE, build, read, send, submit } from '../src/cha
 
 const HELD = 10_000;
 const CAP = 1_000;
-const ALREADY_PAID = /Error\(Contract, #1\)/;
-const OVER_CAP = /Error\(Contract, #2\)/;
-const PAUSED = /Error\(Contract, #3\)/;
+const ALREADY_PAID = /Error\(Contract, #101\)/;
+const OVER_CAP = /Error\(Contract, #102\)/;
+const PAUSED = /Error\(Contract, #103\)/;
 const NOT_AUTHORISED = /Error\(Auth, InvalidAction\)/;
 
 const units = (n: number) => S.nativeToScVal(BigInt(n) * 10_000_000n, { type: 'i128' });
