@@ -1,0 +1,83 @@
+{
+  "network": "testnet",
+  "ranAt": "2026-12-21T16:37:49.160Z",
+  "vault": "CBRRRV4TZ5DAOLMNEVT2UIIPSIVRBN6HLLFE26WDBAHBM7OVQQUFEWDO",
+  "token": "CBMPOWTO5L72HENLDATMTPMLAD5G3XRZQQQRBPSUIXNEGQXOMFSLOEBP",
+  "wasmHash": "1228211fcb4deb7471c711bfb4a0c4323651b045b9ed9b58ac351d817f6e6186",
+  "held": 10000,
+  "dailyCap": 1000,
+  "stolen": 1000,
+  "steps": [
+    {
+      "step": "vault deployed at CBRRRV4TZ5DAOLMNEVT2UIIPSIVRBN6HLLFE26WDBAHBM7OVQQUFEWDO",
+      "result": "ok",
+      "tx": "3e6a7c777f67b242aa82096540fc62b3431e87b7c13c98317e8af326db182399"
+    },
+    {
+      "step": "vault funded with 10000, limit 1000 a day",
+      "result": "ok",
+      "tx": "99f33b33be0884a16e0d494dd4fefeec6ae803480901ad044aed7e0e934e6af1"
+    },
+    {
+      "step": "thief empties the vault with sweep",
+      "result": "refused",
+      "tx": "d10dce9f0de9f02a02cdfed789e72e2cafcb3421b36c4ff2e195ffac5f31e3df"
+    },
+    {
+      "step": "thief raises the limit",
+      "result": "refused",
+      "tx": "8c2e5090b590dd74da747950c0a7339352ac1a32e00d758d9a2ec675c430a23c"
+    },
+    {
+      "step": "thief takes everything in one payout",
+      "result": "refused"
+    },
+    {
+      "step": "thief pays themselves 600",
+      "result": "paid",
+      "tx": "3bbb8346de530f4a15443f988dc6cc9c4fd10699a70cd1b24e10e82104238e90"
+    },
+    {
+      "step": "thief sends a second 600 prepared in advance",
+      "result": "refused",
+      "tx": "e58bc347f8f7b825eb98f134a95db8afbba9cfc6209a243ba4c454a3739ca7b3"
+    },
+    {
+      "step": "thief repeats the first payout id",
+      "result": "refused"
+    },
+    {
+      "step": "thief takes the rest of the day limit",
+      "result": "paid",
+      "tx": "04f8e78e41211549dcdb85533d2cafc53f342c7a4a018e7be1c32f076ff30ddc"
+    },
+    {
+      "step": "thief tries 1 more",
+      "result": "refused"
+    },
+    {
+      "step": "owner pauses payouts",
+      "result": "ok",
+      "tx": "abd04998e365f270b9b9b5a4c97920f65139dd0e14c342a7a94cd4808743a320"
+    },
+    {
+      "step": "thief tries while paused",
+      "result": "refused"
+    },
+    {
+      "step": "owner replaces the stolen key",
+      "result": "ok",
+      "tx": "ff1c1a1d9dfe3183357b671e696c3d6aa7697b294ef74b0998f5f3caf271ec77"
+    },
+    {
+      "step": "thief tries the old key again",
+      "result": "refused",
+      "tx": "62da4fcf1688c5c7770aea10f75d52503bbca772f359db227d888b71b6fea29b"
+    },
+    {
+      "step": "new server key pays a customer",
+      "result": "ok",
+      "tx": "b61a6d9f66d022002159d1f2ac2a18aa142498180c04b93c3b632a0d24f8b4b3"
+    }
+  ]
+}

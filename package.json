@@ -1,0 +1,22 @@
+{
+  "name": "kassa",
+  "version": "0.1.0",
+  "description": "Self-hosted cash-in/cash-out server for Stellar",
+  "license": "Apache-2.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "vault:theft-test": "node scripts/vault-theft-test.ts"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}
