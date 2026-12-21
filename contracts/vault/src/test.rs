@@ -212,3 +212,34 @@ fn collect_needs_the_till_to_have_approved() {
     assert!(s.vault.try_collect(&stranger).is_err());
     assert_eq!(s.token.balance(&stranger), 300);
 }
+
+#[test]
+fn operator_can_freeze_but_not_resume() {
+    let s = setup();
+    let operator = s.vault.config().operator;
+    let auth = |method: &'static str, args| MockAuthInvoke {
+        contract: &s.vault.address,
+        fn_name: method,
+        args,
+        sub_invokes: &[],
+    };
+    let freeze = auth("freeze", ().into_val(&s.env));
+    s.vault
+        .mock_auths(&[MockAuth {
+            address: &operator,
+            invoke: &freeze,
+        }])
+        .freeze();
+    assert!(s.vault.config().paused);
+
+    let resume = auth("set_paused", (false,).into_val(&s.env));
+    assert!(s
+        .vault
+        .mock_auths(&[MockAuth {
+            address: &operator,
+            invoke: &resume,
+        }])
+        .try_set_paused(&false)
+        .is_err());
+    assert!(s.vault.config().paused);
+}

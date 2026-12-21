@@ -1,9 +1,9 @@
 #![no_std]
 //! Kassa vault: holds an anchor's customer money behind two keys.
 //!
-//! * The **operator** key lives on the server. It can only call `pay`, each
-//!   payout id settles at most once, and payouts in any 24 hours never exceed
-//!   the cap.
+//! * The **operator** key lives on the server. It can only call `pay` and
+//!   `freeze`. Each payout id settles at most once, and payouts in any 24 hours
+//!   never exceed the cap.
 //! * The **admin** key stays offline. It changes the cap, replaces the
 //!   operator, pauses payouts and moves money out to cold storage.
 //!
@@ -165,6 +165,15 @@ impl Vault {
         amount
     }
 
+    /// Stop payouts from the server side, for example when it sees a payout it
+    /// did not make. Operator only. Only the admin can resume.
+    pub fn freeze(env: Env) {
+        let mut config = load(&env);
+        config.operator.require_auth();
+        config.paused = true;
+        save(&env, config);
+    }
+
     /// Change the daily cap. Admin only.
     pub fn set_cap(env: Env, daily_cap: i128) -> Result<(), Error> {
         positive(daily_cap)?;
@@ -234,6 +243,10 @@ fn update(env: &Env, change: impl FnOnce(&mut Config)) {
     let mut config = load(env);
     config.admin.require_auth();
     change(&mut config);
+    save(env, config);
+}
+
+fn save(env: &Env, config: Config) {
     env.storage().instance().set(&Key::Config, &config);
     ConfigChanged {
         operator: config.operator,
