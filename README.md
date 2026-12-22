@@ -4,7 +4,7 @@ A self-hosted server for swapping bank money and Stellar tokens. One command sta
 
 It is for fintechs that run, or want to run, a Stellar *anchor*: a business that takes bank deposits and pays out Stellar tokens, and the other way round. Stellar's own server for this, Anchor Platform, [is deprecated](https://github.com/stellar/anchor-platform#readme) and names no replacement.
 
-**Status: work in progress, Stellar testnet only, not audited.** The money core and API work. The operator screen, public demo and move-in tool are not built yet.
+**Status: work in progress, Stellar testnet only, not audited.** The money core and API work, and SDF's own Anchor Platform business server runs on Kassa unchanged. The operator screen and public demo are not built yet.
 
 ## Run it
 
@@ -17,12 +17,39 @@ npm start
 
 The first start takes about 30 seconds. It creates a practice token, a vault and a locked till on testnet, then opens Kassa on `http://localhost:8100` and a practice bank on port 8101.
 
+## Switching from Anchor Platform
+
+On Anchor Platform, an anchor writes a *business server*. It shows the customer's form, moves the bank money, and reports to the platform through JSON-RPC calls such as `request_offchain_funds` and `notify_onchain_funds_sent`. Kassa answers the same calls, so that code can point at Kassa without changes:
+
+- the same signed link to your form, so your form page keeps working
+- the Platform API: `GET /transactions`, `GET /transactions/:id` and JSON-RPC on `POST /`
+- status events sent to your `POST /event`
+
+To switch, add a `business` block to `config.json` with your form's URL, callback URL and a port for the Platform API. Then give your business server the shared secrets from `secrets.json`. Kassa keeps the Stellar side:
+
+- **It does not take your server's word for a payment.** `notify_onchain_funds_sent` is checked on the ledger. A hash already used for another transfer, or one that pays the wrong amount, is refused.
+- **Customers pay Kassa's locked till**, and Kassa records each payment itself, by exact amount and memo.
+- **Amounts stay inside Kassa's limits**, and the Stellar side must be Kassa's token.
+- **`do_stellar_payment` pays from the vault**, so even your own business server cannot move more than the daily cap.
+
+`npm run test:switch` proves it on testnet. It starts SDF's reference business server from the `stellar/anchor-platform` Docker image with Kassa in the platform's place, then:
+- runs a cash-in and a cash-out from a wallet,
+- makes a false payment claim and a vault payout,
+- checks the books.
+
+[Last result](deployments/ap-switch.json), with transaction hashes.
+
+For the Platform API, Kassa needs one process, about 115 MiB of memory and a SQLite file. Anchor Platform's quick-run uses three containers and about 1.2 GB: [how we measured](deployments/footprint.md).
+
+Not supported yet: refunds through the Platform API, SEP-6 and SEP-31 transfers, the rate and customer callbacks (Kassa answers SEP-38 and SEP-12 itself), and the older `PATCH /transactions`.
+
 ## Check our claims
 
 ```sh
 npm test                    # money rules, offline, a few seconds
 npm run test:official       # Stellar's own anchor suite, with Kassa running
 npm run test:live           # real testnet payments, crashes, stolen key (run npm start once, then stop it)
+npm run test:switch         # SDF's Anchor Platform business server, unchanged, on Kassa (needs Docker)
 npm run vault:theft-test    # the vault on its own
 npm run vault:till-test     # the locked till on its own
 cd contracts && cargo test  # contract unit tests
