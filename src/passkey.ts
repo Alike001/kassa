@@ -5,7 +5,7 @@
 // so the contract cannot tell the difference.
 import { createHash, generateKeyPairSync, randomBytes, sign, type KeyObject } from 'node:crypto';
 import * as S from '@stellar/stellar-sdk';
-import { authAddress, PASSPHRASE, rpc, send, submit } from './chain.ts';
+import { authAddress, PASSPHRASE, send } from './chain.ts';
 
 /** passkey-kit's smart wallet, release 0.17.0 (docs/deployments-2026-09-01.md). */
 export const PASSKEY_KIT_WALLET = '97ce047884106b1c6c3bb40b8973cc48db1c4dad95c9e20462bf2c701daa764e';
@@ -167,26 +167,5 @@ export class PasskeyWallet {
   /** Signs every entry that belongs to this wallet. */
   signAll(entries: S.xdr.SorobanAuthorizationEntry[], validUntil: number) {
     return Promise.all(entries.map((entry) => authAddress(entry) === this.address ? this.signEntry(entry, validUntil) : entry));
-  }
-
-  /** Sends tokens from the wallet. `payer` submits the transaction and pays its fee. */
-  async transfer(payer: S.Keypair, token: string, to: string, units: bigint) {
-    const args = [new S.Address(this.address).toScVal(), new S.Address(to).toScVal(), S.nativeToScVal(units, { type: 'i128' })];
-    const call = new S.Contract(token).call('transfer', ...args);
-    const draft = new S.TransactionBuilder(await rpc.getAccount(payer.publicKey()), { fee: '1000000', networkPassphrase: PASSPHRASE })
-      .addOperation(call).setTimeout(60).build();
-    const simulated = await rpc.simulateTransaction(draft);
-    if (S.rpc.Api.isSimulationError(simulated)) throw new Error(simulated.error);
-    const validUntil = (await rpc.getLatestLedger()).sequence + 60;
-    const auth = await this.signAll(simulated.result!.auth, validUntil);
-    const func = S.xdr.HostFunction.hostFunctionTypeInvokeContract(new S.xdr.InvokeContractArgs({
-      contractAddress: new S.Address(token).toScAddress(), functionName: 'transfer', args,
-    }));
-    // Simulate again with the signatures, so the fee covers checking them.
-    const signedDraft = new S.TransactionBuilder(await rpc.getAccount(payer.publicKey()), { fee: '1000000', networkPassphrase: PASSPHRASE })
-      .addOperation(S.Operation.invokeHostFunction({ func, auth })).setTimeout(60).build();
-    const prepared = await rpc.prepareTransaction(signedDraft);
-    prepared.sign(payer);
-    return submit(prepared);
   }
 }

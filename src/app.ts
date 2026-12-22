@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import * as S from '@stellar/stellar-sdk';
 import { Auth, sameSecret } from './auth.ts';
 import { ContractAuth } from './sep45.ts';
+import { Relay } from './relay.ts';
 import { signatureMatches } from './bank.ts';
 import { PASSPHRASE } from './chain.ts';
 import type { Config, Secrets } from './config.ts';
@@ -35,6 +36,13 @@ export function createApp(engine: Engine, worker: Worker, config: Config, secret
   const { store } = engine;
   const auth = new Auth(store, config, secrets);
   const contractAuth = new ContractAuth(store, config, secrets, auth);
+  const relay = new Relay(store, config, secrets);
+  /** One of the signed-in customer's own transfers. */
+  const ownTransfer = (r: Request, id: string) => {
+    const t = store.one<Transfer>('select * from transfers where id = ? and owner = ?', id, auth.require(r));
+    if (!t) throw new HttpError(404, 'transfer not found');
+    return t;
+  };
   const assets: Record<Side, string> = {
     token: `stellar:${config.token.code}:${config.token.issuer}`,
     fiat: `iso4217:${config.fiat.code}`,
@@ -370,6 +378,9 @@ desc = "Practice token on Stellar testnet. It has no value."
     ['GET', /^\/sep24\/transaction$/, (r) => ({ body: find(auth.require(r), r.query) })],
     ['GET', /^\/transfer\/([\w-]+)$/, form],
     ['POST', /^\/transfer\/([\w-]+)$/, form],
+    // Kassa pays the network fee for a cash-out's token transfer (see relay.ts).
+    ['GET', /^\/relay\/([\w-]+)$/, async (r, id) => ({ body: await relay.offer(ownTransfer(r, id!)) })],
+    ['POST', /^\/relay\/([\w-]+)$/, async (r, id) => ({ body: await relay.send(ownTransfer(r, id!), r.body.authorization_entry ?? '') })],
 
     ['POST', /^\/bank\/notice$/, bankNotice],
     ['GET', /^\/desk$/, () => html(deskPage(config, Boolean(robbery)))],

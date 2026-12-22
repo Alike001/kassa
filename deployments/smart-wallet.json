@@ -1,8 +1,8 @@
 {
-  "ran": "2026-12-22T14:39:14.680Z",
+  "ran": "2026-12-22T15:10:50.671Z",
   "network": "testnet",
   "wallet": {
-    "address": "CB7ZVAT7RRNV44ZI4SWKAZM4OSH7CLQPCXCURDXIKCIZ7BFYYIIMIQPQ",
+    "address": "CBBALNS3MSYJP32IEO5G6QDXLNI2WA7HUPEEOJ4WTJX3NLIUHVW2SID4",
     "kind": "passkey-kit smart wallet, WebAuthn (P-256) signer",
     "wasmHash": "fdefad64b96837147e1c333e51f537b696eab925e9f147e63d597c04e3c903f0"
   },
@@ -10,16 +10,20 @@
   "refused": [
     "a stranger's passkey",
     "a changed server entry",
-    "the same signed challenge again"
+    "the same signed challenge again",
+    "a relayed transfer Kassa did not offer",
+    "the same cash-out relayed twice"
   ],
   "cashIn": {
     "naira": "37500",
     "tokens": "24.75",
-    "tx": "d29fb187c13b376faef09defb25561dba1e91468ad6db63723bdbc4a2374780e"
+    "tx": "57bed5125ed584f2ab1a144dbaef9a886281c458bcc01b06807c13191c40071a"
   },
   "cashOut": {
     "amount": "10",
-    "tx": "fdae203fc4da65efea78b4db5bfb7747f6f540cc1ba0c332fb9c6e364e6e01bb",
+    "walletXlm": "0",
+    "feePaidBy": "Kassa relay",
+    "tx": "b7f3c73982d5caab7e42c7fce8d7d0f1ce9e661c58ad490b15b5c33f9b31d0e7",
     "bankPayments": 1
   }
 }

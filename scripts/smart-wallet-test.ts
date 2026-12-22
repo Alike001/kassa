@@ -94,12 +94,38 @@ try {
   assert.equal(await balance(), received);
   step(`cash-in: ${paidIn.amount_out} ${config.token.code} paid to the contract wallet, tx ${paidIn.stellar_transaction_id}`);
 
-  // Cash-out: the passkey signs a transfer to the till; the bank pays.
+  // Cash-out with no XLM: the passkey signs only the transfer, and Kassa's relay pays the fee.
+  const xlm = await read(S.Asset.native().contractId(S.Networks.TESTNET), 'balance', new S.Address(address).toScVal());
+  assert.equal(BigInt(xlm), 0n);
   const cashOut = await start('withdraw', { amount: '10', bank_account: '0123456789' });
-  const { withdraw_anchor_account, withdraw_memo } = await view(cashOut);
-  const to = S.encodeMuxedAccountToAddress(S.encodeMuxedAccount(withdraw_anchor_account, withdraw_memo));
-  const sent = await wallet.transfer(payer, config.token.contract, to, 10n * 10_000_000n);
-  step(`cash-out: the passkey signed a transfer to ${to.slice(0, 8)}..., tx ${sent.hash}`);
+  const { withdraw_memo } = await view(cashOut);
+  const offer = async () => {
+    const { authorization_entry, valid_until_ledger } = await api(`/relay/${cashOut}`);
+    return wallet.signEntry(S.xdr.SorobanAuthorizationEntry.fromXDR(authorization_entry, 'base64'), valid_until_ledger);
+  };
+  const relay = (entry: S.xdr.SorobanAuthorizationEntry) =>
+    api(`/relay/${cashOut}`, 'POST', { authorization_entry: Buffer.from(entry.toXDR()).toString('base64') });
+
+  // A signed transfer for a bigger amount is not what Kassa offered, so it is not sent.
+  const honest = await offer();
+  const transfer = (honest.rootInvocation.function as unknown as { contractFn: S.xdr.InvokeContractArgs }).contractFn;
+  const bigger = new S.xdr.SorobanAuthorizationEntry({
+    credentials: honest.credentials,
+    rootInvocation: new S.xdr.SorobanAuthorizedInvocation({
+      function: S.xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(new S.xdr.InvokeContractArgs({
+        contractAddress: transfer.contractAddress, functionName: transfer.functionName,
+        args: [transfer.args[0]!, transfer.args[1]!, S.nativeToScVal(20n * 10_000_000n, { type: 'i128' })],
+      })),
+      subInvocations: [],
+    }),
+  });
+  await assert.rejects(relay(bigger), /not the one Kassa offered/);
+  step('refused: relaying a transfer Kassa did not offer');
+
+  const { hash: sent } = await relay(await offer());
+  step(`cash-out: the wallet holds 0 XLM; the passkey signed, Kassa paid the fee, tx ${sent}`);
+  await assert.rejects(relay(await offer().catch(() => honest)), /already sent|not waiting/);
+  step('refused: relaying the same cash-out twice');
   await done(cashOut);
   const bank = await call<unknown[]>(`${config.bankUrl}/payments?reference=KASSA-${withdraw_memo}`);
   assert.equal(bank.length, 1);
@@ -111,9 +137,9 @@ try {
     network: 'testnet',
     wallet: { address, kind: 'passkey-kit smart wallet, WebAuthn (P-256) signer', wasmHash: wallet.code },
     webAuthContract: /WEB_AUTH_CONTRACT_ID = "(C[A-Z2-7]{55})"/.exec(toml)![1],
-    refused: ['a stranger\'s passkey', 'a changed server entry', 'the same signed challenge again'],
+    refused: ['a stranger\'s passkey', 'a changed server entry', 'the same signed challenge again', 'a relayed transfer Kassa did not offer', 'the same cash-out relayed twice'],
     cashIn: { naira: '37500', tokens: paidIn.amount_out, tx: paidIn.stellar_transaction_id },
-    cashOut: { amount: '10', tx: sent.hash, bankPayments: bank.length },
+    cashOut: { amount: '10', walletXlm: '0', feePaidBy: 'Kassa relay', tx: sent, bankPayments: bank.length },
   }, null, 2)}\n`);
   console.log('A passkey smart wallet logged in, cashed in and cashed out. Written to deployments/smart-wallet.json');
 } finally {

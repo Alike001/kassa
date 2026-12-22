@@ -23,6 +23,8 @@ export interface Config {
   startLedger: number;
   /** XLM sent to open a cash-in customer's brand-new account. Leave out to keep the default of 2. */
   starterXlm?: string;
+  /** The most XLM the relay pays for one customer's transfer. Default 5. */
+  relayFeeCap?: string;
   /** The SEP-45 web auth contract. Defaults to SDF's on testnet. */
   webAuthContract?: string;
   /**
@@ -45,6 +47,8 @@ export interface Secrets {
   jwt: string;
   desk: string;
   bank: string;
+  /** Pays network fees for customers' cash-out transfers (see relay.ts). Holds fee money only. */
+  relayer?: string;
   /** Signs the form link for the business server (SECRET_SEP24_INTERACTIVE_URL_JWT_SECRET). */
   interactive?: string;
   /** The business server's platform token secret (anchorToPlatformSecret). Without it, the Platform API listens on 127.0.0.1 only. */

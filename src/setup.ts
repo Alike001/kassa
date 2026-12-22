@@ -28,13 +28,26 @@ export async function fund(account: string) {
   if (!response.ok) throw new Error(`testnet faucet answered ${response.status}`);
 }
 
+/**
+ * Tops up a testnet account that runs low. The faucet only opens new accounts,
+ * so this opens a throwaway one and merges it into `key`'s account.
+ */
+export async function refill(key: S.Keypair, belowXlm = 500) {
+  const account = await patiently(() => rpc.getAccountEntry(key.publicKey()));
+  if (BigInt(account.balance) >= BigInt(belowXlm) * 10_000_000n) return false;
+  const spare = S.Keypair.random();
+  await fund(spare.publicKey());
+  await send(spare, S.Operation.accountMerge({ destination: key.publicKey() }));
+  return true;
+}
+
 export async function setup(log: (line: string) => void, { dailyCap = 1_000, float = 10_000 } = {}): Promise<Config> {
   const port = Number(process.env.PORT ?? 8100);
-  const [issuer, owner, operator, signing, till] = Array.from({ length: 5 }, () => S.Keypair.random()) as
-    [S.Keypair, S.Keypair, S.Keypair, S.Keypair, S.Keypair];
+  const [issuer, owner, operator, signing, till, relayer] = Array.from({ length: 6 }, () => S.Keypair.random()) as
+    [S.Keypair, S.Keypair, S.Keypair, S.Keypair, S.Keypair, S.Keypair];
   log('Creating testnet accounts');
   // The signing key's account must exist for smart-wallet (SEP-45) logins.
-  await Promise.all([issuer, owner, operator, signing, till].map((k) => fund(k.publicKey())));
+  await Promise.all([issuer, owner, operator, signing, till, relayer].map((k) => fund(k.publicKey())));
 
   log('Creating the practice token and uploading the vault');
   const asset = new S.Asset('TUSD', issuer.publicKey());
@@ -73,7 +86,7 @@ export async function setup(log: (line: string) => void, { dailyCap = 1_000, flo
     startLedger,
   };
   const secret = () => randomBytes(32).toString('base64url');
-  const secrets: Secrets = { operator: operator.secret(), signing: signing.secret(), jwt: secret(), desk: secret(), bank: secret() };
+  const secrets: Secrets = { operator: operator.secret(), signing: signing.secret(), relayer: relayer.secret(), jwt: secret(), desk: secret(), bank: secret() };
   save('secrets.json', secrets);
   save('owner.json', { note: 'Move this file off the server. The owner key controls the vault.', owner: owner.secret(), issuer: issuer.secret() });
   // Last, so a half-finished setup is never mistaken for a working one.
