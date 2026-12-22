@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as S from '@stellar/stellar-sdk';
-import { read, send } from '../src/chain.ts';
+import { horizon, read, send } from '../src/chain.ts';
 import { home, load } from '../src/config.ts';
 import { Customer, call, referenceOf, until } from './customer.ts';
 
@@ -87,6 +87,22 @@ if (wants('payments')) {
   await desk('/approve', { id: large.id });
   await ada.done(large.id);
   pass('a large cash-out waited for the operator');
+}
+
+if (wants('newwallet')) {
+  const chi = await new Customer(config).arriveEmpty();
+  const t = await chi.cashIn('15000');
+  await chi.bankTransfer(await referenceOf(config, chi, t.id), '15000');
+  const opened = await until('the account to be opened', async () => {
+    const view = await chi.view(t.id);
+    return view.status === 'pending_trust' && /account is open/.test(view.message ?? '') && view;
+  }, 120);
+  const xlm = (await horizon.loadAccount(chi.key.publicKey())).balances.find((b) => b.asset_type === 'native')!.balance;
+  assert.equal(xlm, '2.0000000');
+  pass(`a cash-in to a wallet with no account opened it with ${xlm} XLM ("${opened.message}")`);
+  await chi.trust();
+  const done = await chi.done(t.id, 120);
+  pass(`after the wallet added ${config.token.code}, the cash-in completed (${done.stellar_transaction_id})`);
 }
 
 if (wants('crashes')) {

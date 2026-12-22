@@ -49,6 +49,12 @@ create table if not exists held (
 );
 -- Business events waiting to be delivered (Anchor Platform's POST /event callback).
 create table if not exists outbox (n integer primary key autoincrement, body text not null, tries integer not null default 0, next_at integer not null default 0);
+-- New wallets Kassa opens with starter XLM, so a first cash-in can arrive.
+create table if not exists openings (
+  account text primary key, amount text not null, for_transfer text not null,
+  state text not null default 'queued' check (state in ('queued', 'done')),
+  tx text, deadline integer, created text not null
+);
 create table if not exists used_challenges (hash text primary key, at text not null);
 create table if not exists settings (key text primary key, value text not null);
 `;
@@ -116,6 +122,14 @@ export interface Held {
   tx: string | null;
   state: 'held' | 'returning' | 'returned';
   received: string;
+}
+export interface Opening {
+  account: string;
+  amount: string;
+  for_transfer: string;
+  state: 'queued' | 'done';
+  tx: string | null;
+  deadline: number | null;
 }
 export interface Customer {
   id: string;

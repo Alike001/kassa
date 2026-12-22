@@ -4,7 +4,9 @@ import type { Bank } from './bank.ts';
 import { Rejected } from './chain.ts';
 import type { Engine } from './engine.ts';
 import { format } from './money.ts';
-import type { BankPayout, Payout } from './store.ts';
+import { extractBaseAddress } from '@stellar/stellar-sdk';
+import { parse } from './money.ts';
+import type { BankPayout, Opening, Payout } from './store.ts';
 import { VaultError, type Vault, type VaultEvent } from './vault.ts';
 
 const RETRY_SECONDS = 15;
@@ -42,6 +44,7 @@ export class Worker {
     try {
       await this.#step('ledger', () => this.#readLedger());
       await this.#step('till', () => this.#collect());
+      await this.#step('accounts', () => this.#openAccounts());
       await this.#step('payouts', () => this.#sendPayouts());
       await this.#step('bank', () => this.#sendBankPayouts());
     } finally {
@@ -118,11 +121,45 @@ export class Worker {
       await this.#vault.confirm(hash);
       this.#engine.payoutDone(payout.id, hash);
     } catch (error) {
-      this.#payoutFailed(payout, error);
+      await this.#payoutFailed(payout, error);
     }
   }
 
-  #payoutFailed(payout: Payout, error: unknown) {
+  /** If a cash-in failed because the account does not exist at all, queue an opening. */
+  async #maybeOpen(payout: Payout) {
+    if (!/^[GM]/.test(payout.destination)) return;
+    const account = extractBaseAddress(payout.destination);
+    if (await this.#vault.accountExists(account)) return;
+    const xlm = parse(this.#engine.config.starterXlm ?? '2');
+    this.#engine.needsOpening(payout.id, account, xlm); // sent by the next round's "accounts" step
+  }
+
+  async #openAccounts() {
+    const { store } = this.#engine;
+    for (const opening of store.all<Opening>("select * from openings where state = 'queued' order by created")) {
+      if (await this.#vault.accountExists(opening.account)) {
+        this.#engine.openingDone(opening.account, opening.tx);
+        continue;
+      }
+      if (opening.tx) {
+        const outcome = await this.#vault.outcome(opening.tx);
+        if (outcome === 'NOT_FOUND' && seconds() <= opening.deadline! + DEADLINE_SLACK) continue;
+        if (outcome === 'SUCCESS') continue; // Horizon has not caught up yet.
+      }
+      const { tx, hash, deadline } = await this.#vault.prepareOpening(opening.account, BigInt(opening.amount));
+      store.run('update openings set tx = ?, deadline = ? where account = ?', hash, deadline, opening.account);
+      try {
+        await this.#vault.broadcast(tx);
+        await this.#vault.confirm(hash);
+        this.#engine.openingDone(opening.account, hash);
+      } catch (error) {
+        if (error instanceof Rejected) store.run('update openings set tx = null, deadline = null where account = ?', opening.account);
+        throw error;
+      }
+    }
+  }
+
+  async #payoutFailed(payout: Payout, error: unknown) {
     const reason = text(error);
     // The network never took it, so there is nothing to wait for.
     if (error instanceof Rejected) {
@@ -132,10 +169,12 @@ export class Worker {
     const known = [
       [VaultError.overCap, 'Waiting for the daily limit.'],
       [VaultError.paused, 'Payouts are paused.'],
-      [TRUSTLINE_MISSING, `The account needs a trustline for ${this.#engine.config.token.code}.`],
+      [TRUSTLINE_MISSING, /^[GM]/.test(payout.destination) ? this.#engine.trustMessage(extractBaseAddress(payout.destination)) : `The account needs a trustline for ${this.#engine.config.token.code}.`],
     ].find(([code]) => reason.includes(code!));
     if (known) {
-      return this.#engine.payoutProblem(payout.id, known[1]!, seconds() + RETRY_SECONDS, known[0] === TRUSTLINE_MISSING);
+      this.#engine.payoutProblem(payout.id, known[1]!, seconds() + RETRY_SECONDS, known[0] === TRUSTLINE_MISSING);
+      if (known[0] === TRUSTLINE_MISSING) await this.#maybeOpen(payout);
+      return;
     }
     // Unknown outcome: keep the transaction hash so the next round looks it up.
     this.#engine.store.run('update payouts set problem = ?, retry_at = ? where id = ?', reason.slice(0, 300), seconds() + RETRY_SECONDS, payout.id);

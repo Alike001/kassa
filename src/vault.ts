@@ -1,6 +1,6 @@
 // Talks to the vault contract and reads its history from the ledger.
 import * as S from '@stellar/stellar-sdk';
-import { broadcast, build, confirm, read, rpc, send } from './chain.ts';
+import { PASSPHRASE, broadcast, build, confirm, horizon, read, rpc, send } from './chain.ts';
 import type { Config } from './config.ts';
 import type { StellarPayment } from './engine.ts';
 
@@ -30,6 +30,26 @@ export class Vault {
   async preparePayout(id: string, to: string, amount: bigint) {
     const tx = await build(this.#operator, [this.#call('pay', id16(id), address(to), S.nativeToScVal(amount, { type: 'i128' }))]);
     return { tx, hash: Buffer.from(tx.hash()).toString('hex'), deadline: Number(tx.timeBounds!.maxTime) };
+  }
+  /**
+   * Opens a new account by sending it XLM through the XLM token contract,
+   * which creates missing accounts since Protocol 26 (CAP-73). Paid by the
+   * operator, which only holds XLM for fees.
+   */
+  async prepareOpening(account: string, amount: bigint) {
+    const xlm = S.Asset.native().contractId(PASSPHRASE);
+    const op = new S.Contract(xlm).call('transfer', address(this.#operator.publicKey()), address(account), S.nativeToScVal(amount, { type: 'i128' }));
+    const tx = await build(this.#operator, [op]);
+    return { tx, hash: Buffer.from(tx.hash()).toString('hex'), deadline: Number(tx.timeBounds!.maxTime) };
+  }
+  async accountExists(account: string): Promise<boolean> {
+    try {
+      await horizon.loadAccount(account);
+      return true;
+    } catch (error) {
+      if (error instanceof S.NotFoundError) return false;
+      throw error;
+    }
   }
   broadcast = broadcast;
   confirm = confirm;

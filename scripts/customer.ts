@@ -57,6 +57,14 @@ export class Customer {
     await this.#api('/sep12/customer', 'PUT', { first_name: 'Ada', last_name: 'Obi', email_address: 'ada@example.com' });
     return this;
   }
+  /** A wallet that was just made: no account on the ledger, no XLM, no trustline. */
+  async arriveEmpty() {
+    await this.login();
+    await this.#api('/sep12/customer', 'PUT', { first_name: 'Chi', last_name: 'Eze', email_address: 'chi@example.com' });
+    return this;
+  }
+  /** Adds the token to the wallet, paid from the account's own XLM. */
+  trust = () => send(this.key, S.Operation.changeTrust({ asset: this.#asset }));
   async login() {
     const { transaction } = await call(`${this.#config.url}/auth?account=${this.key.publicKey()}`);
     const signed = S.TransactionBuilder.fromXdr(transaction, PASSPHRASE) as S.Transaction;

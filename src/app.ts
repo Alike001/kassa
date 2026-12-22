@@ -300,7 +300,8 @@ desc = "Practice token on Stellar testnet. It has no value."
     deposit: { [config.token.code]: on },
     withdraw: { [config.token.code]: on },
     fee: { enabled: false },
-    features: { account_creation: false, claimable_balances: false },
+    // Kassa opens a brand-new wallet's account with starter XLM (Protocol 26, CAP-73).
+    features: { account_creation: true, claimable_balances: false },
   };
 
   const routes: [string, RegExp, (request: Request, id: string) => Promise<Reply> | Reply][] = [

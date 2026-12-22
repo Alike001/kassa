@@ -1,0 +1,13 @@
+{
+  "ran": "2026-12-22T09:42:52.475Z",
+  "network": "testnet",
+  "vault": "CDMPF2QL5GU7N75354PUWYXUWXLOXJBXSNCIMC7II266VEO3ZZ45TXBB",
+  "new_account": "GDODVAIU7TZ42VUDC7I7BPM57Y5OR3VSH5GB4INTPXVSQMH2CCONIRJK",
+  "opened_with_xlm": 2,
+  "opening_tx": "6829546eccfb7cd318ccc32961ebff4f2d504d00d9e0bb11a36cb1296a857e52",
+  "cash_in": {
+    "id": "8fe16f1e-289f-45c0-9493-a3740e4d6f2e",
+    "status": "completed",
+    "stellar_tx": "234271b4efb12a36143f0a6eb6caf6352a231c918b2230c11e6f8b6f6bb2f840"
+  }
+}

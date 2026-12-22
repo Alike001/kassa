@@ -133,6 +133,41 @@ for (const [code, status, note] of [
   });
 }
 
+test('a cash-in to a brand-new wallet opens the account once, then pays when the wallet adds the token', async () => {
+  const d = desk();
+  const t = d.cashIn('15000');
+  d.vault.missing.add(d.customer);
+  d.engine.bankIn({ id: 'n', reference: `KASSA-${t.n}`, amount: '15000', payer: '1' });
+  d.vault.failWith = 'Error(Contract, #13)';
+  await d.start().tick();
+  assert.equal(d.status(t.id), 'pending_trust');
+  assert.match(d.engine.transfer(t.id)!.message!, /Opening your Stellar account with 2 XLM/);
+  for (let i = 0; i < 3; i++) {
+    d.store.run('update payouts set retry_at = 0');
+    await d.start().tick();
+  }
+  assert.deepEqual(d.vault.opened, [{ account: d.customer, amount: 2n * ONE }], 'opened exactly once');
+  assert.match(d.engine.transfer(t.id)!.message!, /account is open/);
+  assert.equal(d.status(t.id), 'pending_trust');
+  d.vault.failWith = undefined; // the wallet added the trustline
+  d.store.run('update payouts set retry_at = 0');
+  await d.start().tick();
+  assert.equal(d.status(t.id), 'completed');
+});
+
+test('held money is never used to open accounts', async () => {
+  const d = desk();
+  const stranger = G();
+  d.vault.receive(stranger, 5n * ONE, null);
+  await d.start().tick();
+  const [held] = d.store.all<Held>('select * from held');
+  d.engine.giveBack(held!.id);
+  d.vault.missing.add(stranger);
+  d.vault.failWith = 'Error(Contract, #13)';
+  await d.start().tick();
+  assert.deepEqual(d.vault.opened, []);
+});
+
 test('a payout nobody asked for raises the alarm and freezes the vault', async () => {
   const d = desk();
   d.vault.pay('ab'.repeat(16), G(), 5n * ONE, 'stolen');

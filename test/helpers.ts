@@ -25,6 +25,9 @@ export class FakeVault {
   frozen = false;
   held = 0n;
   failWith: string | undefined;
+  /** Accounts that do not exist on the ledger yet. */
+  readonly missing = new Set<string>();
+  readonly opened: { account: string; amount: bigint }[] = [];
   #txs = 0;
 
   async events(cursor?: string) {
@@ -35,7 +38,13 @@ export class FakeVault {
     const hash = `tx${++this.#txs}`;
     return { tx: { id, to, amount, hash }, hash, deadline: Math.floor(Date.now() / 1_000) + 60 };
   }
-  async broadcast({ id, to, amount, hash }: { id: string; to: string; amount: bigint; hash: string }) {
+  async broadcast(tx: { id: string; to: string; amount: bigint; hash: string } | { open: string; amount: bigint; hash: string }) {
+    if ('open' in tx) {
+      this.missing.delete(tx.open);
+      this.opened.push({ account: tx.open, amount: tx.amount });
+      return;
+    }
+    const { id, to, amount, hash } = tx;
     if (this.paid.has(id)) throw new Error('Error(Contract, #101)');
     this.pay(id, to, amount, hash);
   }
@@ -52,6 +61,11 @@ export class FakeVault {
     this.log.push({ type: 'in', eventId, payer, amount, number, tx: `in-${eventId}` });
   }
   outcome = async (hash: string) => this.landed.get(hash) ?? 'NOT_FOUND';
+  accountExists = async (account: string) => !this.missing.has(account);
+  async prepareOpening(account: string, amount: bigint) {
+    const hash = `open${++this.#txs}`;
+    return { tx: { open: account, amount, hash }, hash, deadline: Math.floor(Date.now() / 1_000) + 60 };
+  }
   wasPaid = async (id: string) => this.paid.has(id);
   vaultBalance = async () => this.held;
   tillBalance = async () => 0n;

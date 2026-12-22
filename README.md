@@ -48,14 +48,19 @@ Not supported yet: refunds through the Platform API, SEP-6 and SEP-31 transfers,
 ```sh
 npm test                    # money rules, offline, a few seconds
 npm run test:official       # Stellar's own anchor suite, with Kassa running
-npm run test:live           # real testnet payments, crashes, stolen key (run npm start once, then stop it)
+npm run test:live           # real testnet payments, crashes, stolen key, a brand-new wallet (run npm start once, then stop it)
 npm run test:switch         # SDF's Anchor Platform business server, unchanged, on Kassa (needs Docker)
 npm run vault:theft-test    # the vault on its own
 npm run vault:till-test     # the locked till on its own
 cd contracts && cargo test  # contract unit tests
 ```
 
-Our last results: [official suite, 86 of 86](deployments/official-suite.txt) for SEP-1, 10, 12, 24 and 38, [stolen key](deployments/vault-theft-test.json) and [locked till](deployments/till-test.json), both with transaction hashes.
+Our last results:
+- [official suite, 86 of 86](deployments/official-suite.txt) for SEP-1, 10, 12, 24 and 38
+- [stolen key](deployments/vault-theft-test.json), with transaction hashes
+- [locked till](deployments/till-test.json), with transaction hashes
+- [Anchor Platform switch](deployments/ap-switch.json), with transaction hashes
+- [cash-in to a brand-new wallet](deployments/new-wallet.json), with transaction hashes
 
 ## How the money is protected
 
@@ -66,6 +71,7 @@ Our last results: [official suite, 86 of 86](deployments/official-suite.txt) for
 | The server dies in the middle of a payment | Every payout is written down before it is sent and looked up before it is retried. The vault also refuses to pay the same id twice. |
 | The bank times out | Kassa asks the bank. If the bank has no record, a person must check before it is sent again. |
 | A customer sends the wrong amount or no reference | Nothing is released. The payment is held and can be returned. |
+| A cash-in goes to a wallet that has no account yet | Kassa opens the account with 2 XLM, using the XLM token contract (account creation through a token contract arrived in Protocol 26). The cash-in waits until the wallet adds the token, then pays. Returns of held money never open accounts. |
 
 More detail: [docs/how-it-works.md](docs/how-it-works.md).
 

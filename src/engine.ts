@@ -195,6 +195,35 @@ export class Engine {
     });
   }
 
+  /** A cash-in is going to an account that does not exist yet: open it first. */
+  needsOpening(payout: string, account: string, xlm: bigint): boolean {
+    return this.store.atomic(() => {
+      const t = this.store.all<Transfer>("select * from transfers where kind = 'deposit' and status in ('pending_stellar', 'pending_trust')")
+        .find((row) => payoutId(row.id) === payout);
+      if (!t) return false; // Returns of held money only go back to accounts that paid us.
+      this.store.run('insert or ignore into openings (account, amount, for_transfer, created) values (?, ?, ?, ?)', account, String(xlm), t.id, now());
+      this.store.run('update transfers set message = ? where id = ?', this.trustMessage(account), t.id);
+      this.#status(t.id, 'pending_trust');
+      return true;
+    });
+  }
+
+  /** What a customer waiting for a trustline should read. */
+  trustMessage(account: string): string {
+    const opening = this.store.one<{ state: string; amount: string }>('select state, amount from openings where account = ?', account);
+    if (!opening) return `The account needs a trustline for ${this.config.token.code}.`;
+    if (opening.state === 'queued') return `Opening your Stellar account with ${format(BigInt(opening.amount))} XLM.`;
+    return `Your Stellar account is open. Add ${this.config.token.code} to your wallet to receive the tokens.`;
+  }
+
+  openingDone(account: string, tx: string | null) {
+    this.store.atomic(() => {
+      if (!this.store.run("update openings set state = 'done', tx = coalesce(?, tx) where account = ? and state = 'queued'", tx, account)) return;
+      const { for_transfer: id } = this.store.one<{ for_transfer: string }>('select for_transfer from openings where account = ?', account)!;
+      this.store.run("update transfers set message = ? where id = ? and status = 'pending_trust'", this.trustMessage(account), id);
+    });
+  }
+
   bankPayoutDone(reference: string) {
     this.store.atomic(() => {
       if (!this.store.run("update bank_payouts set state = 'paid' where reference = ? and state <> 'paid'", reference)) return;
