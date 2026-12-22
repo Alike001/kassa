@@ -9,6 +9,8 @@ import { Refused, type Engine } from './engine.ts';
 import { HttpError, type Handler, type Reply, type Request } from './http.ts';
 import { dealFromBuy, dealFromSell, format, parse, ratio, type Side } from './money.ts';
 import { formPage, transferPage } from './pages.ts';
+import { METHODS, type Method, type Robbery } from './demo/robbery.ts';
+import { robberyPage } from './demo/page.ts';
 import { assetsOf, type Platform } from './platform.ts';
 import type { BankPayout, Customer, Held, Payout, Quote, Transfer } from './store.ts';
 import type { Worker } from './worker.ts';
@@ -27,7 +29,7 @@ const OPTIONAL_DETAILS = {
 } as const;
 const ACCOUNT = (a: string) => S.StrKey.isValidEd25519PublicKey(a) || S.StrKey.isValidMed25519PublicKey(a) || S.StrKey.isValidContract(a);
 
-export function createApp(engine: Engine, worker: Worker, config: Config, secrets: Secrets, platform?: Platform): Handler {
+export function createApp(engine: Engine, worker: Worker, config: Config, secrets: Secrets, platform?: Platform, robbery?: Robbery): Handler {
   const { store } = engine;
   const auth = new Auth(store, config, secrets);
   const assets: Record<Side, string> = {
@@ -304,7 +306,23 @@ desc = "Practice token on Stellar testnet. It has no value."
     features: { account_creation: true, claimable_balances: false },
   };
 
+  function practice(): Robbery {
+    if (!robbery) throw new HttpError(404, 'the practice is not set up on this server');
+    return robbery;
+  }
+
   const routes: [string, RegExp, (request: Request, id: string) => Promise<Reply> | Reply][] = [
+    ['GET', /^\/$/, () => (robbery ? html(robberyPage(config)) : { type: 'text/plain; charset=utf-8', body: `${config.name}: a Kassa anchor server. See /.well-known/stellar.toml\n` })],
+    ['GET', /^\/demo\/state$/, async () => ({ body: await practice().state() })],
+    ['POST', /^\/demo\/try\/(\w+)$/, (_, method) => {
+      if (!METHODS.includes(method as Method)) throw new HttpError(404, 'no such method');
+      return { status: 202, body: { id: practice().start(method as Method) } };
+    }],
+    ['GET', /^\/demo\/attempt\/([\w-]+)$/, (_, id) => {
+      const attempt = practice().attempt(id);
+      if (!attempt) throw new HttpError(404, 'attempt not found');
+      return { body: attempt };
+    }],
     ['GET', /^\/\.well-known\/stellar\.toml$/, () => ({ type: 'text/plain; charset=utf-8', body: toml })],
     ['GET', /^\/health$/, () => ({
       status: worker.alarms.size ? 503 : 200,

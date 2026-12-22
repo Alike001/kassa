@@ -1,5 +1,5 @@
 // Creates everything Kassa needs on Stellar testnet.
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import * as S from '@stellar/stellar-sdk';
 import { PASSPHRASE, patiently, rpc, send } from './chain.ts';
@@ -10,6 +10,18 @@ const APPROVAL_LEDGERS = 3_110_000;
 const WASM = new URL('../contracts/wasm/kassa_vault.wasm', import.meta.url);
 const address = (a: string) => new S.Address(a).toScVal();
 const units = (n: number) => S.nativeToScVal(BigInt(n) * 10_000_000n, { type: 'i128' });
+
+/** Creates a vault from the already uploaded contract code. */
+export async function deployVault(owner: S.Keypair, admin: string, operator: string, token: string, dailyCap: number): Promise<string> {
+  const wasmHash = createHash('sha256').update(readFileSync(WASM)).digest();
+  const created = await send(owner, S.Operation.createCustomContract({
+    address: new S.Address(owner.publicKey()),
+    wasmHash,
+    salt: randomBytes(32),
+    constructorArgs: [address(admin), address(operator), address(token), units(dailyCap)],
+  }));
+  return S.scValToNative(created.value!) as string;
+}
 
 export async function fund(account: string) {
   const response = await patiently(() => fetch(`https://friendbot.stellar.org/?addr=${account}`));
@@ -26,18 +38,12 @@ export async function setup(log: (line: string) => void, { dailyCap = 1_000, flo
   log('Creating the practice token and uploading the vault');
   const asset = new S.Asset('TUSD', issuer.publicKey());
   const token = asset.contractId(PASSPHRASE);
-  const [, uploaded] = await Promise.all([
+  await Promise.all([
     send(issuer, S.Operation.createStellarAssetContract({ asset })),
     send(owner, S.Operation.uploadContractWasm({ wasm: readFileSync(WASM) })),
     send(till, S.Operation.changeTrust({ asset })),
   ]);
-  const created = await send(owner, S.Operation.createCustomContract({
-    address: new S.Address(owner.publicKey()),
-    wasmHash: S.scValToNative(uploaded.value!) as Buffer,
-    salt: randomBytes(32),
-    constructorArgs: [address(owner.publicKey()), address(operator.publicKey()), address(token), units(dailyCap)],
-  }));
-  const vault = S.scValToNative(created.value!) as string;
+  const vault = await deployVault(owner, owner.publicKey(), operator.publicKey(), token, dailyCap);
   const { sequence: startLedger } = await rpc.getLatestLedger();
 
   log('Locking the till so its money can only move into the vault');

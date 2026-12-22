@@ -23,14 +23,14 @@ export class Worker {
   readonly #engine: Engine;
   readonly #vault: Vault;
   readonly #bank: Bank;
-  readonly #crash: (point: CrashPoint) => void;
+  readonly #crash: (point: CrashPoint, reference: string) => void;
   /** Anything an operator must look at. Shown at /health. */
   readonly alarms = new Map<string, string>();
   lastSync: string | null = null;
   paused = false;
   #running = false;
 
-  constructor(engine: Engine, vault: Vault, bank: Bank, crash: (point: CrashPoint) => void = () => {}) {
+  constructor(engine: Engine, vault: Vault, bank: Bank, crash: (point: CrashPoint, reference: string) => void = () => {}) {
     this.#engine = engine;
     this.#vault = vault;
     this.#bank = bank;
@@ -117,7 +117,7 @@ export class Worker {
       const { tx, hash, deadline } = await this.#vault.preparePayout(payout.id, payout.destination, BigInt(payout.amount));
       store.run('update payouts set tx = ?, deadline = ? where id = ?', hash, deadline, payout.id);
       await this.#vault.broadcast(tx);
-      this.#crash('stellar-sent');
+      this.#crash('stellar-sent', payout.id);
       await this.#vault.confirm(hash);
       this.#engine.payoutDone(payout.id, hash);
     } catch (error) {
@@ -195,7 +195,7 @@ export class Worker {
       }
       store.run("update bank_payouts set state = 'sent' where reference = ?", payout.reference);
       await this.#bank.pay({ reference: payout.reference, account: payout.account, amount: format(BigInt(payout.amount)) });
-      this.#crash('bank-paid');
+      this.#crash('bank-paid', payout.reference);
       this.#engine.bankPayoutDone(payout.reference);
     }
   }
