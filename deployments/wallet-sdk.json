@@ -1,0 +1,15 @@
+{
+  "ran": "2026-12-22T09:51:04.270Z",
+  "network": "testnet",
+  "sdk": "@stellar/typescript-wallet-sdk@6.0.0",
+  "reached_at": "a public HTTPS tunnel",
+  "vault": "CAANK4DL26QDN7LUKLGAXRNBCDTIFYRM3XH4A3EIIH3XFRSNWKMTE5O3",
+  "cash_out": {
+    "id": "cdc96988-c7ff-459b-b535-8f380f1e0523",
+    "stellar_tx": "a544244363b0fb648663ebc687748195202259ed656f570766e34d7c0253214b"
+  },
+  "cash_in": {
+    "id": "69dc0380-d1b3-4489-aa83-e189c5b260e8",
+    "stellar_tx": "825f52fc182bb049570bb3599762af5799f5470e39290f28e81f4cb0624d37f4"
+  }
+}

@@ -16,12 +16,14 @@
     "vault:till-test": "node scripts/till-test.ts",
     "test:live": "node scripts/live-test.ts",
     "test:official": "node scripts/official-suite.ts",
-    "test:switch": "node scripts/ap-switch.ts"
+    "test:switch": "node scripts/ap-switch.ts",
+    "test:wallet": "node scripts/wallet-sdk-test.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"
   },
   "devDependencies": {
+    "@stellar/typescript-wallet-sdk": "^6.0.0",
     "@types/node": "^24.19.5",
     "typescript": "^7.1.2"
   },

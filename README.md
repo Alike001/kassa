@@ -50,6 +50,7 @@ npm test                    # money rules, offline, a few seconds
 npm run test:official       # Stellar's own anchor suite, with Kassa running
 npm run test:live           # real testnet payments, crashes, stolen key, a brand-new wallet (run npm start once, then stop it)
 npm run test:switch         # SDF's Anchor Platform business server, unchanged, on Kassa (needs Docker)
+npm run test:wallet         # Stellar's official wallet SDK, over a public HTTPS tunnel (needs cloudflared)
 npm run vault:theft-test    # the vault on its own
 npm run vault:till-test     # the locked till on its own
 cd contracts && cargo test  # contract unit tests
@@ -61,6 +62,7 @@ Our last results:
 - [locked till](deployments/till-test.json), with transaction hashes
 - [Anchor Platform switch](deployments/ap-switch.json), with transaction hashes
 - [cash-in to a brand-new wallet](deployments/new-wallet.json), with transaction hashes
+- [Stellar's TypeScript wallet SDK](deployments/wallet-sdk.json), end to end: SEP-1, 10, 12 and 38, plus a SEP-24 cash-out and cash-in
 
 ## How the money is protected
 
