@@ -13,6 +13,8 @@ import { dealFromBuy, dealFromSell, format, parse, ratio, type Side } from './mo
 import { formPage, transferPage } from './pages.ts';
 import { METHODS, type Method, type Robbery } from './demo/robbery.ts';
 import { robberyPage } from './demo/page.ts';
+import { WalletDemo } from './demo/wallet.ts';
+import { walletPage } from './demo/wallet-page.ts';
 import { deskPage } from './desk-page.ts';
 import { assetsOf, type Platform } from './platform.ts';
 import type { BankPayout, Customer, Held, Payout, Quote, Transfer } from './store.ts';
@@ -37,6 +39,12 @@ export function createApp(engine: Engine, worker: Worker, config: Config, secret
   const auth = new Auth(store, config, secrets);
   const contractAuth = new ContractAuth(store, config, secrets, auth);
   const relay = new Relay(store, config, secrets);
+  // The passkey practice wallet spends testnet XLM only.
+  const walletDemo = PASSPHRASE === S.Networks.TESTNET ? new WalletDemo(config) : undefined;
+  const practiceWallet = () => {
+    if (!walletDemo) throw new HttpError(404, 'the practice wallet runs on testnet only');
+    return walletDemo;
+  };
   /** One of the signed-in customer's own transfers. */
   const ownTransfer = (r: Request, id: string) => {
     const t = store.one<Transfer>('select * from transfers where id = ? and owner = ?', id, auth.require(r));
@@ -338,6 +346,13 @@ desc = "Practice token on Stellar testnet. It has no value."
       if (!attempt) throw new HttpError(404, 'attempt not found');
       return { body: attempt };
     }],
+    ['GET', /^\/demo\/wallet$/, () => (practiceWallet(), html(walletPage(config)))],
+    ['POST', /^\/demo\/wallet\/start$/, async (r) => ({ body: await practiceWallet().start(r.body) })],
+    ['POST', /^\/demo\/wallet\/finish$/, async (r) => ({ body: await practiceWallet().finish(r.body) })],
+    ['POST', /^\/demo\/wallet\/payload$/, async (r) => ({ body: await practiceWallet().payload(r.body) })],
+    ['POST', /^\/demo\/wallet\/attach$/, async (r) => ({ body: await practiceWallet().attach(r.body) })],
+    ['GET', /^\/demo\/wallet\/balances$/, async (r) => ({ body: await practiceWallet().balances(r.query.address ?? '') })],
+    ['POST', /^\/demo\/wallet\/pay-in\/([\w-]+)$/, async (r, id) => ({ body: await practiceWallet().payIn(ownTransfer(r, id!)) })],
     ['GET', /^\/\.well-known\/stellar\.toml$/, () => ({ type: 'text/plain; charset=utf-8', body: toml })],
     ['GET', /^\/health$/, () => ({
       status: worker.alarms.size ? 503 : 200,

@@ -19,7 +19,8 @@
     "test:switch": "node scripts/ap-switch.ts",
     "test:wallet": "node scripts/wallet-sdk-test.ts",
     "test:rob": "node scripts/rob-test.ts",
-    "test:smart-wallet": "node scripts/smart-wallet-test.ts"
+    "test:smart-wallet": "node scripts/smart-wallet-test.ts",
+    "test:wallet-page": "node scripts/wallet-page-test.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"
@@ -27,6 +28,7 @@
   "devDependencies": {
     "@stellar/typescript-wallet-sdk": "^6.0.0",
     "@types/node": "^24.19.5",
+    "playwright-core": "1.56",
     "typescript": "^7.1.2"
   },
   "bin": {

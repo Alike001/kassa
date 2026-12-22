@@ -1,0 +1,60 @@
+// The practice wallet page, clicked through in a real browser. Chrome's
+// virtual authenticator stands in for a fingerprint, so the passkey, its
+// WebAuthn signatures and every transaction are real; only the finger is not.
+// Saves screenshots at desktop and phone width in .kassa-smart/.
+//
+//   npm run test:wallet-page
+//   (needs a Chromium for Playwright once: npx playwright-core install chromium)
+process.env.KASSA_HOME ??= '.kassa-smart';
+process.env.PORT ??= '8270';
+
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium } from 'playwright-core';
+
+const { home, load } = await import('../src/config.ts');
+const { setup } = await import('../src/setup.ts');
+const { until } = await import('./customer.ts');
+
+if (!existsSync(join(home, 'config.json'))) await setup((line) => console.log(`${line}...`));
+const { config } = load();
+const server = spawn(process.execPath, ['src/cli.ts', 'up'], { stdio: 'ignore', env: process.env });
+process.on('exit', () => server.kill());
+const browser = await chromium.launch();
+
+try {
+  await until('Kassa to start', () => fetch(`${config.url}/health`).then((r) => r.status < 600).catch(() => false), 60);
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+  });
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  await page.goto(`${config.url}/demo/wallet`);
+
+  for (const id of ['open', 'login', 'in', 'out']) {
+    await page.click(`#${id}-go`);
+    await page.waitForFunction((id) => /result (live|bad)/.test(document.getElementById(`${id}-result`)!.className), id, { timeout: 300_000 });
+    const line = (await page.textContent(`#${id}-result`))!;
+    assert.ok(!(await page.getAttribute(`#${id}-result`, 'class'))!.includes('bad'), `${id}: ${line}`);
+    console.log(`- ${id}: ${line}`);
+  }
+  // 24.75 in, 10 out.
+  await page.waitForFunction(() => document.getElementById('tokens')!.textContent === '14.75', null, { timeout: 30_000 });
+  assert.equal(await page.textContent('#xlm'), '0');
+  console.log(`- the wallet holds 14.75 ${config.token.code} and 0 XLM`);
+  assert.deepEqual(problems, []);
+
+  await page.screenshot({ path: join(home, 'wallet-1280.png'), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: join(home, 'wallet-390.png'), fullPage: true });
+  console.log(`The practice wallet works in a browser. Screenshots in ${home}/`);
+} finally {
+  await browser.close();
+  server.kill();
+}
+process.exit(0);

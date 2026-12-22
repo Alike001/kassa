@@ -20,8 +20,6 @@ export const PASSKEY_KIT_WALLET_JULY = 'fdefad64b96837147e1c333e51f537b696eab925
 const ORDER = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
 const sha256 = (data: Uint8Array) => createHash('sha256').update(data).digest();
 
-/** The 32 bytes a contract account signs to authorize one entry. */
-
 /** The contract's Signature struct: fields in name order, as the network expects. */
 export function passkeySignature(authenticatorData: Uint8Array, clientDataJson: Uint8Array, rs: Uint8Array): S.xdr.ScVal {
   return S.xdr.ScVal.scvMap([
@@ -86,6 +84,38 @@ export function contractAddress(deployer: string, salt: Buffer) {
   return S.StrKey.encodeContract(sha256(preimage.toXDR()));
 }
 
+/** What the passkey signs to prove it belongs in a new wallet (the current build's "genesis" proof). */
+export function genesisChallenge(address: string, keyId: Buffer, publicKey: Buffer) {
+  return sha256(S.xdr.ScVal.scvMap([
+    field('contract', new S.Address(address).toScVal()),
+    field('domain', sym('secp256r1_genesis_v1')),
+    field('network_id', S.xdr.ScVal.scvBytes(networkId())),
+    field('purpose', variant('Genesis')),
+    field('signer', secp256r1Signer(keyId, publicKey)),
+  ]).toXDR());
+}
+
+/** Creates a passkey-kit wallet for one passkey. The current build also needs the genesis proof. */
+export function createWallet(deployer: string, keyId: Buffer, publicKey: Buffer, salt: Buffer, code: string, proof?: S.xdr.ScVal) {
+  const constructorArgs: S.xdr.ScVal[] = [secp256r1Signer(keyId, publicKey)];
+  if (code === PASSKEY_KIT_WALLET) {
+    if (!proof) throw new Error('the current passkey-kit build needs a genesis proof');
+    constructorArgs.push(proof);
+  }
+  return S.Operation.createCustomContract({ address: new S.Address(deployer), wasmHash: Buffer.from(code, 'hex'), salt, constructorArgs });
+}
+
+/** passkey-kit's Signatures({ SignerKey::Secp256r1(key_id): Signature::Secp256r1(proof) }). */
+export function walletSignatures(keyId: Buffer, proof: S.xdr.ScVal) {
+  return vec(S.xdr.ScVal.scvMap([new S.xdr.ScMapEntry({
+    key: variant('Secp256r1', S.xdr.ScVal.scvBytes(keyId)),
+    val: variant('Secp256r1', proof),
+  })]));
+}
+
+/** True when the network refused a transaction because its fee would be over the limit. */
+export const overFeeLimit = (error: unknown) => String(error).includes('exceeds the maximum uint32');
+
 export class PasskeyWallet {
   readonly #key: KeyObject;
   readonly publicKey: Buffer;
@@ -118,7 +148,7 @@ export class PasskeyWallet {
     try {
       return await this.#create(payer, PASSKEY_KIT_WALLET);
     } catch (error) {
-      if (!String(error).includes('exceeds the maximum uint32')) throw error;
+      if (!overFeeLimit(error)) throw error;
       return this.#create(payer, PASSKEY_KIT_WALLET_JULY);
     }
   }
@@ -129,21 +159,8 @@ export class PasskeyWallet {
   async #create(payer: S.Keypair, code: string) {
     const salt = randomBytes(32);
     const address = contractAddress(payer.publicKey(), salt);
-    const signer = secp256r1Signer(this.keyId, this.publicKey);
-    const constructorArgs: S.xdr.ScVal[] = [signer];
-    if (code === PASSKEY_KIT_WALLET) {
-      const commitment = S.xdr.ScVal.scvMap([
-        field('contract', new S.Address(address).toScVal()),
-        field('domain', sym('secp256r1_genesis_v1')),
-        field('network_id', S.xdr.ScVal.scvBytes(networkId())),
-        field('purpose', variant('Genesis')),
-        field('signer', signer),
-      ]);
-      constructorArgs.push(this.assert(sha256(commitment.toXDR())));
-    }
-    const created = await send(payer, S.Operation.createCustomContract({
-      address: new S.Address(payer.publicKey()), wasmHash: Buffer.from(code, 'hex'), salt, constructorArgs,
-    }));
+    const proof = code === PASSKEY_KIT_WALLET ? this.assert(genesisChallenge(address, this.keyId, this.publicKey)) : undefined;
+    const created = await send(payer, createWallet(payer.publicKey(), this.keyId, this.publicKey, salt, code, proof));
     this.address = S.scValToNative(created.value!) as string;
     if (this.address !== address) throw new Error('the wallet landed at an unexpected address');
     this.code = code;
@@ -157,10 +174,7 @@ export class PasskeyWallet {
    */
   signEntry(entry: S.xdr.SorobanAuthorizationEntry, validUntil: number) {
     return S.authorizeEntry(entry, async (_preimage, payload) => ({
-      signatureScVal: vec(S.xdr.ScVal.scvMap([new S.xdr.ScMapEntry({
-        key: variant('Secp256r1', S.xdr.ScVal.scvBytes(this.keyId)),
-        val: variant('Secp256r1', this.assert(Buffer.from(payload))),
-      })])),
+      signatureScVal: walletSignatures(this.keyId, this.assert(Buffer.from(payload))),
     }), validUntil, PASSPHRASE);
   }
 
