@@ -1,6 +1,7 @@
 // The "try to rob this desk" page. Plain HTML, CSS and a little script that
 // reads /demo/state. Design: a ruled cash book with red rubber stamps.
 import type { Config } from '../config.ts';
+import { FONTS, PAPER } from '../paper.ts';
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -12,21 +13,17 @@ const ENTRIES = [
   ['lie', 'Claim a payment that never happened', 'A business server tells Kassa "I paid the customer 30". It really sent 1. Kassa reads the ledger instead of taking its word.', 'Lie'],
 ] as const;
 
-export function robberyPage(config: Config): string {
+export function robberyPage(config: Config, deskKey: string): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Try to rob this cash desk · Kassa</title>
 <meta name="description" content="A live Stellar testnet cash desk with its server key published. Try to rob it.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600;6..72,800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+${FONTS}
 <style>
-:root{--paper:#f6f1e4;--ink:#1b1a17;--faint:#7d776a;--rule:#ddd3bc;--red:#b3261e;--margin:#c9a9a0}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.5 Newsreader,Georgia,serif}
-a{color:inherit;text-underline-offset:3px}
+${PAPER}
 .page{max-width:1040px;margin:0 auto;padding:48px 40px 80px;background:linear-gradient(90deg,transparent 88px,var(--margin) 88px,var(--margin) 89px,transparent 89px),repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px)}
 .in{padding-left:112px}
 .mono{font-family:'IBM Plex Mono',monospace}
-.kicker{font:600 13px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
 h1{font-weight:800;font-size:clamp(44px,7vw,84px);line-height:.95;margin:14px 0 18px;letter-spacing:-.02em}
 .lede{font-size:22px;max-width:660px;margin:0}
 .key{margin:28px 0 0;border:2px solid var(--ink);padding:14px 18px;font:14px/1.5 'IBM Plex Mono',monospace;background:#fffdf6;max-width:720px}
@@ -46,9 +43,7 @@ h2{font:600 13px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:u
 .result{font:13px/1.6 'IBM Plex Mono',monospace;color:var(--faint);margin-top:10px;max-width:600px}
 .result.live{color:var(--ink)}
 .act{display:flex;flex-direction:column;align-items:flex-end;gap:14px}
-button{font:600 15px 'IBM Plex Mono',monospace;background:var(--ink);color:var(--paper);border:0;padding:12px 16px;cursor:pointer}
-button:disabled{opacity:.45;cursor:wait}button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
-.stamp{font:800 20px 'IBM Plex Mono',monospace;color:var(--red);border:3px solid var(--red);padding:2px 10px;transform:rotate(-7deg);opacity:.88;letter-spacing:.08em;min-height:1em}
+.stamp{min-height:1em}
 .stamp:empty{visibility:hidden}
 .foot{margin-top:48px;font-size:20px}.foot strong{font-size:40px;display:block;font-weight:800}
 .foot p{max-width:640px;color:var(--faint);font-size:16px}
@@ -81,7 +76,8 @@ button:disabled{opacity:.45;cursor:wait}button:focus-visible{outline:3px solid v
 ${ENTRIES.map(([method, title, text, label], i) => `<div class="entry" id="e-${method}"><div class="no">${i + 1}</div><div><h3>${escape(title)}</h3><p>${escape(text)}</p><div class="result" id="r-${method}">No attempt yet.</div></div><div class="act"><span class="stamp" id="s-${method}"></span><button data-method="${method}">${label} →</button></div></div>`).join('\n')}
 </section>
 <div class="foot in"><strong id="lost">…</strong>taken from the practice vault beyond its daily limit.
-<p>In real use the owner's key stays offline. This practice server keeps the practice vault's owner key so it can freeze the vault on theft and reopen it ten minutes later for the next visitor. <a href="https://github.com/Alike001/kassa">How Kassa works</a></p></div>
+<p>In real use the owner's key stays offline. This practice server keeps the practice vault's owner key so it can freeze the vault on theft and reopen it ten minutes later for the next visitor. <a href="https://github.com/Alike001/kassa">How Kassa works</a></p>
+<p>See it from the other side: <a href="/desk#key=${encodeURIComponent(deskKey)}">open this desk's operator screen</a>. On this practice server its key is public too.</p></div>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);

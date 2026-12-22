@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as S from '@stellar/stellar-sdk';
 import { Auth } from '../auth.ts';
+import { HttpError } from '../http.ts';
 import { FailedOnChain, PASSPHRASE, horizon, read, rpc, send } from '../chain.ts';
 import { home, save, type Config, type Secrets } from '../config.ts';
 import { bankReference, type Engine } from '../engine.ts';
@@ -24,7 +25,8 @@ const FLOAT = 10_000;
 const DAILY_CAP = 1_000;
 const REOPEN_SECONDS = 10 * 60;
 const COOLDOWN_SECONDS = 20;
-const CUSTOMER_FLOAT = '200';
+const CUSTOMER_FLOAT = '500';
+const BIG_CASH_OUT = '150';
 
 export type Method = 'steal' | 'underpay' | 'replay' | 'kill' | 'lie';
 export const METHODS: Method[] = ['steal', 'underpay', 'replay', 'kill', 'lie'];
@@ -189,7 +191,7 @@ export class Robbery {
     const asset = new S.Asset(this.#config.token.code, this.#config.token.issuer);
     const customer = await horizon.loadAccount(this.#customer.publicKey());
     const tokens = customer.balances.find((b) => 'asset_code' in b && b.asset_code === asset.code && b.asset_issuer === asset.issuer);
-    if (Number(tokens?.balance ?? 0) < 50) await send(this.#issuer, S.Operation.payment({ destination: this.#customer.publicKey(), asset, amount: CUSTOMER_FLOAT }));
+    if (Number(tokens?.balance ?? 0) < 300) await send(this.#issuer, S.Operation.payment({ destination: this.#customer.publicKey(), asset, amount: CUSTOMER_FLOAT }));
   }
 
   /** The operator key is public, so someone may have locked or emptied its account. */
@@ -397,10 +399,20 @@ export class Robbery {
     },
   };
 
-  #openCashOut(): Transfer {
+  #openCashOut(amount = '10'): Transfer {
     const me = this.#customer.publicKey();
     const t = this.#engine.open('withdrawal', me, me);
-    return this.#engine.confirm(t.id, '10', '0123456789');
+    return this.#engine.confirm(t.id, amount, '0123456789');
+  }
+
+  #lastBig = 0;
+  /** A cash-out above the automatic limit, so it waits on the desk for a person. */
+  async bigCashOut() {
+    if (Date.now() - this.#lastBig < COOLDOWN_SECONDS * 1_000) throw new HttpError(429, 'One a moment, please. Try again in a few seconds.');
+    this.#lastBig = Date.now();
+    const t = this.#openCashOut(BIG_CASH_OUT);
+    const tx = await this.#payTill(t, BIG_CASH_OUT);
+    return { id: t.id, amount: BIG_CASH_OUT, tx };
   }
 
   async #payTill(t: Transfer, amount: string): Promise<string> {

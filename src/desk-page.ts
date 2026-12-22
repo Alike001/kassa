@@ -1,0 +1,124 @@
+// The operator's screen. It shows what needs a person (transfers over the
+// automatic limit, money that arrived wrong, payouts that are stuck) and
+// whether the money held matches the books. It reads /desk/api with the desk key.
+import type { Config } from './config.ts';
+import { FONTS, PAPER } from './paper.ts';
+
+const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export function deskPage(config: Config, practice: boolean): string {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operator desk · ${escape(config.name)}</title><meta name="robots" content="noindex">
+${FONTS}
+<style>
+${PAPER}
+[hidden]{display:none!important}
+.page{max-width:1040px;margin:0 auto;padding:44px 40px 80px;background:repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px)}
+h1{font-weight:800;font-size:clamp(40px,6vw,64px);line-height:1;margin:12px 0 6px;letter-spacing:-.02em}
+h2{font:600 13px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;margin:44px 0 6px;color:var(--faint)}
+.hint{color:var(--faint);font-size:16px;margin:0 0 6px}
+.books{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;margin-top:22px;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:16px 0}
+.books .sum{font:600 22px 'IBM Plex Mono',monospace}.books .sum span{color:var(--faint);font-weight:400}
+.alarm{border:3px solid var(--red);color:var(--red);padding:12px 16px;margin:10px 0;font-weight:600}
+.alarm b{font:800 13px 'IBM Plex Mono',monospace;letter-spacing:.1em;display:block}
+.row{display:grid;grid-template-columns:150px 1fr auto;gap:6px 24px;align-items:center;padding:14px 0;border-bottom:1px solid var(--ink)}
+.row .amt{font:600 22px 'IBM Plex Mono',monospace}
+.row .what{font-size:17px}.row .what small{display:block;font:13px 'IBM Plex Mono',monospace;color:var(--faint);overflow-wrap:anywhere}
+.empty{color:var(--faint);font-style:italic;padding:10px 0;border-bottom:1px solid var(--rule)}
+table{width:100%;border-collapse:collapse;font:14px 'IBM Plex Mono',monospace}
+td,th{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}th{font-weight:600;color:var(--faint);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+td.n{text-align:right}.st{color:var(--red);font-weight:600}.st.ok{color:var(--ink)}
+.login{margin-top:28px;display:flex;gap:10px;flex-wrap:wrap}.login input{font:16px 'IBM Plex Mono',monospace;padding:11px 12px;border:2px solid var(--ink);background:#fffdf6;min-width:280px}
+#say{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);font:14px 'IBM Plex Mono',monospace;padding:10px 16px;display:none;max-width:90vw}
+.practice{margin-top:14px;border:2px dashed var(--ink);padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:16px}
+@media(max-width:700px){.page{padding:26px 18px 60px}.row{grid-template-columns:1fr auto}.row .what{grid-column:1/-1;grid-row:2}
+table .hide{display:none}table{font-size:12.5px}td{white-space:nowrap;padding-right:8px}td.st{white-space:normal}.books .sum{font-size:18px}.login input{min-width:0;flex:1}}
+</style></head><body><main class="page">
+<div class="kicker">${escape(config.name)} · operator desk</div>
+<h1>The desk</h1>
+<p class="hint">Everything that needs a person. The rest Kassa does by itself.</p>
+<form class="login" id="login" hidden><input id="key" type="password" placeholder="Desk key (from secrets.json)" autocomplete="current-password"><button>Open the desk</button></form>
+<div id="desk" hidden>
+ <div class="books"><div class="sum" id="sum">…</div><span class="stamp" id="stamp"></span></div>
+ <div id="alarms"></div>
+ <h2>Waiting for you</h2><p class="hint" id="limitHint"></p>
+ <div id="waiting"></div>
+ ${practice ? '<div class="practice">Practice: make the practice customer send a 150.00 cash-out, so there is something to approve. <button id="big">Send 150.00</button></div>' : ''}
+ <h2>Money that arrived wrong</h2><p class="hint">Wrong amount, unknown reference or a closed transfer. Nothing is paid out against it until you decide.</p>
+ <div id="held"></div>
+ <h2>Payouts not through yet</h2><p class="hint">Kassa keeps retrying these. A bank payout it cannot confirm waits for you, so it is never paid twice.</p>
+ <div id="stuck"></div>
+ <h2>Latest transfers</h2>
+ <table><thead><tr><th>When</th><th>Kind</th><th class="n">Amount</th><th>Status</th><th class="hide">Stellar</th></tr></thead><tbody id="recent"></tbody></table>
+</div>
+</main><div id="say"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const money = (t) => Number(t).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const short = (a) => a && a.length > 20 ? a.slice(0, 6) + '…' + a.slice(-4) : (a ?? '');
+const when = (iso) => iso ? new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+const tx = (h) => h ? '<a href="https://stellar.expert/explorer/testnet/tx/' + esc(h) + '" target="_blank" rel="noopener">' + esc(h.slice(0, 8)) + '…</a>' : '';
+const KIND = { deposit: 'Cash-in', withdrawal: 'Cash-out' };
+const STATUS = { completed: 'paid', pending_anchor: 'waiting for you', pending_user_transfer_start: 'waiting for the customer', pending_stellar: 'sending on Stellar', pending_external: 'sending to the bank', pending_trust: 'waiting for a trustline', refunded: 'sent back', expired: 'expired', error: 'error' };
+let key = '';
+function say(text) { $('say').textContent = text; $('say').style.display = 'block'; clearTimeout(say.t); say.t = setTimeout(() => ($('say').style.display = 'none'), 4000); }
+function row(amount, what, sub, button) {
+  return '<div class="row"><div class="amt">' + money(amount) + '</div><div class="what">' + what + '<small>' + sub + '</small></div><div>' + (button || '') + '</div></div>';
+}
+const list = (items, draw, none) => items.length ? items.map(draw).join('') : '<div class="empty">' + none + '</div>';
+async function api(path, body) {
+  const r = await fetch('/desk/api' + path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { sessionStorage.removeItem('deskKey'); key = ''; show(); throw new Error('That key did not open the desk.'); }
+  if (!r.ok) throw new Error(data.error || 'The desk refused: ' + r.status);
+  return data;
+}
+async function refresh() {
+  if (!key) return;
+  let d;
+  try { d = await api(''); } catch (e) { return say(e.message); }
+  const held = Number(d.books.vault) + Number(d.books.till);
+  $('sum').innerHTML = 'Vault ' + money(d.books.vault) + ' <span>+</span> till ' + money(d.books.till) + ' <span>=</span> ' + money(held) + ' <span>· the books say</span> ' + money(d.books.expected);
+  $('stamp').textContent = d.books.balanced ? 'BALANCED' : 'OFF';
+  $('alarms').innerHTML = Object.entries(d.alarms).map(([k, v]) => '<div class="alarm"><b>' + esc(k.toUpperCase()) + '</b>' + esc(v) + '</div>').join('');
+  $('limitHint').textContent = 'Transfers over ' + money(d.autoApproveUpTo) + ' wait here after the money has arrived. Approve, and Kassa pays out.';
+  $('waiting').innerHTML = list(d.waiting, (t) => row(t.amount_in, KIND[t.kind] + ', paid in ' + when(t.updated_at), (t.kind === 'deposit' ? 'to ' : 'from ') + esc(short(t.to || t.from)) + ' · transfer ' + esc(t.id.slice(0, 8)),
+    '<button data-do="approve" data-id="' + esc(t.id) + '">Approve</button>'), 'Nothing is waiting.');
+  $('held').innerHTML = list(d.held, (h) => row(h.amount, esc(h.reason), 'from ' + esc(short(h.payer)) + ' · ' + (h.source === 'bank' ? 'bank' : 'Stellar') + (h.tx ? ' · ' + tx(h.tx) : '') + (h.state === 'returning' ? ' · being sent back' : ''),
+    h.state === 'held' ? '<button data-do="return" data-id="' + esc(h.id) + '">Send it back</button>' : ''), 'Nothing is held.');
+  const stuck = d.payouts.map((p) => row(p.amount, 'Stellar payout to ' + esc(short(p.destination)), esc(p.problem || 'in progress'), ''))
+    .concat(d.bankPayouts.map((b) => row(b.amount, 'Bank payout ' + esc(b.reference) + ' to ' + esc(b.account), b.state === 'check' ? 'The bank did not confirm. Check your bank statement first.' : esc(b.state),
+      b.state === 'check' ? '<button data-do="retry-bank" data-ref="' + esc(b.reference) + '">Not paid: send again</button>' : '')));
+  $('stuck').innerHTML = stuck.length ? stuck.join('') : '<div class="empty">Every payout went through.</div>';
+  $('recent').innerHTML = d.recent.map((t) => '<tr><td>' + when(t.updated_at) + '</td><td>' + KIND[t.kind] + '</td><td class="n">' + (t.amount_in ? money(t.amount_in) : '') + '</td><td class="st' + (t.status === 'completed' ? ' ok' : '') + '">' + esc(STATUS[t.status] || t.status) + '</td><td class="hide">' + tx(t.stellar_transaction_id) + '</td></tr>').join('')
+    || '<tr><td colspan="5" class="empty">No transfers yet.</td></tr>';
+}
+function show() { $('login').hidden = !!key; $('desk').hidden = !key; if (key) refresh(); }
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-do]');
+  if (!b) return;
+  b.disabled = true;
+  try {
+    await api('/' + b.dataset.do, b.dataset.ref ? { reference: b.dataset.ref } : { id: b.dataset.id });
+    say({ approve: 'Approved. Kassa is paying it out.', return: 'Sending it back.', 'retry-bank': 'Sending the bank payout again.' }[b.dataset.do]);
+    refresh();
+  } catch (err) { say(err.message); b.disabled = false; }
+});
+$('login').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value.trim(); sessionStorage.setItem('deskKey', key); show(); });
+$('big')?.addEventListener('click', async () => {
+  $('big').disabled = true;
+  try {
+    const r = await fetch('/demo/big-cash-out', { method: 'POST' });
+    const d = await r.json();
+    say(r.ok ? 'Sent on Stellar. It appears above in a few seconds.' : d.error);
+  } catch { say('Could not reach the server.'); }
+  setTimeout(() => ($('big').disabled = false), 5000);
+});
+const fromLink = new URLSearchParams(location.hash.slice(1)).get('key');
+if (fromLink) { sessionStorage.setItem('deskKey', fromLink); history.replaceState(null, '', location.pathname); }
+key = sessionStorage.getItem('deskKey') || '';
+show(); setInterval(refresh, 4000);
+</script></body></html>`;
+}

@@ -11,6 +11,7 @@ import { dealFromBuy, dealFromSell, format, parse, ratio, type Side } from './mo
 import { formPage, transferPage } from './pages.ts';
 import { METHODS, type Method, type Robbery } from './demo/robbery.ts';
 import { robberyPage } from './demo/page.ts';
+import { deskPage } from './desk-page.ts';
 import { assetsOf, type Platform } from './platform.ts';
 import type { BankPayout, Customer, Held, Payout, Quote, Transfer } from './store.ts';
 import type { Worker } from './worker.ts';
@@ -287,6 +288,8 @@ desc = "Practice token on Stellar testnet. It has no value."
     held: store.all<Held>("select * from held where state <> 'returned' order by received").map(money),
     payouts: store.all<Payout>("select * from payouts where state <> 'paid' order by created").map(money),
     bankPayouts: store.all<BankPayout>("select * from bank_payouts where state <> 'paid' order by created").map(money),
+    recent: store.all<Transfer>("select * from transfers where status <> 'incomplete' order by updated desc limit 12").map(transferView),
+    autoApproveUpTo: config.autoApproveUpTo,
   });
   function bankNotice(request: Request): Reply {
     if (!signatureMatches(secrets.bank, request.raw, String(request.headers['x-signature'] ?? ''))) throw new HttpError(401, 'bad signature');
@@ -312,7 +315,7 @@ desc = "Practice token on Stellar testnet. It has no value."
   }
 
   const routes: [string, RegExp, (request: Request, id: string) => Promise<Reply> | Reply][] = [
-    ['GET', /^\/$/, () => (robbery ? html(robberyPage(config)) : { type: 'text/plain; charset=utf-8', body: `${config.name}: a Kassa anchor server. See /.well-known/stellar.toml\n` })],
+    ['GET', /^\/$/, () => (robbery ? html(robberyPage(config, secrets.desk)) : { type: 'text/plain; charset=utf-8', body: `${config.name}: a Kassa anchor server. See /.well-known/stellar.toml\n` })],
     ['GET', /^\/demo\/state$/, async () => ({ body: await practice().state() })],
     ['POST', /^\/demo\/try\/(\w+)$/, (_, method) => {
       if (!METHODS.includes(method as Method)) throw new HttpError(404, 'no such method');
@@ -363,6 +366,8 @@ desc = "Practice token on Stellar testnet. It has no value."
     ['POST', /^\/transfer\/([\w-]+)$/, form],
 
     ['POST', /^\/bank\/notice$/, bankNotice],
+    ['GET', /^\/desk$/, () => html(deskPage(config, Boolean(robbery)))],
+    ['POST', /^\/demo\/big-cash-out$/, async () => ({ status: 202, body: await practice().bigCashOut() })],
     ['GET', /^\/desk\/api$/, async () => ({ body: await desk() })],
     ['POST', /^\/desk\/api\/approve$/, (r) => { engine.approve(r.body.id ?? '', 'operator'); poke(); return { body: { ok: true } }; }],
     ['POST', /^\/desk\/api\/return$/, (r) => { engine.giveBack(r.body.id ?? ''); poke(); return { body: { ok: true } }; }],
