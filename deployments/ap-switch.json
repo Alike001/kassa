@@ -1,0 +1,19 @@
+{
+  "ran": "2026-12-22T09:26:46.660Z",
+  "network": "testnet",
+  "reference_image": "stellar/anchor-platform@sha256:1cbd9daaab6c649e714acafa18c71fa433db321ad23399bb37e873e46da3bdc3",
+  "kassa_vault": "CC32NTM4VL5MPTPT7FBZQ6SPP7OAVSYZN345RDDQKILNYMRLTHSXTLGV",
+  "till": "GDFLUZSZUBUBB6RG2QMUE4CXXXFLBCMRLCYJOQRZEUHAZTMPOJJWCAWO",
+  "cash_in": {
+    "id": "bdb0e79c-6b5e-482b-93ea-094a9d06db41",
+    "stellar_tx": "2cbe1f2535707c30d60e6a4b633dc15916bef0815560fc0f519aa519c9f1a01e"
+  },
+  "cash_out": {
+    "id": "bf1b6690-1498-4238-9641-4de3e38dd965",
+    "stellar_tx": "7d384af51e301b42f0899ecb505898f60f1f17ed7adecdfd5d66960c4641270c"
+  },
+  "vault_cash_in": {
+    "id": "2c9ab09a-4070-4ec3-894a-d1d7bbce1abc",
+    "stellar_tx": "ec463e3f8984d645327e3524d3436f6b15c50b9aa078e428f0fd746225a90bdc"
+  }
+}

@@ -65,7 +65,7 @@ function write(response: ServerResponse, { status = 200, type = 'application/jso
   response.end(typeof body === 'string' ? body : JSON.stringify(body));
 }
 
-export function serve(port: number, handler: Handler) {
+export function serve(port: number, handler: Handler, host?: string) {
   const server = createServer(async (message, response) => {
     try {
       const url = new URL(message.url ?? '/', 'http://localhost');
@@ -89,5 +89,5 @@ export function serve(port: number, handler: Handler) {
       write(response, { status: 500, body: { error: 'something went wrong on our side' } });
     }
   });
-  return new Promise<typeof server>((ready, fail) => server.once('error', fail).listen(port, () => ready(server)));
+  return new Promise<typeof server>((ready, fail) => server.once('error', fail).listen(port, host, () => ready(server)));
 }

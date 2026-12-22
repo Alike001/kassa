@@ -21,6 +21,17 @@ export interface Config {
   treasury: string[];
   signingKey: string;
   startLedger: number;
+  /**
+   * Set when an Anchor Platform business server runs the customer's form and
+   * the off-chain money. Kassa then serves the Platform API on platformPort.
+   */
+  business?: {
+    /** Where wallets send customers, e.g. the SEP-24 reference UI. */
+    interactiveUrl: string;
+    /** Base URL for POST /event, Anchor Platform's callback. Optional. */
+    callbackUrl?: string;
+    platformPort: number;
+  };
 }
 
 /** Stays on the server. None of these can raise the cap or empty the vault. */
@@ -30,6 +41,12 @@ export interface Secrets {
   jwt: string;
   desk: string;
   bank: string;
+  /** Signs the form link for the business server (SECRET_SEP24_INTERACTIVE_URL_JWT_SECRET). */
+  interactive?: string;
+  /** The business server's platform token secret (anchorToPlatformSecret). Without it, the Platform API listens on 127.0.0.1 only. */
+  platform?: string;
+  /** Signs events sent to the business server (platformToAnchorSecret). */
+  callback?: string;
 }
 
 export const home = process.env.KASSA_HOME ?? '.kassa';

@@ -43,14 +43,41 @@ export class Engine {
     return this.store.one<Transfer>('select * from transfers where id = ?', id);
   }
 
-  open(kind: Transfer['kind'], owner: string, account: string, quoteId?: string): Transfer {
+  /**
+   * Starts a cash-in or cash-out. In "business" mode the customer's form and
+   * the off-chain side belong to an Anchor Platform business server, and
+   * Kassa keeps the Stellar side: addresses, the ledger, the vault.
+   */
+  open(kind: Transfer['kind'], owner: string, account: string, quoteId?: string, business?: { expected?: bigint; memo?: string }): Transfer {
     const id = randomUUID();
     this.store.run(
-      `insert into transfers (id, kind, status, owner, account, quote_id, started, updated)
-       values (?, ?, 'incomplete', ?, ?, ?, ?, ?)`,
+      `insert into transfers (id, kind, status, owner, account, quote_id, started, updated, mode, expected, memo)
+       values (?, ?, 'incomplete', ?, ?, ?, ?, ?, ?, ?, ?)`,
       id, kind, owner, account, quoteId ?? null, now(), now(),
+      business ? 'business' : 'kassa', business?.expected === undefined ? null : String(business.expected), business?.memo ?? null,
     );
     return this.transfer(id)!;
+  }
+
+  /** Moves a transfer on and sets the given columns, for business-mode commands. */
+  update(id: string, status: string, columns: Partial<Record<keyof Transfer, string | number | null>> = {}) {
+    this.store.atomic(() => {
+      for (const [column, value] of Object.entries(columns)) {
+        if (!/^[a-z_]+$/.test(column)) throw new Error(`bad column ${column}`);
+        this.store.run(`update transfers set ${column} = ? where id = ?`, value ?? null, id);
+      }
+      if (status === 'completed') this.#complete(id);
+      else this.#status(id, status);
+    });
+  }
+
+  /** A business server asked Kassa to send a cash-in from the vault. */
+  payFromVault(id: string) {
+    this.store.atomic(() => {
+      const t = this.transfer(id)!;
+      this.#queuePayout(payoutId(t.id), t.account, t.amount_out!);
+      this.#status(id, 'pending_stellar');
+    });
   }
 
   /** The customer has filled in the form. From here we wait for their money. */
@@ -58,6 +85,7 @@ export class Engine {
     return this.store.atomic(() => {
       const t = this.transfer(id);
       if (t?.status !== 'incomplete') throw new Refused('This request was already submitted.');
+      if (t.mode === 'business') throw new Refused('This request is handled by the business server.');
       const customer = this.store.one<Customer>("select * from customers where owner = ? and memo = ''", t.owner);
       if (customer?.status !== 'ACCEPTED') throw new Refused('Your details have not been accepted yet.');
       if (t.kind === 'withdrawal' && !/^\d{6,20}$/.test(bankAccount)) throw new Refused('Enter a valid bank account number.');
@@ -119,6 +147,7 @@ export class Engine {
     this.store.atomic(() => {
       const t = this.transfer(id);
       if (t?.status !== 'pending_anchor') throw new Refused('This transfer is not waiting for approval.');
+      if (t.mode === 'business') throw new Refused('This transfer is run by your business server.');
       this.store.run('update transfers set approved_by = ? where id = ?', by, id);
       if (t.kind === 'deposit') {
         this.#queuePayout(payoutId(t.id), t.account, t.amount_out!);
@@ -223,7 +252,9 @@ export class Engine {
   }
 
   #received(t: Transfer) {
+    this.store.run('update transfers set funds_received = 1, received_at = ? where id = ?', now(), t.id);
     this.#status(t.id, 'pending_anchor');
+    if (t.mode === 'business') return;
     const tokens = BigInt((t.kind === 'withdrawal' ? t.amount_in : t.amount_out)!);
     if (tokens <= parse(this.config.autoApproveUpTo)) this.approve(t.id, 'automatic');
   }
@@ -246,7 +277,10 @@ export class Engine {
     if (held) this.store.run("update held set state = 'returned' where id = ?", held.id);
   }
   #status(id: string, status: string) {
-    this.store.run('update transfers set status = ?, updated = ? where id = ?', status, now(), id);
+    const changed = this.store.run('update transfers set status = ?, updated = ? where id = ? and status <> ?', status, now(), id, status);
+    if (changed && this.transfer(id)?.mode === 'business') {
+      this.store.run('insert into outbox (body) values (?)', JSON.stringify({ type: 'transaction_status_changed', id, at: now() }));
+    }
   }
   #complete(id: string) {
     this.#status(id, 'completed');

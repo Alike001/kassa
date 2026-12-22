@@ -8,6 +8,7 @@ import { home, load } from './config.ts';
 import { Engine } from './engine.ts';
 import { startFakeBank } from './fake-bank.ts';
 import { serve } from './http.ts';
+import { Platform } from './platform.ts';
 import { setup } from './setup.ts';
 import { Store } from './store.ts';
 import { Vault } from './vault.ts';
@@ -31,8 +32,22 @@ async function runServer() {
     if (point === crashAt) process.kill(process.pid, 'SIGKILL');
   });
   const port = Number(process.env.PORT ?? (new URL(config.url).port || 8100));
-  await serve(port, createApp(engine, worker, config, secrets));
-  setInterval(() => void worker.tick(), TICK_MS);
+  const platform = config.business && new Platform(engine, config, secrets);
+  await serve(port, createApp(engine, worker, config, secrets, platform));
+  if (platform) {
+    // Without a shared secret the Platform API is open, so keep it on this machine.
+    const host = secrets.platform ? undefined : '127.0.0.1';
+    await serve(config.business!.platformPort, platform.handler(), host);
+    console.log(`Platform API for your business server at http://${host ?? 'localhost'}:${config.business!.platformPort}`);
+  }
+  let delivering = false;
+  setInterval(async () => {
+    void worker.tick();
+    if (!platform || delivering) return;
+    delivering = true;
+    await platform.deliver().catch((error) => console.error(`[events] ${error}`));
+    delivering = false;
+  }, TICK_MS);
   void worker.tick();
   console.log(`Kassa is open at ${config.url} (vault ${config.vault})`);
 }

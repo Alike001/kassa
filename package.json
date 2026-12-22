@@ -15,7 +15,8 @@
     "vault:theft-test": "node scripts/vault-theft-test.ts",
     "vault:till-test": "node scripts/till-test.ts",
     "test:live": "node scripts/live-test.ts",
-    "test:official": "node scripts/official-suite.ts"
+    "test:official": "node scripts/official-suite.ts",
+    "test:switch": "node scripts/ap-switch.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"

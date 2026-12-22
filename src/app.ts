@@ -9,6 +9,7 @@ import { Refused, type Engine } from './engine.ts';
 import { HttpError, type Handler, type Reply, type Request } from './http.ts';
 import { dealFromBuy, dealFromSell, format, parse, ratio, type Side } from './money.ts';
 import { formPage, transferPage } from './pages.ts';
+import { assetsOf, type Platform } from './platform.ts';
 import type { BankPayout, Customer, Held, Payout, Quote, Transfer } from './store.ts';
 import type { Worker } from './worker.ts';
 
@@ -26,7 +27,7 @@ const OPTIONAL_DETAILS = {
 } as const;
 const ACCOUNT = (a: string) => S.StrKey.isValidEd25519PublicKey(a) || S.StrKey.isValidMed25519PublicKey(a) || S.StrKey.isValidContract(a);
 
-export function createApp(engine: Engine, worker: Worker, config: Config, secrets: Secrets): Handler {
+export function createApp(engine: Engine, worker: Worker, config: Config, secrets: Secrets, platform?: Platform): Handler {
   const { store } = engine;
   const auth = new Auth(store, config, secrets);
   const assets: Record<Side, string> = {
@@ -175,7 +176,7 @@ desc = "Practice token on Stellar testnet. It has no value."
   // ---- SEP-24 ------------------------------------------------------------
   function transferView(t: Transfer) {
     const deposit = t.kind === 'deposit';
-    const [paid, received] = deposit ? [assets.fiat, assets.token] : [assets.token, assets.fiat];
+    const { in: paid, out: received, fee: feeAsset } = assetsOf(t, config);
     const money = (units: string | null) => (units ? format(BigInt(units)) : undefined);
     return {
       id: t.id,
@@ -187,12 +188,13 @@ desc = "Practice token on Stellar testnet. It has no value."
       amount_out: money(t.amount_out),
       amount_out_asset: received,
       amount_fee: money(t.fee),
-      amount_fee_asset: paid,
+      amount_fee_asset: feeAsset,
       quote_id: t.quote_id ?? undefined,
       started_at: t.started,
       updated_at: t.updated,
       completed_at: t.completed,
       stellar_transaction_id: t.stellar_tx,
+      external_transaction_id: t.external_id ?? undefined,
       message: t.message ?? undefined,
       ...(deposit ? { to: t.account } : { from: t.account }),
       ...(!deposit && t.status !== 'incomplete' && {
@@ -209,6 +211,17 @@ desc = "Practice token on Stellar testnet. It has no value."
     const account = body.account || owner.split(':')[0]!;
     if (!ACCOUNT(account)) throw new HttpError(400, 'invalid account');
     if (Object.keys(DETAILS).some((name) => body[name])) saveCustomer(owner, '', body);
+    if (platform) {
+      let expected: bigint | undefined;
+      try {
+        expected = body.amount ? parse(body.amount) : undefined;
+      } catch {
+        throw new HttpError(400, 'invalid amount');
+      }
+      const memo = kind === 'deposit' && body.memo_type === 'id' && /^\d{1,19}$/.test(body.memo ?? '') ? body.memo : undefined;
+      const t = engine.open(kind, owner, account, body.quote_id, { expected, memo });
+      return { type: 'interactive_customer_info_needed', url: platform.interactiveUrl(t, FORM_SECONDS, body.lang), id: t.id };
+    }
     const t = engine.open(kind, owner, account, body.quote_id);
     return {
       type: 'interactive_customer_info_needed',
@@ -219,8 +232,11 @@ desc = "Practice token on Stellar testnet. It has no value."
 
   function find(owner: string, q: Record<string, string>) {
     const [column, value] = q.id ? ['id', q.id] : q.stellar_transaction_id ? ['stellar_tx', q.stellar_transaction_id] : [];
-    // We give out no external ids, so none can match.
-    if (!column && q.external_transaction_id) throw new HttpError(404, 'transaction not found');
+    if (!column && q.external_transaction_id) {
+      const t = store.one<Transfer>('select * from transfers where external_id = ? and owner = ?', q.external_transaction_id, owner);
+      if (!t) throw new HttpError(404, 'transaction not found');
+      return { transaction: transferView(t) };
+    }
     if (!column) throw new HttpError(400, 'id or stellar_transaction_id is required');
     const t = store.one<Transfer>(`select * from transfers where ${column} = ? and owner = ?`, value!, owner);
     if (!t) throw new HttpError(404, 'transaction not found');
@@ -244,7 +260,7 @@ desc = "Practice token on Stellar testnet. It has no value."
     const token = request.query.token ?? request.body.token ?? '';
     const t = engine.transfer(id);
     if (!t || auth.check(token, 'form') !== id) throw new HttpError(403, 'this link has expired, please start again from your wallet');
-    if (t.status !== 'incomplete') return html(transferPage(config, t));
+    if (t.status !== 'incomplete' || t.mode === 'business') return html(transferPage(config, t));
     const needsDetails = () => customer(t.owner)?.status !== 'ACCEPTED';
     if (request.method === 'GET') return html(formPage(config, t, token, needsDetails()));
     try {

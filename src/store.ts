@@ -23,6 +23,7 @@ create table if not exists transfers (
   stellar_tx text, message text, approved_by text,
   started text not null, updated text not null, completed text
 );
+
 -- Money leaving the vault. Written before anything is sent.
 create table if not exists payouts (
   id text primary key, destination text not null, amount text not null,
@@ -46,9 +47,21 @@ create table if not exists held (
   payer text not null, amount text not null, reason text not null, tx text,
   state text not null default 'held' check (state in ('held', 'returning', 'returned')), received text not null
 );
+-- Business events waiting to be delivered (Anchor Platform's POST /event callback).
+create table if not exists outbox (n integer primary key autoincrement, body text not null, tries integer not null default 0, next_at integer not null default 0);
 create table if not exists used_challenges (hash text primary key, at text not null);
 create table if not exists settings (key text primary key, value text not null);
 `;
+
+/**
+ * Added for transfers run by an Anchor Platform business server ("business").
+ * Kassa's own transfers ("kassa") leave them empty.
+ */
+const TRANSFER_COLUMNS = {
+  mode: "text not null default 'kassa'",
+  in_asset: 'text', out_asset: 'text', fee_asset: 'text', expected: 'text',
+  external_id: 'text', memo: 'text', received_at: 'text', funds_received: 'integer not null default 0',
+};
 
 export interface Transfer {
   n: number;
@@ -68,6 +81,15 @@ export interface Transfer {
   started: string;
   updated: string;
   completed: string | null;
+  mode: 'kassa' | 'business';
+  in_asset: string | null;
+  out_asset: string | null;
+  fee_asset: string | null;
+  expected: string | null;
+  external_id: string | null;
+  memo: string | null;
+  received_at: string | null;
+  funds_received: number;
 }
 export interface Payout {
   id: string;
@@ -121,6 +143,10 @@ export class Store {
   constructor(path: string) {
     this.#db = new DatabaseSync(path);
     this.#db.exec(SCHEMA);
+    const have = new Set(this.all<{ name: string }>('pragma table_info(transfers)').map((c) => c.name));
+    for (const [name, type] of Object.entries(TRANSFER_COLUMNS)) {
+      if (!have.has(name)) this.#db.exec(`alter table transfers add column ${name} ${type}`);
+    }
   }
 
   /** Runs a statement and returns how many rows it changed. */
