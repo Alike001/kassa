@@ -18,7 +18,8 @@
     "test:official": "node scripts/official-suite.ts",
     "test:switch": "node scripts/ap-switch.ts",
     "test:wallet": "node scripts/wallet-sdk-test.ts",
-    "test:rob": "node scripts/rob-test.ts"
+    "test:rob": "node scripts/rob-test.ts",
+    "test:smart-wallet": "node scripts/smart-wallet-test.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"

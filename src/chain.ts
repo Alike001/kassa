@@ -108,3 +108,10 @@ export async function read(contract: string, method: string, ...args: S.xdr.ScVa
   if (S.rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
   return S.scValToNative(sim.result!.retval);
 }
+
+/** The address an authorization entry speaks for, whatever its credential kind. */
+export function authAddress(entry: S.xdr.SorobanAuthorizationEntry): string | undefined {
+  const c = entry.credentials as unknown as Record<string, { address?: S.xdr.ScAddress; addressCredentials?: { address: S.xdr.ScAddress } }>;
+  const credentials = c.address ?? c.addressV2 ?? c.addressWithDelegates?.addressCredentials;
+  return credentials?.address ? S.Address.fromScAddress(credentials.address).toString() : undefined;
+}

@@ -23,6 +23,8 @@ export interface Config {
   startLedger: number;
   /** XLM sent to open a cash-in customer's brand-new account. Leave out to keep the default of 2. */
   starterXlm?: string;
+  /** The SEP-45 web auth contract. Defaults to SDF's on testnet. */
+  webAuthContract?: string;
   /**
    * Set when an Anchor Platform business server runs the customer's form and
    * the off-chain money. Kassa then serves the Platform API on platformPort.

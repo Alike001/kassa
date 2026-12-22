@@ -33,7 +33,8 @@ export async function setup(log: (line: string) => void, { dailyCap = 1_000, flo
   const [issuer, owner, operator, signing, till] = Array.from({ length: 5 }, () => S.Keypair.random()) as
     [S.Keypair, S.Keypair, S.Keypair, S.Keypair, S.Keypair];
   log('Creating testnet accounts');
-  await Promise.all([issuer, owner, operator, till].map((k) => fund(k.publicKey())));
+  // The signing key's account must exist for smart-wallet (SEP-45) logins.
+  await Promise.all([issuer, owner, operator, signing, till].map((k) => fund(k.publicKey())));
 
   log('Creating the practice token and uploading the vault');
   const asset = new S.Asset('TUSD', issuer.publicKey());

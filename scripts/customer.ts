@@ -18,7 +18,11 @@ export async function call<T = any>(url: string, method = 'GET', body?: Body, to
     ...(body && { body: JSON.stringify(body) }),
   });
   const text = await response.text();
-  if (!response.ok) throw new Error(`${method} ${new URL(url).pathname} answered ${response.status}: ${text.slice(0, 200)}`);
+  if (!response.ok) {
+    // A form page says what went wrong in its alert line.
+    const alert = /role="alert"><strong>(.*?)<\/strong>/.exec(text)?.[1];
+    throw new Error(`${method} ${new URL(url).pathname} answered ${response.status}: ${alert ?? text.slice(0, 200)}`);
+  }
   return (response.headers.get('content-type')?.includes('json') ? JSON.parse(text) : text) as T;
 }
 

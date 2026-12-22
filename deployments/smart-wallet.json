@@ -1,0 +1,25 @@
+{
+  "ran": "2026-12-22T14:39:14.680Z",
+  "network": "testnet",
+  "wallet": {
+    "address": "CB7ZVAT7RRNV44ZI4SWKAZM4OSH7CLQPCXCURDXIKCIZ7BFYYIIMIQPQ",
+    "kind": "passkey-kit smart wallet, WebAuthn (P-256) signer",
+    "wasmHash": "fdefad64b96837147e1c333e51f537b696eab925e9f147e63d597c04e3c903f0"
+  },
+  "webAuthContract": "CD3LA6RKF5D2FN2R2L57MWXLBRSEWWENE74YBEFZSSGNJRJGICFGQXMX",
+  "refused": [
+    "a stranger's passkey",
+    "a changed server entry",
+    "the same signed challenge again"
+  ],
+  "cashIn": {
+    "naira": "37500",
+    "tokens": "24.75",
+    "tx": "d29fb187c13b376faef09defb25561dba1e91468ad6db63723bdbc4a2374780e"
+  },
+  "cashOut": {
+    "amount": "10",
+    "tx": "fdae203fc4da65efea78b4db5bfb7747f6f540cc1ba0c332fb9c6e364e6e01bb",
+    "bankPayments": 1
+  }
+}

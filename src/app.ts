@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import * as S from '@stellar/stellar-sdk';
 import { Auth, sameSecret } from './auth.ts';
+import { ContractAuth } from './sep45.ts';
 import { signatureMatches } from './bank.ts';
 import { PASSPHRASE } from './chain.ts';
 import type { Config, Secrets } from './config.ts';
@@ -33,6 +34,7 @@ const ACCOUNT = (a: string) => S.StrKey.isValidEd25519PublicKey(a) || S.StrKey.i
 export function createApp(engine: Engine, worker: Worker, config: Config, secrets: Secrets, platform?: Platform, robbery?: Robbery): Handler {
   const { store } = engine;
   const auth = new Auth(store, config, secrets);
+  const contractAuth = new ContractAuth(store, config, secrets, auth);
   const assets: Record<Side, string> = {
     token: `stellar:${config.token.code}:${config.token.issuer}`,
     fiat: `iso4217:${config.fiat.code}`,
@@ -48,6 +50,8 @@ NETWORK_PASSPHRASE = "${PASSPHRASE}"
 ACCOUNTS = ["${config.till}"]
 SIGNING_KEY = "${config.signingKey}"
 WEB_AUTH_ENDPOINT = "${config.url}/auth"
+WEB_AUTH_FOR_CONTRACTS_ENDPOINT = "${config.url}/auth/sep45"
+WEB_AUTH_CONTRACT_ID = "${contractAuth.contract}"
 KYC_SERVER = "${config.url}/sep12"
 TRANSFER_SERVER_SEP0024 = "${config.url}/sep24"
 ANCHOR_QUOTE_SERVER = "${config.url}/sep38"
@@ -332,6 +336,8 @@ desc = "Practice token on Stellar testnet. It has no value."
       body: { ok: !worker.alarms.size, paused: worker.paused, lastSync: worker.lastSync, alarms: [...worker.alarms.keys()] },
     })],
     ['GET', /^\/auth$/, (r) => ({ body: auth.challenge(r.query) })],
+    ['GET', /^\/auth\/sep45$/, async (r) => ({ body: await contractAuth.challenge(r.query) })],
+    ['POST', /^\/auth\/sep45$/, async (r) => ({ body: await contractAuth.token(r.body) })],
     ['POST', /^\/auth$/, async (r) => ({ body: await auth.login(r.body.transaction) })],
 
     ['GET', /^\/sep12\/customer$/, (r) => ({ body: customerView(ownCustomer(auth.require(r), r.query)) })],
