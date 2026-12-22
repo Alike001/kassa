@@ -1,0 +1,8 @@
+node_modules
+.kassa*
+.git
+contracts/target
+deployments
+scripts
+test
+*.png
