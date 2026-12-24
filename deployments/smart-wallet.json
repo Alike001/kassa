@@ -1,10 +1,10 @@
 {
-  "ran": "2026-12-22T15:10:50.671Z",
+  "ran": "2026-12-24T05:54:53.563Z",
   "network": "testnet",
   "wallet": {
-    "address": "CBBALNS3MSYJP32IEO5G6QDXLNI2WA7HUPEEOJ4WTJX3NLIUHVW2SID4",
+    "address": "CB5PXTDCRKUFBAWC4HOPM43UAHA2KOM2MY3TRLTRDDGM3Y7IRXXI5EIB",
     "kind": "passkey-kit smart wallet, WebAuthn (P-256) signer",
-    "wasmHash": "fdefad64b96837147e1c333e51f537b696eab925e9f147e63d597c04e3c903f0"
+    "wasmHash": "97ce047884106b1c6c3bb40b8973cc48db1c4dad95c9e20462bf2c701daa764e"
   },
   "webAuthContract": "CD3LA6RKF5D2FN2R2L57MWXLBRSEWWENE74YBEFZSSGNJRJGICFGQXMX",
   "refused": [
@@ -17,13 +17,13 @@
   "cashIn": {
     "naira": "37500",
     "tokens": "24.75",
-    "tx": "57bed5125ed584f2ab1a144dbaef9a886281c458bcc01b06807c13191c40071a"
+    "tx": "0b7d13632ce682361892965e15c7972c2167627e28541bc4ddf5ac777da29b4c"
   },
   "cashOut": {
     "amount": "10",
     "walletXlm": "0",
     "feePaidBy": "Kassa relay",
-    "tx": "b7f3c73982d5caab7e42c7fce8d7d0f1ce9e661c58ad490b15b5c33f9b31d0e7",
+    "tx": "d8227b2a00416b9be72340c8825dd40b012d206db5d5200d283718e794063dde",
     "bankPayments": 1
   }
 }

@@ -1,9 +1,11 @@
-// A passkey wallet made with Stellar's passkey-kit (a contract account, C...)
-// uses Kassa end to end on
-// testnet: SEP-45 login, a cash-in paid to the contract, and a cash-out paid
-// from it. Writes deployments/smart-wallet.json.
+// A smart wallet (a contract account, C...) uses Kassa end to end on testnet:
+// SEP-45 login, a cash-in paid to the contract, and a cash-out paid from it.
 //
-//   npm run test:smart-wallet
+//   npm run test:smart-wallet        passkey-kit wallet, WebAuthn signer
+//   npm run test:smart-wallet -- oz  OpenZeppelin smart account made with Smart
+//                                    Account Kit, with a spending-limit policy
+//
+// Writes deployments/smart-wallet.json or deployments/smart-account.json.
 process.env.KASSA_HOME ??= '.kassa-smart';
 process.env.PORT ??= '8270';
 
@@ -18,6 +20,9 @@ const { home, load } = await import('../src/config.ts');
 const { fund, setup } = await import('../src/setup.ts');
 const { decodeEntries, encodeEntries } = await import('../src/sep45.ts');
 const { PasskeyWallet } = await import('../src/passkey.ts');
+const { OzWallet } = await import('./oz-wallet.ts');
+const oz = process.argv[2] === 'oz';
+const LIMIT = 15n * 10_000_000n;
 const { call, until } = await import('./customer.ts');
 
 if (!existsSync(join(home, 'config.json'))) await setup((line) => console.log(`${line}...`));
@@ -33,9 +38,12 @@ try {
   // The wallet: a passkey account contract. A separate account pays its fees.
   const payer = S.Keypair.random();
   await fund(payer.publicKey());
-  const wallet = new PasskeyWallet();
+  const wallet = oz ? new OzWallet() : new PasskeyWallet();
   const address = await wallet.deploy(payer);
-  step(`passkey-kit wallet ${address}`);
+  if (wallet instanceof OzWallet) {
+    await wallet.limit(payer, config.token.contract, LIMIT);
+    step(`OpenZeppelin smart account ${address}, its own limit: 15 ${config.token.code} a day out`);
+  } else step(`passkey-kit wallet ${address}`);
 
   // SEP-45 is advertised next to SEP-10.
   const toml = await call<string>(`${base}/.well-known/stellar.toml`);
@@ -56,9 +64,9 @@ try {
   };
 
   // Someone else's passkey signs for this wallet.
-  const stranger = new PasskeyWallet();
+  const stranger = oz ? new OzWallet() : new PasskeyWallet();
   stranger.address = address;
-  await refused('a stranger\'s passkey', await stranger.signAll(await challenge(), await validUntil()), /did not authorize/);
+  await refused(oz ? 'a stranger\'s key' : 'a stranger\'s passkey', await stranger.signAll(await challenge(), await validUntil()), /did not authorize/);
 
   // The server's own entry is changed (here: dropped and replaced by a copy of the wallet's).
   const tampered = await wallet.signAll(await challenge(), await validUntil());
@@ -97,14 +105,22 @@ try {
   // Cash-out with no XLM: the passkey signs only the transfer, and Kassa's relay pays the fee.
   const xlm = await read(S.Asset.native().contractId(S.Networks.TESTNET), 'balance', new S.Address(address).toScVal());
   assert.equal(BigInt(xlm), 0n);
-  const cashOut = await start('withdraw', { amount: '10', bank_account: '0123456789' });
-  const { withdraw_memo } = await view(cashOut);
-  const offer = async () => {
-    const { authorization_entry, valid_until_ledger } = await api(`/relay/${cashOut}`);
+  const offerFor = (id: string) => async () => {
+    const { authorization_entry, valid_until_ledger } = await api(`/relay/${id}`);
     return wallet.signEntry(S.xdr.SorobanAuthorizationEntry.fromXDR(authorization_entry, 'base64'), valid_until_ledger);
   };
-  const relay = (entry: S.xdr.SorobanAuthorizationEntry) =>
-    api(`/relay/${cashOut}`, 'POST', { authorization_entry: Buffer.from(entry.toXDR()).toString('base64') });
+  const relayFor = (id: string) => (entry: S.xdr.SorobanAuthorizationEntry) =>
+    api(`/relay/${id}`, 'POST', { authorization_entry: Buffer.from(entry.toXDR()).toString('base64') });
+  if (oz) {
+    // The wallet's own policy, not Kassa, stops a cash-out above its daily limit.
+    const tooBig = await start('withdraw', { amount: '20', bank_account: '0123456789' });
+    await assert.rejects(relayFor(tooBig)(await offerFor(tooBig)()), /refuse/);
+    step('refused: a 20 TUSD cash-out, above the wallet\'s own 15 a day spending limit');
+  }
+  const cashOut = await start('withdraw', { amount: '10', bank_account: '0123456789' });
+  const { withdraw_memo } = await view(cashOut);
+  const offer = offerFor(cashOut);
+  const relay = relayFor(cashOut);
 
   // A signed transfer for a bigger amount is not what Kassa offered, so it is not sent.
   const honest = await offer();
@@ -123,7 +139,7 @@ try {
   step('refused: relaying a transfer Kassa did not offer');
 
   const { hash: sent } = await relay(await offer());
-  step(`cash-out: the wallet holds 0 XLM; the passkey signed, Kassa paid the fee, tx ${sent}`);
+  step(`cash-out: the wallet holds 0 XLM; ${oz ? "its key" : "the passkey"} signed, Kassa paid the fee, tx ${sent}`);
   await assert.rejects(relay(await offer().catch(() => honest)), /already sent|not waiting/);
   step('refused: relaying the same cash-out twice');
   await done(cashOut);
@@ -132,16 +148,18 @@ try {
   assert.equal(await balance(), received - 10n * 10_000_000n);
   step('cash-out completed: the bank paid once');
 
-  writeFileSync('deployments/smart-wallet.json', `${JSON.stringify({
+  writeFileSync(oz ? 'deployments/smart-account.json' : 'deployments/smart-wallet.json', `${JSON.stringify({
     ran: new Date().toISOString(),
     network: 'testnet',
-    wallet: { address, kind: 'passkey-kit smart wallet, WebAuthn (P-256) signer', wasmHash: wallet.code },
+    wallet: oz
+      ? { address, kind: 'OpenZeppelin smart account (stellar-accounts v0.8.0) via Smart Account Kit, Ed25519 external signer, spending-limit policy 15 a day', wasmHash: wallet.code }
+      : { address, kind: 'passkey-kit smart wallet, WebAuthn (P-256) signer', wasmHash: wallet.code },
     webAuthContract: /WEB_AUTH_CONTRACT_ID = "(C[A-Z2-7]{55})"/.exec(toml)![1],
-    refused: ['a stranger\'s passkey', 'a changed server entry', 'the same signed challenge again', 'a relayed transfer Kassa did not offer', 'the same cash-out relayed twice'],
+    refused: [...(oz ? ['a cash-out above the wallet\'s own spending limit'] : []), oz ? 'a stranger\'s key' : 'a stranger\'s passkey', 'a changed server entry', 'the same signed challenge again', 'a relayed transfer Kassa did not offer', 'the same cash-out relayed twice'],
     cashIn: { naira: '37500', tokens: paidIn.amount_out, tx: paidIn.stellar_transaction_id },
     cashOut: { amount: '10', walletXlm: '0', feePaidBy: 'Kassa relay', tx: sent, bankPayments: bank.length },
   }, null, 2)}\n`);
-  console.log('A passkey smart wallet logged in, cashed in and cashed out. Written to deployments/smart-wallet.json');
+  console.log(`${oz ? "An" : "A"} ${oz ? 'OpenZeppelin smart account' : 'passkey smart wallet'} logged in, cashed in and cashed out.`);
 } finally {
   server.kill();
 }

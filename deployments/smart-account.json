@@ -1,0 +1,30 @@
+{
+  "ran": "2026-12-24T05:53:51.500Z",
+  "network": "testnet",
+  "wallet": {
+    "address": "CAIMCJVYEC2UQ45B5DGTKNABJYBSR6BQXYZHDDI3FHTQAOL7U4SSBDBX",
+    "kind": "OpenZeppelin smart account (stellar-accounts v0.8.0) via Smart Account Kit, Ed25519 external signer, spending-limit policy 15 a day",
+    "wasmHash": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1"
+  },
+  "webAuthContract": "CD3LA6RKF5D2FN2R2L57MWXLBRSEWWENE74YBEFZSSGNJRJGICFGQXMX",
+  "refused": [
+    "a cash-out above the wallet's own spending limit",
+    "a stranger's key",
+    "a changed server entry",
+    "the same signed challenge again",
+    "a relayed transfer Kassa did not offer",
+    "the same cash-out relayed twice"
+  ],
+  "cashIn": {
+    "naira": "37500",
+    "tokens": "24.75",
+    "tx": "c5808b08b33e695b73e744b65022fed641f17e637e4a03cc95eeb52a9f90c1e0"
+  },
+  "cashOut": {
+    "amount": "10",
+    "walletXlm": "0",
+    "feePaidBy": "Kassa relay",
+    "tx": "cd47632519774427aaf3e84ca146a215d1437f15076771b123f15833f35e689c",
+    "bankPayments": 1
+  }
+}
