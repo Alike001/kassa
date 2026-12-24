@@ -3,7 +3,8 @@
 // WebAuthn signatures and every transaction are real; only the finger is not.
 // Saves screenshots at desktop and phone width in .kassa-smart/.
 //
-//   npm run test:wallet-page
+//   npm run test:wallet-page                                  (starts a local desk)
+//   npm run test:wallet-page -- https://kassa-desk.fly.dev    (tests a live desk)
 //   (needs a Chromium for Playwright once: npx playwright-core install chromium)
 process.env.KASSA_HOME ??= '.kassa-smart';
 process.env.PORT ??= '8270';
@@ -18,14 +19,15 @@ const { home, load } = await import('../src/config.ts');
 const { setup } = await import('../src/setup.ts');
 const { until } = await import('./customer.ts');
 
-if (!existsSync(join(home, 'config.json'))) await setup((line) => console.log(`${line}...`));
-const { config } = load();
-const server = spawn(process.execPath, ['src/cli.ts', 'up'], { stdio: 'ignore', env: process.env });
-process.on('exit', () => server.kill());
+const live = process.argv[2]?.replace(/\/$/, '');
+if (!live && !existsSync(join(home, 'config.json'))) await setup((line) => console.log(`${line}...`));
+const base = live ?? load().config.url;
+const server = live ? undefined : spawn(process.execPath, ['src/cli.ts', 'up'], { stdio: 'ignore', env: process.env });
+process.on('exit', () => server?.kill());
 const browser = await chromium.launch();
 
 try {
-  await until('Kassa to start', () => fetch(`${config.url}/health`).then((r) => r.status < 600).catch(() => false), 60);
+  await until('Kassa to start', () => fetch(`${base}/health`).then((r) => r.status < 600).catch(() => false), 60);
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('WebAuthn.enable');
@@ -34,7 +36,7 @@ try {
   });
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
-  await page.goto(`${config.url}/demo/wallet`);
+  await page.goto(`${base}/demo/wallet`);
 
   for (const id of ['open', 'login', 'in', 'out']) {
     await page.click(`#${id}-go`);
@@ -46,7 +48,7 @@ try {
   // 24.75 in, 10 out.
   await page.waitForFunction(() => document.getElementById('tokens')!.textContent === '14.75', null, { timeout: 30_000 });
   assert.equal(await page.textContent('#xlm'), '0');
-  console.log(`- the wallet holds 14.75 ${config.token.code} and 0 XLM`);
+  console.log('- the wallet holds 14.75 tokens and 0 XLM');
   assert.deepEqual(problems, []);
 
   await page.screenshot({ path: join(home, 'wallet-1280.png'), fullPage: true });
@@ -55,6 +57,6 @@ try {
   console.log(`The practice wallet works in a browser. Screenshots in ${home}/`);
 } finally {
   await browser.close();
-  server.kill();
+  server?.kill();
 }
 process.exit(0);
