@@ -88,7 +88,7 @@ export class Relay {
     if (bytes(entry.rootInvocation) !== row.invocation) throw new HttpError(400, 'the signed transfer is not the one Kassa offered');
     if (authAddress(entry) !== t.account) throw new HttpError(400, 'the transfer must be signed by the cash-out account');
 
-    const key = await this.#relayer();
+    const key = await this.payer();
     const func = S.xdr.HostFunction.hostFunctionTypeInvokeContract(this.#call(t));
     const draft = new S.TransactionBuilder(await patiently(() => rpc.getAccount(key.publicKey())), { fee: '100000', networkPassphrase: PASSPHRASE })
       .addOperation(S.Operation.invokeHostFunction({ func, auth: [entry] }))
@@ -147,7 +147,7 @@ export class Relay {
   }
 
   /** The fee-paying key. On testnet Kassa makes one, and tops it up, by itself. */
-  async #relayer() {
+  async payer() {
     const testnet = PASSPHRASE === S.Networks.TESTNET;
     if (!this.#secrets.relayer) {
       if (!testnet) throw new HttpError(503, 'this server has no relayer key, so it cannot pay fees; send the tokens from your wallet');

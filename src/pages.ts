@@ -1,5 +1,7 @@
 // Plain, working pages for the customer. The visual design comes later.
 import * as S from '@stellar/stellar-sdk';
+import { USDC_ISSUER } from './cctp.ts';
+import { cctpBlock } from './cctp-page.ts';
 import type { Config } from './config.ts';
 import { bankReference } from './engine.ts';
 import { format } from './money.ts';
@@ -11,7 +13,7 @@ const show = (units: string | null) => (units ? format(BigInt(units)) : '-');
 const layout = (title: string, body: string) => `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width"><title>${escape(title)}</title>
 <style>body{font:18px/1.5 system-ui;max-width:32rem;margin:2rem auto;padding:0 1rem;overflow-wrap:anywhere}
-label,input,button{display:block;width:100%;box-sizing:border-box;font:inherit}input,button{padding:.6rem;margin:.2rem 0 1rem}dt{font-weight:600}dd{margin:0 0 1rem}</style>
+label,input,button,select{display:block;width:100%;box-sizing:border-box;font:inherit}input,button,select{padding:.6rem;margin:.2rem 0 1rem}dt{font-weight:600}dd{margin:0 0 1rem}</style>
 <h1>${escape(title)}</h1>${body}</html>`;
 
 const field = (name: string, label: string, type = 'text') =>
@@ -45,6 +47,7 @@ export function transferPage(config: Config, t: Transfer) {
   }
   if (t.message) rows.push(['Note', t.message]);
   if (t.stellar_tx) rows.push(['Stellar transaction', t.stellar_tx]);
+  const crossChain = waiting && t.kind === 'withdrawal' && config.token.code === 'USDC' && config.token.issuer === USDC_ISSUER;
   return layout(t.kind === 'deposit' ? 'Cash in' : 'Cash out',
-    `<dl>${rows.map(([k, v]) => `<dt>${escape(k)}</dt><dd>${escape(v)}</dd>`).join('')}</dl>`);
+    `<dl>${rows.map(([k, v]) => `<dt>${escape(k)}</dt><dd>${escape(v)}</dd>`).join('')}</dl>${crossChain ? cctpBlock(t) : ''}`);
 }

@@ -21,7 +21,8 @@
     "test:rob": "node scripts/rob-test.ts",
     "test:smart-wallet": "node scripts/smart-wallet-test.ts",
     "test:wallet-page": "node scripts/wallet-page-test.ts",
-    "test:guard": "node scripts/guard-test.ts"
+    "test:guard": "node scripts/guard-test.ts",
+    "test:cctp": "node scripts/cctp-test.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"
@@ -32,7 +33,8 @@
     "playwright-core": "1.56",
     "smart-account-kit": "^0.11.1",
     "smart-account-kit-bindings": "^0.6.0",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "viem": "^2.58.15"
   },
   "bin": {
     "kassa": "src/cli.ts"

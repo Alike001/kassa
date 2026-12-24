@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import * as S from '@stellar/stellar-sdk';
 import { Auth, sameSecret } from './auth.ts';
 import { ContractAuth } from './sep45.ts';
+import { Cctp } from './cctp.ts';
 import { Relay } from './relay.ts';
 import { signatureMatches } from './bank.ts';
 import { PASSPHRASE } from './chain.ts';
@@ -39,6 +40,14 @@ export function createApp(engine: Engine, worker: Worker, config: Config, secret
   const auth = new Auth(store, config, secrets);
   const contractAuth = new ContractAuth(store, config, secrets, auth);
   const relay = new Relay(store, config, secrets);
+  // Cash-out from another chain over Circle CCTP, for desks whose token is USDC.
+  const cctp = new Cctp(store, config, () => relay.payer());
+  if (cctp.enabled) setInterval(() => void cctp.tick(), 5_000).unref();
+  const transfer = (id: string) => {
+    const t = store.one<Transfer>('select * from transfers where id = ?', id);
+    if (!t) throw new HttpError(404, 'no such transfer');
+    return t;
+  };
   // The passkey practice wallet spends testnet XLM only.
   const walletDemo = PASSPHRASE === S.Networks.TESTNET ? new WalletDemo(config) : undefined;
   const practiceWallet = () => {
@@ -395,6 +404,9 @@ desc = "Practice token on Stellar testnet. It has no value."
     ['POST', /^\/transfer\/([\w-]+)$/, form],
     // Kassa pays the network fee for a cash-out's token transfer (see relay.ts).
     ['GET', /^\/relay\/([\w-]+)$/, async (r, id) => ({ body: await relay.offer(ownTransfer(r, id!)) })],
+    // The id is unguessable, and a burn only counts if it pays this cash-out's own address.
+    ['GET', /^\/cctp\/([\w-]+)$/, (r, id) => ({ body: cctp.instructions(transfer(id!)) })],
+    ['POST', /^\/cctp\/([\w-]+)$/, (r, id) => ({ body: cctp.register(transfer(id!), Number(r.body.source_domain), String(r.body.burn_tx ?? '')) })],
     ['POST', /^\/relay\/([\w-]+)$/, async (r, id) => ({ body: await relay.send(ownTransfer(r, id!), r.body.authorization_entry ?? '') })],
 
     ['POST', /^\/bank\/notice$/, bankNotice],

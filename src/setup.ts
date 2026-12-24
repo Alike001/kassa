@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as S from '@stellar/stellar-sdk';
 import { PASSPHRASE, patiently, rpc, send } from './chain.ts';
 import { save, type Config, type Secrets } from './config.ts';
+import { USDC_ISSUER } from './cctp.ts';
 import { GuardKey, deployGuard } from './guard.ts';
 
 /** About 180 days, close to the longest the network allows. */
@@ -42,7 +43,13 @@ export async function refill(key: S.Keypair, belowXlm = 500) {
   return true;
 }
 
-export async function setup(log: (line: string) => void, { dailyCap = 1_000, float = 10_000 } = {}): Promise<Config> {
+/**
+ * Sets up a desk on testnet. By default it issues a practice token (TUSD) and
+ * fills the vault with it. With `usdc`, the desk takes Circle's testnet USDC,
+ * which also opens cash-outs from other chains over CCTP; fill its vault with
+ * USDC from faucet.circle.com (see `kassa fund`).
+ */
+export async function setup(log: (line: string) => void, { dailyCap = 1_000, float = 10_000, usdc = process.env.KASSA_TOKEN === 'usdc' } = {}): Promise<Config> {
   const port = Number(process.env.PORT ?? 8100);
   const [issuer, owner, operator, signing, till, relayer] = Array.from({ length: 6 }, () => S.Keypair.random()) as
     [S.Keypair, S.Keypair, S.Keypair, S.Keypair, S.Keypair, S.Keypair];
@@ -50,11 +57,11 @@ export async function setup(log: (line: string) => void, { dailyCap = 1_000, flo
   // The signing key's account must exist for smart-wallet (SEP-45) logins.
   await Promise.all([issuer, owner, operator, signing, till, relayer].map((k) => fund(k.publicKey())));
 
-  log('Creating the practice token and uploading the vault');
-  const asset = new S.Asset('TUSD', issuer.publicKey());
+  log(usdc ? 'Using Circle\'s testnet USDC and uploading the vault' : 'Creating the practice token and uploading the vault');
+  const asset = usdc ? new S.Asset('USDC', USDC_ISSUER) : new S.Asset('TUSD', issuer.publicKey());
   const token = asset.contractId(PASSPHRASE);
   await Promise.all([
-    send(issuer, S.Operation.createStellarAssetContract({ asset })),
+    usdc ? Promise.resolve() : send(issuer, S.Operation.createStellarAssetContract({ asset })),
     send(owner, S.Operation.uploadContractWasm({ wasm: readFileSync(WASM) })),
     send(till, S.Operation.changeTrust({ asset })),
   ]);
@@ -69,14 +76,14 @@ export async function setup(log: (line: string) => void, { dailyCap = 1_000, flo
     S.nativeToScVal(2n ** 127n - 1n, { type: 'i128' }), S.nativeToScVal(startLedger + APPROVAL_LEDGERS, { type: 'u32' })));
   await Promise.all([
     send(till, S.Operation.setOptions({ signer: { ed25519PublicKey: owner.publicKey(), weight: 1 }, masterWeight: 0 })),
-    send(issuer, new S.Contract(token).call('transfer', address(issuer.publicKey()), address(vault), units(float))),
+    usdc ? Promise.resolve() : send(issuer, new S.Contract(token).call('transfer', address(issuer.publicKey()), address(vault), units(float))),
   ]);
 
   const config: Config = {
     name: 'Kassa practice desk',
     url: `http://localhost:${port}`,
     bankUrl: `http://localhost:${port + 1}`,
-    token: { code: 'TUSD', issuer: issuer.publicKey(), contract: token },
+    token: { code: asset.code, issuer: usdc ? USDC_ISSUER : issuer.publicKey(), contract: token },
     fiat: { code: 'NGN', country: 'NG' },
     rate: '1500',
     feePercent: '1',
