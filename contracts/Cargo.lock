@@ -1117,6 +1117,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kassa-guard"
+version = "0.1.0"
+dependencies = [
+ "ml-dsa",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "kassa-vault"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,49 @@
+{
+  "network": "testnet",
+  "guard": "CDZVV45KRQMV4GYOSSFQLRBZX7USMSESEVFNSQ5IFEYYRTA2NDULMNJJ",
+  "vault": "CBGCFFFTGHQVRIS37CUCTL7PU22KAJ7TQMIWFGFZ6YLKXOBI43IJUBVK",
+  "steps": [
+    {
+      "step": "guard deployed at CDZVV45KRQMV4GYOSSFQLRBZX7USMSESEVFNSQ5IFEYYRTA2NDULMNJJ, ML-DSA-65 key of 1952 bytes",
+      "result": "ok"
+    },
+    {
+      "step": "vault CBGCFFFTGHQVRIS37CUCTL7PU22KAJ7TQMIWFGFZ6YLKXOBI43IJUBVK with the guard as admin",
+      "result": "ok"
+    },
+    {
+      "step": "server key raises the cap",
+      "result": "refused",
+      "tx": "57e5e862d2289838cbd60261ed5eca255f286326a2b5c93046fd11da6a8488fd"
+    },
+    {
+      "step": "a stolen classical key raises the cap",
+      "result": "refused",
+      "tx": "81804b3496a2f5e2ca27d632f082ea910d4181b6360d27b1c5d33d50b0ed30b1"
+    },
+    {
+      "step": "another ML-DSA key raises the cap",
+      "result": "refused"
+    },
+    {
+      "step": "the guard key raises the cap to 2,000",
+      "result": "ok",
+      "tx": "3eebf0a021dfda8b0a4f851ff2b0a555a3d3b2c3d030d48fb65bf4b0fa78fdc9"
+    },
+    {
+      "step": "the guard key rotates to a new ML-DSA key",
+      "result": "ok",
+      "tx": "0fc904bcbf8daa16252ac3c849784240fe23ca549ef0a13a3bf0e1ec63e0106b"
+    },
+    {
+      "step": "the old key, after rotation",
+      "result": "refused"
+    },
+    {
+      "step": "the new key pauses payouts",
+      "result": "ok",
+      "tx": "857b7782c38eeaa4392680df34b41363006a8b8954c28ee7ca1bb26a9dbf33ca"
+    }
+  ],
+  "ran": "2026-12-24T05:35:25.137Z"
+}

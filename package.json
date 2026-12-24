@@ -20,7 +20,8 @@
     "test:wallet": "node scripts/wallet-sdk-test.ts",
     "test:rob": "node scripts/rob-test.ts",
     "test:smart-wallet": "node scripts/smart-wallet-test.ts",
-    "test:wallet-page": "node scripts/wallet-page-test.ts"
+    "test:wallet-page": "node scripts/wallet-page-test.ts",
+    "test:guard": "node scripts/guard-test.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"
