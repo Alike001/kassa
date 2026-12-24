@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import { fork } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import * as S from '@stellar/stellar-sdk';
 import { join } from 'node:path';
 import { createApp } from './app.ts';
 import { PracticeBank } from './bank.ts';
 import { home, load } from './config.ts';
 import { Engine } from './engine.ts';
+import { GuardKey, asGuard } from './guard.ts';
 import { startFakeBank } from './fake-bank.ts';
 import { serve } from './http.ts';
 import { loadDemo, Robbery, setupDemo } from './demo/robbery.ts';
@@ -22,7 +24,11 @@ const HELP = `kassa <command>
   init    only set up on testnet
   server  only run the server
   bank    only run the practice bank
-  demo    add the public "try to rob this desk" practice (run init first)`;
+  demo    add the public "try to rob this desk" practice (run init first)
+  admin   act as the vault's quantum-safe admin, signing with the ML-DSA key:
+            admin cap <amount>     admin pause     admin resume
+            admin sweep <to> <amount>     admin operator <new server key>
+          Reads the key from KASSA_ADMIN_KEY (a PEM file) or owner.json.`;
 
 async function runServer() {
   const { config, secrets } = load();
@@ -91,6 +97,27 @@ async function init() {
   console.log(`Done. Vault: https://stellar.expert/explorer/testnet/contract/${config.vault}`);
 }
 
+/** Admin actions, signed with the ML-DSA-65 key so the guard approves them. */
+async function admin([action, ...args]: string[]) {
+  const { config } = load();
+  if (!config.admin) throw new Error('this desk was set up before the quantum-safe admin; its admin is the owner key');
+  const owner = JSON.parse(readFileSync(join(home, 'owner.json'), 'utf8'));
+  const pem = process.env.KASSA_ADMIN_KEY ? readFileSync(process.env.KASSA_ADMIN_KEY, 'utf8') : owner.adminKey;
+  if (!pem) throw new Error('no admin key: set KASSA_ADMIN_KEY to the PEM file you moved off the server');
+  const units = (n: string) => S.nativeToScVal(BigInt(Math.round(Number(n) * 1e7)), { type: 'i128' });
+  const vault = new S.Contract(config.vault);
+  const op = {
+    cap: () => vault.call('set_cap', units(args[0]!)),
+    pause: () => vault.call('set_paused', S.xdr.ScVal.scvBool(true)),
+    resume: () => vault.call('set_paused', S.xdr.ScVal.scvBool(false)),
+    sweep: () => vault.call('sweep', new S.Address(args[0]!).toScVal(), units(args[1]!)),
+    operator: () => vault.call('set_operator', new S.Address(args[0]!).toScVal()),
+  }[action as 'cap'];
+  if (!op) return console.log(HELP);
+  const { hash } = await asGuard(S.Keypair.fromSecret(owner.owner), config.admin, new GuardKey(pem), op());
+  console.log(`Done, signed with ML-DSA-65: https://stellar.expert/explorer/testnet/tx/${hash}`);
+}
+
 switch (process.argv[2]) {
   case 'up': {
     await init();
@@ -106,6 +133,7 @@ switch (process.argv[2]) {
     console.log(`Done. Practice vault: https://stellar.expert/explorer/testnet/contract/${keys.bait}`);
     break;
   }
+  case 'admin': await admin(process.argv.slice(3)); break;
   case 'init': await init(); break;
   case 'server': await runServer(); break;
   case 'bank': await runBank(); break;

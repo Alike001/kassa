@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import * as S from '@stellar/stellar-sdk';
 import { horizon, read, send } from '../src/chain.ts';
 import { home, load } from '../src/config.ts';
+import { GuardKey, asGuard } from '../src/guard.ts';
 import { Customer, call, referenceOf, until } from './customer.ts';
 
 const { config, secrets } = load();
@@ -142,7 +143,9 @@ if (wants('theft')) {
   await until('the freeze', async () => (await read(config.vault, 'config')).paused);
   pass('a payout made with the stolen server key was spotted and the vault froze itself');
 
-  await send(S.Keypair.fromSecret(owner.owner), vault.call('set_paused', S.xdr.ScVal.scvBool(false)));
-  pass('only the owner key reopened it');
+  const resume = vault.call('set_paused', S.xdr.ScVal.scvBool(false));
+  if (config.admin && owner.adminKey) await asGuard(S.Keypair.fromSecret(owner.owner), config.admin, new GuardKey(owner.adminKey), resume);
+  else await send(S.Keypair.fromSecret(owner.owner), resume);
+  pass('only the admin key reopened it');
 }
 process.exit(0);

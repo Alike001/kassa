@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as S from '@stellar/stellar-sdk';
 import { PASSPHRASE, patiently, rpc, send } from './chain.ts';
 import { save, type Config, type Secrets } from './config.ts';
+import { GuardKey, deployGuard } from './guard.ts';
 
 /** About 180 days, close to the longest the network allows. */
 const APPROVAL_LEDGERS = 3_110_000;
@@ -57,7 +58,10 @@ export async function setup(log: (line: string) => void, { dailyCap = 1_000, flo
     send(owner, S.Operation.uploadContractWasm({ wasm: readFileSync(WASM) })),
     send(till, S.Operation.changeTrust({ asset })),
   ]);
-  const vault = await deployVault(owner, owner.publicKey(), operator.publicKey(), token, dailyCap);
+  log('Making the quantum-safe admin (an ML-DSA-65 key, checked on chain)');
+  const adminKey = new GuardKey();
+  const admin = await deployGuard(owner, adminKey);
+  const vault = await deployVault(owner, admin, operator.publicKey(), token, dailyCap);
   const { sequence: startLedger } = await rpc.getLatestLedger();
 
   log('Locking the till so its money can only move into the vault');
@@ -80,6 +84,7 @@ export async function setup(log: (line: string) => void, { dailyCap = 1_000, flo
     maxAmount: '500',
     autoApproveUpTo: '100',
     vault,
+    admin,
     till: till.publicKey(),
     treasury: [issuer.publicKey(), owner.publicKey()],
     signingKey: signing.publicKey(),
@@ -88,7 +93,7 @@ export async function setup(log: (line: string) => void, { dailyCap = 1_000, flo
   const secret = () => randomBytes(32).toString('base64url');
   const secrets: Secrets = { operator: operator.secret(), signing: signing.secret(), relayer: relayer.secret(), jwt: secret(), desk: secret(), bank: secret() };
   save('secrets.json', secrets);
-  save('owner.json', { note: 'Move this file off the server. The owner key controls the vault.', owner: owner.secret(), issuer: issuer.secret() });
+  save('owner.json', { note: 'Move this file off the server. adminKey is the ML-DSA-65 key that controls the vault; owner controls the till.', owner: owner.secret(), issuer: issuer.secret(), adminKey: adminKey.pem() });
   // Last, so a half-finished setup is never mistaken for a working one.
   save('config.json', config);
   return config;

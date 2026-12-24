@@ -16,6 +16,8 @@ export interface Config {
   /** Transfers up to this many tokens skip the operator's approval. */
   autoApproveUpTo: string;
   vault: string;
+  /** The vault's admin: a guard contract that only an ML-DSA-65 key signs for. Older desks: the owner account. */
+  admin?: string;
   till: string;
   /** Accounts that top up the vault. Their payments are not customer money. */
   treasury: string[];
