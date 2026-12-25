@@ -15,6 +15,7 @@ import { dealFromBuy, dealFromSell, format, parse, ratio, type Side } from './mo
 import { formPage, transferPage } from './pages.ts';
 import { METHODS, type Method, type Robbery } from './demo/robbery.ts';
 import { robberyPage } from './demo/page.ts';
+import { landingPage } from './landing.ts';
 import { WalletDemo } from './demo/wallet.ts';
 import { walletPage } from './demo/wallet-page.ts';
 import { deskPage } from './desk-page.ts';
@@ -363,7 +364,9 @@ DUST_HANDLING = "credit_destination"
   }
 
   const routes: [string, RegExp, (request: Request, id: string) => Promise<Reply> | Reply][] = [
-    ['GET', /^\/$/, () => (robbery ? html(robberyPage(config, secrets.desk)) : { type: 'text/plain; charset=utf-8', body: `${config.name}: a Kassa anchor server. See /.well-known/stellar.toml\n` })],
+    // The public practice desk gets the front page; a business's own desk answers in plain text.
+    ['GET', /^\/$/, () => (robbery ? html(landingPage(config, rateNow())) : { type: 'text/plain; charset=utf-8', body: `${config.name}: a Kassa anchor server. See /.well-known/stellar.toml\n` })],
+    ['GET', /^\/rob$/, () => { if (!robbery) throw new HttpError(404, 'this desk has no practice'); return html(robberyPage(config, secrets.desk)); }],
     ['GET', /^\/demo\/state$/, async () => ({ body: await practice().state() })],
     ['POST', /^\/demo\/try\/(\w+)$/, (_, method) => {
       if (!METHODS.includes(method as Method)) throw new HttpError(404, 'no such method');

@@ -1,15 +1,16 @@
 {
   "name": "kassa",
   "version": "0.1.0",
-  "description": "Self-hosted cash-in/cash-out server for Stellar",
+  "description": "Self-hosted anchor server for Stellar: cash-in and cash-out between a bank and any Stellar wallet, with a guarded vault",
   "license": "Apache-2.0",
   "type": "module",
-  "private": true,
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
-    "start": "node src/cli.ts up",
+    "start": "node src/cli.ts start",
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
     "test": "node --test 'test/*.test.ts'",
     "typecheck": "tsc --noEmit",
     "vault:theft-test": "node scripts/vault-theft-test.ts",
@@ -37,6 +38,26 @@
     "viem": "^2.58.15"
   },
   "bin": {
-    "kassa": "src/cli.ts"
-  }
+    "kassa": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "contracts/wasm",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Alike001/kassa.git"
+  },
+  "keywords": [
+    "stellar",
+    "anchor",
+    "sep-24",
+    "sep-6",
+    "soroban",
+    "off-ramp",
+    "on-ramp",
+    "usdc"
+  ]
 }

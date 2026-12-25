@@ -14,14 +14,14 @@ ${FONTS}
 <style>
 ${PAPER}
 [hidden]{display:none!important}
-.page{max-width:1040px;margin:0 auto;padding:44px 40px 80px;background:repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px)}
-h1{font-weight:800;font-size:clamp(40px,6vw,64px);line-height:1;margin:12px 0 6px;letter-spacing:-.02em}
+.page{max-width:1040px;margin:0 auto;padding:44px 40px 80px}
+h1{font-weight:400;font-size:clamp(40px,6vw,64px);line-height:1;margin:12px 0 6px;letter-spacing:-.02em}
 h2{font:600 13px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;margin:44px 0 6px;color:var(--faint)}
 .hint{color:var(--faint);font-size:16px;margin:0 0 6px}
 .books{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;margin-top:22px;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:16px 0}
 .books .sum{font:600 22px 'IBM Plex Mono',monospace}.books .sum span{color:var(--faint);font-weight:400}
 .alarm{border:3px solid var(--red);color:var(--red);padding:12px 16px;margin:10px 0;font-weight:600}
-.alarm b{font:800 13px 'IBM Plex Mono',monospace;letter-spacing:.1em;display:block}
+.alarm b{font:600 13px 'IBM Plex Mono',monospace;letter-spacing:.1em;display:block}
 .row{display:grid;grid-template-columns:150px 1fr auto;gap:6px 24px;align-items:center;padding:14px 0;border-bottom:1px solid var(--ink)}
 .row .amt{font:600 22px 'IBM Plex Mono',monospace}
 .row .what{font-size:17px}.row .what small{display:block;font:13px 'IBM Plex Mono',monospace;color:var(--faint);overflow-wrap:anywhere}
@@ -29,12 +29,12 @@ h2{font:600 13px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:u
 table{width:100%;border-collapse:collapse;font:14px 'IBM Plex Mono',monospace}
 td,th{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}th{font-weight:600;color:var(--faint);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 td.n{text-align:right}.st{color:var(--red);font-weight:600}.st.ok{color:var(--ink)}
-.login{margin-top:28px;display:flex;gap:10px;flex-wrap:wrap}.login input{font:16px 'IBM Plex Mono',monospace;padding:11px 12px;border:2px solid var(--ink);background:#fffdf6;min-width:280px}
+.login{margin-top:28px;display:flex;gap:10px;flex-wrap:wrap}.login input{font:16px 'IBM Plex Mono',monospace;padding:11px 12px;border:2px solid var(--ink);background:var(--card);min-width:280px}
 #say{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);font:14px 'IBM Plex Mono',monospace;padding:10px 16px;display:none;max-width:90vw}
 .practice{margin-top:14px;border:2px dashed var(--ink);padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:16px}
 @media(max-width:700px){.page{padding:26px 18px 60px}.row{grid-template-columns:1fr auto}.row .what{grid-column:1/-1;grid-row:2}
 table .hide{display:none}table{font-size:12.5px}td{white-space:nowrap;padding-right:8px}td.st{white-space:normal}.books .sum{font-size:18px}.login input{min-width:0;flex:1}}
-</style></head><body><main class="page">
+</style></head><body><div class="topbar"><b>TESTNET</b> Practice money, simulated bank · <a href="/">← Kassa home</a></div><main class="page">
 <div class="kicker">${escape(config.name)} · operator desk</div>
 <h1>The desk</h1>
 <p class="hint">Everything that needs a person. The rest Kassa does by itself.</p>

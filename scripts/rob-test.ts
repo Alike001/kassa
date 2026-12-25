@@ -40,8 +40,8 @@ async function get(path: string) {
 
 try {
   await get('/demo/state');
-  const html = await (await fetch(base)).text();
-  assert.match(html, /Try to rob/);
+  assert.match(await (await fetch(base)).text(), /Stellar in/);
+  assert.match(await (await fetch(`${base}/rob`)).text(), /Try to rob/);
 
   const results: Record<string, any> = {};
   // The kill attack restarts the server, so it runs alone and last.

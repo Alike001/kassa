@@ -29,11 +29,11 @@ export function walletPage(config: Config, rate: bigint): string {
 ${FONTS}
 <style>
 ${PAPER}
-.page{max-width:1040px;margin:0 auto;padding:48px 40px 80px;background:linear-gradient(90deg,transparent 88px,var(--margin) 88px,var(--margin) 89px,transparent 89px),repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px)}
+.page{max-width:1040px;margin:0 auto;padding:48px 40px 80px}
 .in{padding-left:112px}
-h1{font-weight:800;font-size:clamp(40px,6.4vw,76px);line-height:.98;margin:14px 0 18px;letter-spacing:-.02em;max-width:880px}
+h1{font-weight:400;font-size:clamp(40px,6.4vw,76px);line-height:.98;margin:14px 0 18px;letter-spacing:-.02em;max-width:880px}
 .lede{font-size:22px;max-width:680px;margin:0}
-.purse{margin:30px 0 0;border:2px solid var(--ink);background:#fffdf6;padding:14px 18px;max-width:720px;font:14px/1.6 'IBM Plex Mono',monospace;display:grid;grid-template-columns:auto 1fr;gap:4px 18px}
+.purse{margin:30px 0 0;border:2px solid var(--ink);background:var(--card);padding:14px 18px;max-width:720px;font:14px/1.6 'IBM Plex Mono',monospace;display:grid;grid-template-columns:auto 1fr;gap:4px 18px}
 .purse b{font-size:12px;letter-spacing:.1em;color:var(--faint);font-weight:600;text-transform:uppercase}
 .purse span{overflow-wrap:anywhere}.purse .big{font-size:22px;font-weight:600}
 h2{font:600 13px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;margin:52px 0 0;color:var(--faint)}
@@ -50,11 +50,11 @@ h2{font:600 13px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:u
 .notes{margin-top:46px;display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:900px}
 .notes p{margin:6px 0 0;font-size:17px}
 footer{margin-top:40px;font:13px 'IBM Plex Mono',monospace;color:var(--faint)}
-@media(max-width:700px){body{font-size:17px}.page{padding:28px 18px 60px;background:repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px)}
+@media(max-width:700px){body{font-size:17px}.page{padding:28px 18px 60px}
 .in{padding-left:0}.lede{font-size:19px}.entry{grid-template-columns:44px 1fr}.entry .no{font-size:22px;text-align:left}
 .entry .act{grid-column:1/-1;align-items:stretch;margin-top:12px}.notes{grid-template-columns:1fr}.purse{grid-template-columns:1fr}}
 </style></head>
-<body><main class="page"><div class="in">
+<body><div class="topbar"><b>TESTNET</b> Practice money, simulated bank · <a href="/">← Kassa home</a></div><main class="page"><div class="in">
 <div class="kicker">Kassa · practice wallet · Stellar testnet</div>
 <h1>A wallet with no seed phrase and no XLM.</h1>
 <p class="lede">Make a wallet with your fingerprint or face, then use it at this cash desk: sign in, buy practice ${token} with practice ${fiat}, and cash them out to a practice bank account. Every step is a real Stellar testnet transaction you can look up.</p>
@@ -77,7 +77,7 @@ ${steps.map(([id, title, text, label], i) => `<section class="entry" id="${id}">
 <div><div class="kicker">What is real</div><p>The wallet contract, your passkey's signatures, the sign-in and every token transfer, all on Stellar testnet. The fee for your cash-out is paid by the desk's relay, which only ever pays for transfers to the desk itself.</p></div>
 <div><div class="kicker">What is practice</div><p>The bank, the ${fiat} and the ${token} token have no value. A real wallet writes the Stellar data in its own code; to keep this page small it asks the desk to write it, but every signature comes from your passkey.</p></div>
 </div>
-<footer><a href="/">Try to rob this desk</a> · <a href="/.well-known/stellar.toml">stellar.toml</a></footer>
+<footer><a href="/">Kassa</a> · <a href="/rob">Try to rob this desk</a> · <a href="/.well-known/stellar.toml">stellar.toml</a></footer>
 </div></main>
 <script>
 const $ = (id) => document.getElementById(id);

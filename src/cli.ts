@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env -S node --no-warnings=ExperimentalWarning
 import { fork } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import * as S from '@stellar/stellar-sdk';
@@ -22,7 +22,8 @@ import { Worker, type CrashPoint } from './worker.ts';
 const TICK_MS = 3_000;
 const HELP = `kassa <command>
 
-  up      set up on testnet if needed, then run the server and practice bank
+  start   set up on testnet if needed, then run the server and practice bank
+  up      the same as start
   init    only set up on testnet
   server  only run the server
   bank    only run the practice bank
@@ -127,6 +128,7 @@ async function admin([action, ...args]: string[]) {
 }
 
 switch (process.argv[2]) {
+  case 'start':
   case 'up': {
     await init();
     const bank = fork(import.meta.filename, ['bank']);
