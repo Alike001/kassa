@@ -1,0 +1,19 @@
+{
+  "ran": "2026-12-25T10:22:28.643Z",
+  "desk": "https://kassa.iamalikex.tech",
+  "account": "GDJMGNJ4WBBK22GC3ENTQTVKINAHV75KGDQGZCWLJ4KNZYI3GB33PYW6",
+  "rate": "1394.8795384",
+  "cashIn": {
+    "id": "7294389f-1b7b-4775-b80f-e14bcd4556ab",
+    "paid": "20000",
+    "got": "14.1947741",
+    "tx": "ff7b651ef8d4d0dfdc7e2804e0f32c398c198dc926334f89385efc81468a2de6"
+  },
+  "cashOut": {
+    "id": "8dc392b0-6d68-429d-9c80-287ab33bc8cf",
+    "sent": "5",
+    "bank": "6904.65",
+    "relayTx": "92452b9c14600b9d0e1c63ce4a0227c965111e8efdb10be15735fc66cd9437b2",
+    "xlmSpent": "0"
+  }
+}
