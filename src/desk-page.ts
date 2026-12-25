@@ -19,7 +19,7 @@ h1{font-weight:700;font-size:clamp(40px,6vw,60px);line-height:1;margin:12px 0 6p
 h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:uppercase;margin:44px 0 6px;color:var(--muted)}
 .hint{color:var(--faint);font-size:16px;margin:0 0 6px}
 .books{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;margin-top:24px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px;box-shadow:0 18px 40px -30px rgba(40,30,20,.35)}
-.books .sum{font:600 22px 'Geist Mono',monospace}.books .sum span{color:var(--faint);font-weight:400}
+.books .sum{display:flex;flex-wrap:wrap;align-items:center;gap:10px;flex:1}.books .sum i{font:400 20px 'Geist Mono',monospace;color:var(--muted);font-style:normal}.bt{padding:10px 14px;border-radius:12px;background:var(--paper-2);min-width:120px}.bt span{display:block;font:500 10.5px 'Geist Mono',monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}.bt b{display:block;margin-top:3px;font:650 20px 'Geist Mono',monospace;font-variant-numeric:tabular-nums}.bt.held,.bt.exp{background:color-mix(in srgb,var(--paid) 10%,var(--paper-2))}.books .stamp{font:600 12px 'Geist Mono',monospace;text-transform:uppercase;letter-spacing:.06em;padding:6px 12px;border-radius:999px}
 .alarm{background:var(--refused-bg);border:1px solid var(--refused);border-radius:12px;color:var(--refused);padding:12px 16px;margin:10px 0;font-weight:600}
 .alarm b{font:600 13px 'Geist Mono',monospace;letter-spacing:.1em;display:block}
 .row{display:grid;grid-template-columns:150px 1fr auto;gap:6px 24px;align-items:center;padding:14px 18px;margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:12px}
@@ -36,7 +36,7 @@ td.n{text-align:right}.st{color:var(--refused);font-weight:600}.st.ok{color:var(
 .practice{margin-top:14px;background:color-mix(in srgb,var(--stellar) 10%,var(--card));border:1px solid color-mix(in srgb,#e9be00 45%,var(--line));border-radius:12px;padding:14px 18px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:15px}
 .practice button{background:var(--stellar);border-color:var(--stellar);color:#0e0f0c}
 @media(max-width:700px){.page{padding:26px 18px 60px}.row{grid-template-columns:1fr auto}.row .what{grid-column:1/-1;grid-row:2}
-table .hide{display:none}table{font-size:12.5px}td{white-space:nowrap;padding-right:8px}td.st{white-space:normal}.books .sum{font-size:18px}.login input{min-width:0;flex:1}}
+table .hide{display:none}table{font-size:12.5px}td{white-space:nowrap;padding-right:8px}td.st{white-space:normal}.bt{min-width:0;flex:1 1 40%}.bt b{font-size:16px}.books .sum i{display:none}.login input{min-width:0;flex:1}}
 </style></head><body>${NAV}<main class="page">
 <div class="kicker">${escape(config.name)} · operator desk</div>
 <h1>The desk</h1>
@@ -84,7 +84,8 @@ async function refresh() {
   let d;
   try { d = await api(''); } catch (e) { return say(e.message); }
   const held = Number(d.books.vault) + Number(d.books.till);
-  $('sum').innerHTML = 'Vault ' + money(d.books.vault) + ' <span>+</span> till ' + money(d.books.till) + ' <span>=</span> ' + money(held) + ' <span>· the books say</span> ' + money(d.books.expected);
+  const tile = (k, v, cls = '') => '<div class="bt ' + cls + '"><span>' + k + '</span><b>' + money(v) + '</b></div>';
+  $('sum').innerHTML = tile('In the vault', d.books.vault) + '<i>+</i>' + tile('In the till', d.books.till) + '<i>=</i>' + tile('Held on Stellar', held, 'held') + '<i>' + (d.books.balanced ? '=' : '≠') + '</i>' + tile('The books say', d.books.expected, 'exp');
   $('stamp').textContent = d.books.balanced ? 'Balanced' : 'Off';
   $('stamp').style.cssText = d.books.balanced ? 'color:var(--paid);background:var(--paid-bg)' : '';
   $('alarms').innerHTML = Object.entries(d.alarms).map(([k, v]) => '<div class="alarm"><b>' + esc(k.toUpperCase()) + '</b>' + esc(v) + '</div>').join('');

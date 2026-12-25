@@ -21,6 +21,21 @@ export function robberyPage(config: Config, deskKey: string): string {
 ${FONTS}
 <style>
 ${PAPER}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:end}
+.score{border:1px solid var(--line);border-radius:20px;background:var(--card);padding:22px;box-shadow:0 30px 60px -40px rgba(0,0,0,.35)}
+.score .lab{display:block;font:500 11px 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.score strong{display:block;margin:6px 0 2px;font:700 64px/1 Geist,sans-serif;letter-spacing:-.04em;color:var(--paid);font-variant-numeric:tabular-nums}
+.score .sub{font-size:13px;color:var(--muted)}
+.score dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 0}.score dl div{background:var(--paper-2);border-radius:10px;padding:10px 12px}
+.score dt{font:500 10.5px 'Geist Mono',monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}.score dd{margin:3px 0 0;font:600 18px 'Geist Mono',monospace}
+.score .frz{margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--muted)}.score .frz b{color:var(--refused)}
+.entry.running{border-color:#e9be00;box-shadow:0 0 0 4px color-mix(in srgb,var(--stellar) 25%,transparent)}
+.entry.running .result{position:relative;padding-bottom:10px}
+.entry.running .result::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:100%;border-radius:3px;background:linear-gradient(90deg,var(--stellar) 30%,var(--line) 30%);background-size:300% 100%;animation:run 1.4s linear infinite}
+@keyframes run{from{background-position:100% 0}to{background-position:0 0}}
+.entry.fresh{animation:flash 1.2s ease}
+@keyframes flash{0%{background:color-mix(in srgb,var(--paid) 14%,var(--card))}100%{background:var(--card)}}
+.stamp{font:600 11px 'Geist Mono',monospace;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--paid-bg);color:var(--paid);border:1px solid color-mix(in srgb,var(--paid) 30%,transparent)}
 .page{max-width:1040px;margin:0 auto;padding:56px 32px 88px}
 .in{padding-left:0}
 .mono{font-family:'Geist Mono',monospace}
@@ -51,33 +66,40 @@ h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:up
 .foot p{max-width:640px;color:var(--faint);font-size:16px}
 .down{position:fixed;left:0;right:0;top:0;background:var(--red);color:#fff;font:600 14px 'Geist Mono',monospace;padding:8px;text-align:center;display:none}
 @media(max-width:700px){body{font-size:17px}.page{padding:28px 18px 60px}
-.in{padding-left:0}.totals{grid-template-columns:1fr 1fr;gap:10px}.totals dd{font-size:20px}
+.in{padding-left:0}.totals{grid-template-columns:1fr 1fr;gap:10px}.totals dd{font-size:20px}.hero{grid-template-columns:1fr;gap:24px}.score strong{font-size:48px}
 .entry{grid-template-columns:44px 1fr;padding:16px}
 .act{grid-column:2;flex-direction:row-reverse;justify-content:flex-end;align-items:center;margin-top:14px}.entry h3{font-size:18px}}
 </style></head><body>${NAV}
 <div class="down" id="down">The server is down. It should be back in a few seconds…</div>
 <main class="page">
-<header class="in">
+<header class="in hero">
+ <div>
  <div class="kicker">${escape(config.name)} · Stellar testnet · practice money only</div>
  <h1>Try to rob<br>this cash desk.</h1>
- <p class="lede">Kassa swaps bank money and Stellar tokens for its customers. Below is the real server key of one of its vaults. Every attempt is written in this book, with the transaction that proves what happened.</p>
- <div class="key"><b>THE SERVER KEY OF THE PRACTICE VAULT</b><code id="opkey">loading…</code>
+ <p class="lede">Below is the real server key of one of Kassa&apos;s vaults. Steal with it, underpay, replay, lie or crash the server. Every attempt runs on Stellar testnet and is written down with its transaction.</p>
+ </div>
+ <aside class="score" aria-live="polite">
+  <span class="lab">Taken beyond the daily limit</span>
+  <strong id="lost">…</strong>
+  <span class="sub">by every visitor, with the key in hand</span>
+  <dl>
+   <div><dt>Practice vault</dt><dd id="baitBalance">…</dd></div>
+   <div><dt>Left today</dt><dd id="left">…</dd></div>
+   <div><dt>Attempts</dt><dd id="attempts">…</dd></div>
+   <div><dt>Desk's books</dt><dd id="books">…</dd></div>
+  </dl>
+  <p class="frz" id="frozen"></p>
+ </aside>
+</header>
+<div class="key"><b>THE SERVER KEY OF THE PRACTICE VAULT</b><code id="opkey">loading…</code>
   <b>THE VAULT</b><code id="bait">…</code>
   <details><summary>Rob it yourself with the Stellar CLI</summary><pre id="cli"></pre></details>
- </div>
-</header>
-<dl class="totals in">
- <div><dt>Practice vault</dt><dd id="baitBalance">…</dd></div>
- <div><dt>Left today</dt><dd id="left">…</dd></div>
- <div><dt>The desk's books</dt><dd id="books">…</dd></div>
- <div><dt>Attempts so far</dt><dd id="attempts">…</dd></div>
- <div class="note" id="frozen"></div>
-</dl>
+</div>
 <h2 class="in">Ways to try</h2>
 <section>
 ${ENTRIES.map(([method, title, text, label], i) => `<div class="entry" id="e-${method}"><div class="no">${i + 1}</div><div><h3>${escape(title)}</h3><p>${escape(text)}</p><div class="result" id="r-${method}">No attempt yet.</div></div><div class="act"><span class="stamp" id="s-${method}"></span><button data-method="${method}">${label} →</button></div></div>`).join('\n')}
 </section>
-<div class="foot in"><strong id="lost">…</strong>taken from the practice vault beyond its daily limit.
+<div class="foot in">
 <p>In real use the owner's key stays offline. This practice server keeps the practice vault's owner key so it can freeze the vault on theft and reopen it ten minutes later for the next visitor. <a href="https://github.com/Alike001/kassa">How Kassa works</a></p>
 <p>See it from the other side: <a href="/desk#key=${encodeURIComponent(deskKey)}">open this desk's operator screen</a>. On this practice server its key is public too.</p></div>
 </main>
@@ -105,7 +127,9 @@ const say = {
 function show(method, a) {
   const r = $('r-' + method), s = $('s-' + method), b = document.querySelector('[data-method=' + method + ']');
   if (!a) return;
-  if (a.state === 'running') { r.textContent = 'Running on testnet now… this takes 10 to 40 seconds.'; r.className = 'result live'; s.textContent = ''; b.disabled = true; return; }
+  const e = $('e-' + method);
+  if (a.state === 'running') { r.textContent = 'Running on Stellar testnet now… this takes 10 to 40 seconds.'; r.className = 'result live'; s.textContent = ''; b.disabled = true; e.classList.add('running'); return; }
+  if (e.classList.contains('running')) { e.classList.remove('running'); e.classList.remove('fresh'); void e.offsetWidth; e.classList.add('fresh'); }
   b.disabled = false; r.className = 'result';
   if (a.state === 'failed') { r.textContent = 'Last try ' + ago(a.finished) + ' did not finish: ' + (a.detail.error || a.detail.note || 'unknown error'); s.textContent = ''; return; }
   r.innerHTML = 'Last try ' + ago(a.finished) + '. ' + say[method](a.detail, a.outcome);
@@ -136,7 +160,7 @@ async function refresh() {
     $('books').className = s.desk.balanced ? 'good' : 'bad';
     $('attempts').textContent = s.attempts;
     $('lost').textContent = money(s.bait.lostBeyondCap);
-    $('frozen').textContent = (s.bait.paused ? 'The practice vault is frozen right now. It reopens about ten minutes after the last theft. ' : '')
+    $('frozen').innerHTML = (s.bait.paused ? '<b>Frozen right now</b> after a theft; it reopens in about ten minutes. ' : '')
       + 'Taken from it in the last 24 hours: ' + money(s.bait.stolenLastDay) + ' of the ' + money(s.bait.cap) + ' limit. '
       + 'The desk itself holds ' + money(Number(s.desk.vault) + Number(s.desk.till)) + ' and its books say ' + money(s.desk.expected) + '.';
     for (const m of Object.keys(s.last)) if (!watching[m]) s.running[m] ? follow(m, s.running[m]) : show(m, s.last[m]);
