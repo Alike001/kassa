@@ -1,33 +1,34 @@
 {
-  "ran": "2026-12-25T21:48:16.721Z",
+  "ran": "2026-12-25T21:52:22.061Z",
   "network": "testnet",
-  "desk": "http://localhost:8250",
+  "desk": "https://kassa.iamalikex.tech",
   "agentWallet": {
-    "address": "CDMZJ3JMVSHHBJRF3H64ZPF36IEKQQAHJCNEHEIZIOCTHR5TZLJWFNYT",
+    "address": "CCUODI6XRDNDVRD7QWPTFTTSQ65RHTMJFNPFXJDIRKAWFU6675OXW3NR",
     "kind": "OpenZeppelin smart account (stellar-accounts v0.8.0) via Smart Account Kit; Ed25519 agent key on a rule scoped to the token, guarded by the spending-limit policy",
     "spendingLimitPolicy": "CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5",
     "limit": "20 TUSD per 17,280 ledgers (about a day)"
   },
   "topUp": {
-    "tokens": "35.4918017",
-    "tx": "97560c324800155d5ca58940033a94133448bb35b5c84aecb2aa7283abf4e17e"
+    "tokens": "35.4844296",
+    "tx": "3572293982d0e8b8a3554b3a38931ac795ac50f173fbeea0cbb5d3959236fe08"
   },
   "withinLimit": {
     "amount": "5",
-    "naira": "6903.7",
-    "tx": "ce4be482da5079ae3b16c4e06c905c685e42dd7b0e6a8511d212f46c993a5cbb",
-    "explorer": "https://stellar.expert/explorer/testnet/tx/ce4be482da5079ae3b16c4e06c905c685e42dd7b0e6a8511d212f46c993a5cbb"
+    "naira": "6905.14",
+    "tx": "41b439b36bf51944e10d723120791d41e8a6d1d915e38826a25e87cb67728db0",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/41b439b36bf51944e10d723120791d41e8a6d1d915e38826a25e87cb67728db0"
   },
   "overLimitThroughKassa": {
     "amount": "30",
-    "refused": "the network would refuse this transfer: the signature does not match this transfer or account"
+    "refused": "the network would refuse this transfer: the wallet's own spending-limit policy refused it: that is over the wallet's daily limit"
   },
   "overLimitForcedOnChain": {
     "amount": "30",
     "result": "FAILED",
-    "tx": "539916077fbe67313f27493ec33d232b99a8b915092bc0eb08256edb9230a60c",
-    "explorer": "https://stellar.expert/explorer/testnet/tx/539916077fbe67313f27493ec33d232b99a8b915092bc0eb08256edb9230a60c",
-    "note": "sent straight to the network with the agent key, no Kassa involved; the policy failed it"
+    "tx": "185f8e95c65f90f3d11e6c5f3ab1910658cbca8b8514fbcc430ffc1316d4b00c",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/185f8e95c65f90f3d11e6c5f3ab1910658cbca8b8514fbcc430ffc1316d4b00c",
+    "sentBy": "straight to the network with the agent key, no Kassa involved",
+    "why": "the spending-limit policy CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5 failed it with contract error 3221 (over the limit); the agent's signature itself verified"
   },
-  "walletBalanceAfter": "30.4918017"
+  "walletBalanceAfter": "30.4844296"
 }

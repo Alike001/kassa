@@ -16,6 +16,7 @@ const RUNS = {
   lie: '223f254e6af4ed8ab201be66e79b76d7ff7e2e0810c36da1b53567d0d9591b26',
   relay: '92452b9c14600b9d0e1c63ce4a0227c965111e8efdb10be15735fc66cd9437b2',
   agent: 'dc1fe7eed9fde40a2383a17630a90c42b2dfdd0af16315b834fc225d0fba8ea8',
+  agentLimit: '185f8e95c65f90f3d11e6c5f3ab1910658cbca8b8514fbcc430ffc1316d4b00c',
   guardRefused: 'efe520a9da7bc311df4d40f12a9eb1db0dfba00b3620ad589f4581e8ea8189f0',
 };
 const ADDR = {
@@ -84,7 +85,7 @@ const GROUPS: { name: string; blurb: string; items: Feature[] }[] = [
   { name: 'Ready to run', blurb: 'What a business or a developer gets: a server to run, a drop-in for Anchor Platform, and the same cash-out for apps and AI agents.', items: [
       { name: 'An anchor server', line: 'One Node process and a SQLite file. SEP-1, 10, 12, 24, 38 and 45, and Anchor Platform\'s own API.', problem: <>SDF&apos;s Anchor Platform, the server anchors run today, reaches end of life after Q1 2027. {ext('https://github.com/stellar/anchor-platform', 'GitHub')}</>, proof: <>{ext(file('official-suite.txt'), 'Stellar\'s anchor tests: 86 of 86')} · {ext(file('ap-switch.json'), 'SDF\'s business server on Kassa')}</> },
       { name: 'Cash-out to a bank', line: 'The desk checks the payment on chain, prices it, and pays the bank once. The practice desk charges 1%.', problem: <>Turning stablecoins back into local money costs 8% or more in African payment pilots. {ext('https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/', 'TechCabal')}</>, proof: <><a href="/demo/wallet">Run one now</a> · {ext(tx(RUNS.relay), `tx ${short(RUNS.relay)}`)}</> },
-      { name: 'Agents with a limit', line: 'kassa mcp gives each agent its own wallet and refuses any cash-out over its daily limit. The vault cap still applies.', problem: <>Agents now hold wallets on Stellar. An agent that can pay must not be able to pay everything.</>, proof: <>{ext(tx(RUNS.agent), 'agent paid ₦9,999.29')} · <a href="#agent">try it below</a></> },
+      { name: 'Agents with a limit', line: 'Each agent gets its own wallet and a daily limit. On an OpenZeppelin smart account the chain itself enforces it: over-limit transfers fail even without Kassa.', problem: <>Agents now hold wallets on Stellar. An agent that can pay must not be able to pay everything, even if its tools are bypassed.</>, proof: <>{ext(tx(RUNS.agentLimit), 'over-limit transfer failed on chain')} · {ext(file('agent-limit.json'), 'agent-limit.json')} · <a href="#agent">try it below</a></> },
   ] },
 ];
 
@@ -278,6 +279,7 @@ export default function HomePage() {
           </div>
           <div className="ptable">
             <div className="tr th"><span>What we did</span><span>Result</span><span>Transaction</span></div>
+            <div className="tr"><span>An agent forces 30 tokens past its 20-a-day limit, without Kassa</span><span className="badge no">failed on chain</span><Tx hash={RUNS.agentLimit} /></div>
             <div className="tr"><span>An AI agent cashes out about ₦10,000 by itself</span><span className="badge ok">₦9,999.29 paid</span><Tx hash={RUNS.agent} /></div>
             <div className="tr"><span>Cash out with 0 XLM, fee paid by the relay</span><span className="badge ok">paid</span><Tx hash={RUNS.relay} /></div>
             <div className="tr"><span>USDC burned on Arc, minted on Stellar, paid to a bank</span><span className="badge ok">₦1,485 paid once</span><Tx hash={RUNS.mint} /></div>
@@ -307,7 +309,7 @@ export default function HomePage() {
             <details><summary>Can an AI agent empty my account?</summary><p>No more than its limit. kassa mcp refuses a cash-out above the agent&apos;s daily limit, and the desk&apos;s vault has its own cap that no key on the server can raise.</p></details>
             <details><summary>Who is Kassa for?</summary><p>Businesses that move money between Stellar and bank accounts: fintechs, exchanges, remittance companies and anchors on SDF&apos;s Anchor Platform today. And developers who want cash-out inside their own app or agent.</p></details>
             <details><summary>How is it different from Anchor Platform?</summary><p>Kassa answers Anchor Platform&apos;s own API, so an anchor&apos;s business server moves over unchanged (we ran SDF&apos;s reference business server on it). It is one process and a SQLite file, about 115 MiB against about 1.2 GB in three containers, and it adds the capped vault, the price guard, the fee relay, passkey sign-in and CCTP.</p></details>
-            <details><summary>What does it not do yet?</summary><p>SEP-6 and SEP-31, refunds through the Platform API, and more than one token or currency per desk. CCTP from Base and Ethereum is wired but only Arc has been run end to end. The agent&apos;s daily limit is enforced by the tools, not yet by an on-chain policy.</p></details>
+            <details><summary>What does it not do yet?</summary><p>SEP-6 and SEP-31, refunds through the Platform API, and more than one token or currency per desk. CCTP from Base and Ethereum is wired but only Arc has been run end to end. The hosted playground&apos;s agent uses a classic wallet, where the limit is kept by the tools; the on-chain limit needs the agent on an OpenZeppelin smart account, as in scripts/agent-limit.ts.</p></details>
             <details><summary>Is it production-ready?</summary><p>No. It runs on testnet and has not been audited. The code, the tests and the live desks are public so anyone can check how far it goes.</p></details>
           </div>
         </div>

@@ -102,10 +102,19 @@ Run `npx -y kassa-kit mcp` as a stdio server, with the variables below.
 
 ## Limits
 
-Two limits stand between an agent and the money:
+Up to three limits stand between an agent and the money:
 
-1. **The agent's own limit.** `kassa_cash_out` counts what the agent cashed out in the last 24 hours and refuses anything above `KASSA_AGENT_LIMIT`, whatever the prompt says. The refusal comes back to the model as a tool error it can explain.
-2. **The desk's vault cap.** The vault contract pays out at most its daily cap, and no key on the server can raise it. [How](/docs/security).
+1. **The agent's own limit, in the tools.** `kassa_cash_out` counts what the agent cashed out in the last 24 hours and refuses anything above `KASSA_AGENT_LIMIT`, whatever the prompt says. The refusal comes back to the model as a tool error it can explain.
+2. **The agent's limit, on chain.** Give the agent an [OpenZeppelin smart account](https://github.com/OpenZeppelin/stellar-contracts) and its key can move the desk's token only under a rule guarded by OpenZeppelin's spending-limit policy. Then the chain itself refuses an over-limit transfer, even if the agent skips Kassa's tools. Kassa's relay passes the refusal on in plain words.
+3. **The desk's vault cap.** The vault contract pays out at most its daily cap, and no key on the server can raise it. [How](/docs/security).
+
+`npm run test:agent-limit` proves the second against the live desk, and writes [`deployments/agent-limit.json`](https://github.com/Alike001/kassa/blob/main/deployments/agent-limit.json):
+
+- A 5-token cash-out within the 20-a-day limit is paid.
+- A 30-token cash-out through Kassa is refused, because the wallet's own policy refuses it.
+- The same 30 tokens sent straight to the network with the agent's key, no Kassa involved, [fail on chain](https://stellar.expert/explorer/testnet/tx/185f8e95c65f90f3d11e6c5f3ab1910658cbca8b8514fbcc430ffc1316d4b00c): the agent's signature verifies, then the policy fails the transfer with its error 3221.
+
+The hosted playground's agents use a classic wallet for speed, so for them only limits 1 and 3 apply.
 
 ## An agent that pays by itself
 
