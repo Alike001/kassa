@@ -4,7 +4,7 @@
 // Saves screenshots at desktop and phone width in .kassa-smart/.
 //
 //   npm run test:wallet-page                                  (starts a local desk)
-//   npm run test:wallet-page -- https://kassa-desk.fly.dev    (tests a live desk)
+//   npm run test:wallet-page -- https://kassa.iamalikex.tech    (tests a live desk)
 //   (needs a Chromium for Playwright once: npx playwright-core install chromium)
 process.env.KASSA_HOME ??= '.kassa-smart';
 process.env.PORT ??= '8270';

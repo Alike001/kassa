@@ -6,7 +6,7 @@ primary_region = "lhr"
 [build]
 
 [env]
-  KASSA_URL = "https://kassa-desk.fly.dev"
+  KASSA_URL = "https://kassa.iamalikex.tech"
 
 [[mounts]]
   source = "kassa_data"

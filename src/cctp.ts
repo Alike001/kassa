@@ -26,14 +26,17 @@ const NETWORK = PASSPHRASE === S.Networks.TESTNET
   ? {
     iris: 'https://iris-api-sandbox.circle.com',
     forwarder: 'CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ',
+    tokenMessenger: 'CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP',
     usdcIssuer: 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5',
   }
   : {
     iris: 'https://iris-api.circle.com',
     forwarder: 'CBZL2IH7F6BIDAA3WBNXYKIXSATJGMSW7K5P5MJ6STX5RXN47TZJDF5T',
+    tokenMessenger: 'CAE2G5Z77UP7GYPYGFOWFGW7C7J6I4YP2AFGSADRKQY62SYUFLPNFTXL',
     usdcIssuer: 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
   };
 export const FORWARDER = NETWORK.forwarder;
+export const TOKEN_MESSENGER = NETWORK.tokenMessenger;
 export const USDC_ISSUER = NETWORK.usdcIssuer;
 
 /** Source chains a customer can burn on (testnet). Addresses from Circle's CCTP contract list. */
@@ -80,6 +83,53 @@ export function hookRecipient(data: Buffer): string | undefined {
 
 /** CCTP amounts have 6 decimals, Stellar's have 7: exactly ten stroops a unit. */
 export const toStroops = (base6: bigint) => base6 * 10n;
+
+export interface Burn {
+  sourceDomain: number;
+  destinationDomain: number;
+  recipient: string;
+  destinationCaller: string;
+  mintRecipient: string;
+  amount: bigint;
+  feeExecuted: bigint;
+  hookData: Buffer;
+}
+
+/**
+ * A CCTP v2 message: a 148-byte header (version, source and destination
+ * domains, nonce, sender, recipient, destination caller, finality), then the
+ * burn body (version, burn token, mint recipient, amount, sender, max fee,
+ * fee executed, expiry, hook data). Addresses are 32 bytes.
+ */
+export function decodeMessage(m: Buffer): Burn {
+  if (m.length < 148 + 228) throw new Error('too short');
+  const word = (at: number) => `0x${m.subarray(at, at + 32).toString('hex')}`;
+  const uint = (at: number) => BigInt(word(at));
+  const body = 148;
+  return {
+    sourceDomain: m.readUInt32BE(4),
+    destinationDomain: m.readUInt32BE(8),
+    recipient: word(76),
+    destinationCaller: word(108),
+    mintRecipient: word(body + 36),
+    amount: uint(body + 68),
+    feeExecuted: uint(body + 164),
+    hookData: m.subarray(body + 228),
+  };
+}
+
+/** Why a burn must not be minted for a cash-out, or null when it pays exactly that cash-out. */
+export function burnProblem(b: Burn, address: string, expected: bigint): string | null {
+  if (b.destinationDomain !== STELLAR_DOMAIN) return 'the burn is not for Stellar';
+  if (b.recipient !== contractBytes32(TOKEN_MESSENGER)) return 'the burn is not addressed to Circle\'s Stellar minter';
+  const forwarder = contractBytes32(FORWARDER);
+  if (b.mintRecipient !== forwarder) return 'the burn does not mint to Circle\'s Stellar forwarder';
+  if (b.destinationCaller !== forwarder) return 'the burn lets someone other than the forwarder mint it';
+  if (hookRecipient(b.hookData) !== address) return 'the burn pays a different Stellar address';
+  const net = toStroops(b.amount - b.feeExecuted);
+  if (net !== expected) return `the burn brings ${Number(net) / 1e7} USDC, the cash-out expects ${Number(expected) / 1e7}`;
+  return null;
+}
 
 interface Row {
   source_domain: number;
@@ -224,17 +274,15 @@ export class Cctp {
 
   /** Checks the attested burn pays exactly this cash-out, through the forwarder. */
   #problem(t: Transfer, m: IrisMessage): string | null {
-    const d = m.decodedMessage;
-    const body = d?.decodedMessageBody;
-    if (!d || !body) return 'the attestation has no decoded message';
-    if (Number(d.destinationDomain) !== STELLAR_DOMAIN) return 'the burn is not for Stellar';
-    const forwarder = contractBytes32(FORWARDER).toLowerCase();
-    if (body.mintRecipient.toLowerCase() !== forwarder) return 'the burn does not mint to Circle\'s Stellar forwarder';
-    if (d.destinationCaller.toLowerCase() !== forwarder) return 'the burn lets someone other than the forwarder mint it';
-    if (hookRecipient(unhex(body.hookData ?? '')) !== this.address(t)) return 'the burn pays a different Stellar address';
-    const net = toStroops(BigInt(body.amount) - BigInt(body.feeExecuted ?? '0'));
-    if (String(net) !== t.amount_in) return `the burn brings ${Number(net) / 1e7} USDC, the cash-out expects ${Number(t.amount_in) / 1e7}`;
-    return null;
+    // Read the raw message, which is what Circle's attestation signs. (Circle's
+    // own decoding leaves Stellar addresses out: they are not EVM addresses.)
+    let burn: Burn;
+    try {
+      burn = decodeMessage(unhex(m.message));
+    } catch {
+      return 'the attested message is not a CCTP burn';
+    }
+    return burnProblem(burn, this.address(t), BigInt(t.amount_in!));
   }
 
   #set(row: Row, state: Row['state'], tx: string | null, note: string | null = null) {

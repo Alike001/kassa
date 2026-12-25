@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import * as S from '@stellar/stellar-sdk';
 import { Auth, sameSecret } from './auth.ts';
 import { ContractAuth } from './sep45.ts';
-import { Cctp } from './cctp.ts';
+import { Cctp, FORWARDER, SOURCES, STELLAR_DOMAIN } from './cctp.ts';
 import { Relay } from './relay.ts';
 import { signatureMatches } from './bank.ts';
 import { PASSPHRASE } from './chain.ts';
@@ -90,8 +90,18 @@ issuer = "${config.token.issuer}"
 status = "test"
 is_asset_anchored = false
 anchor_asset_type = "crypto"
-desc = "Practice token on Stellar testnet. It has no value."
-`;
+desc = "${cctp.enabled ? 'Circle USDC on Stellar testnet.' : 'Practice token on Stellar testnet. It has no value.'}"
+${cctp.enabled ? `cctp_domain = ${STELLAR_DOMAIN}
+cctp_forwarder = "${FORWARDER}"
+
+# Cash-outs from other chains (draft SEP, stellar-protocol discussion #2032).
+# Kassa asks for the exact amount with no fee, so there is never dust.
+[CCTP]
+CCTP_DOMAIN = ${STELLAR_DOMAIN}
+FORWARDER_ADDRESS = "${FORWARDER}"
+SUPPORTED_SOURCE_DOMAINS = [${Object.keys(SOURCES).join(', ')}]
+DUST_HANDLING = "credit_destination"
+` : ''}`;
 
   // ---- SEP-12 ------------------------------------------------------------
   const customer = (owner: string, memo = '') => store.one<Customer>('select * from customers where owner = ? and memo = ?', owner, memo);
