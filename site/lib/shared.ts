@@ -3,7 +3,7 @@ export const docsRoute = '/docs';
 
 export const gitConfig = { user: 'Alike001', repo: 'kassa', branch: 'main' };
 export const repo = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
-export const npm = 'https://www.npmjs.com/package/kassa';
+export const npm = 'https://www.npmjs.com/package/kassa-kit';
 
 /** The live desks. The site is served by the practice desk, so its own links are relative. */
 export const usdcDesk = 'https://usdc.kassa.iamalikex.tech';

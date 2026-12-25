@@ -8,13 +8,13 @@ A desk is one Kassa server for one Stellar token and one currency. It is a singl
 ## Commands
 
 ```sh
-npx kassa start     # set up on testnet if needed, then run the server and the practice bank
-npx kassa init      # only set up on testnet
-npx kassa server    # only run the server
-npx kassa bank      # only run the practice bank
-npx kassa demo      # add the public "try to rob this desk" practice (run init first)
-npx kassa mcp       # Kassa as tools for AI agents, see the agent guide
-npx kassa admin …   # act as the vault's quantum-safe admin
+npx kassa-kit start     # set up on testnet if needed, then run the server and the practice bank
+npx kassa-kit init      # only set up on testnet
+npx kassa-kit server    # only run the server
+npx kassa-kit bank      # only run the practice bank
+npx kassa-kit demo      # add the public "try to rob this desk" practice (run init first)
+npx kassa-kit mcp       # Kassa as tools for AI agents, see the agent guide
+npx kassa-kit admin …   # act as the vault's quantum-safe admin
 ```
 
 ## What `start` makes
@@ -53,11 +53,11 @@ The owner keys never need to be on the server. From a safe machine:
 
 ```sh
 export KASSA_ADMIN_KEY=owner-mldsa.pem KASSA_ADMIN_CLASSIC_KEY=S...
-npx kassa admin cap 2000          # raise the daily cap
-npx kassa admin pause             # freeze the vault
-npx kassa admin resume
-npx kassa admin sweep <to> <amount>
-npx kassa admin operator <new server key>   # after a server key is stolen
+npx kassa-kit admin cap 2000          # raise the daily cap
+npx kassa-kit admin pause             # freeze the vault
+npx kassa-kit admin resume
+npx kassa-kit admin sweep <to> <amount>
+npx kassa-kit admin operator <new server key>   # after a server key is stolen
 ```
 
 Each command is signed with both the ML-DSA-65 key and the Ed25519 key. [Why both](/docs/security#quantum-safe-admin).

@@ -17,6 +17,7 @@ import { METHODS, type Method, type Robbery } from './demo/robbery.ts';
 import { robberyPage } from './demo/page.ts';
 import { landingPage } from './landing.ts';
 import { Site } from './site.ts';
+import { Live } from './demo/live.ts';
 import { WalletDemo } from './demo/wallet.ts';
 import { walletPage } from './demo/wallet-page.ts';
 import { deskPage } from './desk-page.ts';
@@ -366,6 +367,9 @@ DUST_HANDLING = "credit_destination"
 
   // The practice desk also serves the front page and docs, when they are built.
   const site = robbery ? Site.find() : undefined;
+  // Hosted agent tools (/mcp), "run it for me" and the agent playground, on the practice desk only.
+  const live = robbery ? new Live(config.url) : undefined;
+  const practiceLive = () => live ?? (() => { throw new HttpError(404, 'this desk has no practice'); })();
 
   const routes: [string, RegExp, (request: Request, id: string) => Promise<Reply> | Reply][] = [
     // The public practice desk gets the front page; a business's own desk answers in plain text.
@@ -376,6 +380,12 @@ DUST_HANDLING = "credit_destination"
       return html(`<!doctype html><meta charset="utf-8"><title>Opening the desk</title><script>location.replace('/desk#key=' + ${JSON.stringify(encodeURIComponent(secrets.desk))})</script>`);
     }],
     ['GET', /^\/rob$/, () => { if (!robbery) throw new HttpError(404, 'this desk has no practice'); return html(robberyPage(config, secrets.desk)); }],
+    ['POST', /^\/mcp$/, (r) => practiceLive().mcp(r)],
+    ['GET', /^\/mcp$/, (r) => practiceLive().mcp(r)],
+    ['DELETE', /^\/mcp$/, (r) => practiceLive().mcp(r)],
+    ['POST', /^\/demo\/run$/, () => ({ status: 202, body: practiceLive().startRun() })],
+    ['POST', /^\/demo\/agent$/, (r) => ({ status: 202, body: practiceLive().startAgent(r.body.task ?? '') })],
+    ['GET', /^\/demo\/runs\/([\w-]+)$/, (_, id) => ({ body: practiceLive().run(id) })],
     ['GET', /^\/demo\/state$/, async () => ({ body: await practice().state() })],
     ['POST', /^\/demo\/try\/(\w+)$/, (_, method) => {
       if (!METHODS.includes(method as Method)) throw new HttpError(404, 'no such method');
@@ -386,7 +396,13 @@ DUST_HANDLING = "credit_destination"
       if (!attempt) throw new HttpError(404, 'attempt not found');
       return { body: attempt };
     }],
-    ['GET', /^\/demo\/wallet$/, () => (practiceWallet(), html(walletPage(config, engine.pricing.rate)))],
+    // The page still opens when the price sources are briefly unreachable; only quoting waits for them.
+    ['GET', /^\/demo\/wallet$/, () => {
+      practiceWallet();
+      let rate: bigint;
+      try { rate = engine.pricing.rate; } catch { rate = parse('1400'); }
+      return html(walletPage(config, rate));
+    }],
     ['POST', /^\/demo\/wallet\/start$/, async (r) => ({ body: await practiceWallet().start(r.body) })],
     ['POST', /^\/demo\/wallet\/finish$/, async (r) => ({ body: await practiceWallet().finish(r.body) })],
     ['POST', /^\/demo\/wallet\/payload$/, async (r) => ({ body: await practiceWallet().payload(r.body) })],

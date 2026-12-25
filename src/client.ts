@@ -1,4 +1,4 @@
-// kassa/client: add cash-in and cash-out to a wallet, an app or an agent.
+// kassa-kit/client: add cash-in and cash-out to a wallet, an app or an agent.
 //
 //   const kassa = await Kassa.connect('https://kassa.iamalikex.tech');
 //   await kassa.login(fromKeypair(keypair));

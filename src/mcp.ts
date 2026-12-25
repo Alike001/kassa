@@ -4,7 +4,7 @@
 // and track transfers at any Kassa desk, within a daily limit you set. Add it to
 // Claude Code with:
 //
-//   claude mcp add kassa -- npx -y kassa mcp
+//   claude mcp add kassa -- npx -y kassa-kit mcp
 //
 // Settings (environment):
 //   KASSA_DESK            the desk to use (default: the public practice desk)
@@ -27,20 +27,37 @@ interface Tool { name: string; description: string; inputSchema: object; run(arg
 
 const str = (description: string) => ({ type: 'string', description });
 
+export interface AgentOptions {
+  /** The desk's URL. Default: KASSA_DESK, then the public practice desk. */
+  desk?: string;
+  /** Tokens the agent may cash out in 24 hours. Default: KASSA_AGENT_LIMIT, then 20. */
+  limit?: number;
+  /** Keep the wallet and spending in ./.kassa-agent.json (the stdio server does). Otherwise a new wallet lives in memory. */
+  persist?: boolean;
+}
+
 export class Agent {
   #kassa?: Kassa;
   #state: State;
   readonly #key: S.Keypair;
+  readonly #deskUrl: string;
+  readonly #limit: number;
+  readonly #persist: boolean;
 
-  constructor() {
-    const saved: State | undefined = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : undefined;
-    const secret = process.env.KASSA_AGENT_SECRET ?? saved?.secret ?? S.Keypair.random().secret();
+  constructor({ desk = DESK, limit = LIMIT, persist = false }: AgentOptions = {}) {
+    this.#deskUrl = desk;
+    this.#limit = limit;
+    this.#persist = persist;
+    const saved: State | undefined = persist && existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : undefined;
+    const secret = (persist && process.env.KASSA_AGENT_SECRET) || saved?.secret || S.Keypair.random().secret();
     this.#state = { secret, spent: saved?.spent ?? [] };
     this.#key = S.Keypair.fromSecret(secret);
-    if (!process.env.KASSA_AGENT_SECRET) this.#save();
+    if (persist && !process.env.KASSA_AGENT_SECRET) this.#save();
   }
 
-  #save() { writeFileSync(STATE, JSON.stringify(this.#state, null, 2) + '\n', { mode: 0o600 }); }
+  get address() { return this.#key.publicKey(); }
+
+  #save() { if (this.#persist) writeFileSync(STATE, JSON.stringify(this.#state, null, 2) + '\n', { mode: 0o600 }); }
 
   /** Spent in the last 24 hours. */
   #spentToday() {
@@ -50,7 +67,7 @@ export class Agent {
 
   async #desk(): Promise<Kassa> {
     if (this.#kassa) return this.#kassa;
-    const kassa = await Kassa.connect(DESK);
+    const kassa = await Kassa.connect(this.#deskUrl);
     const testnet = kassa.desk.networkPassphrase === S.Networks.TESTNET;
     const horizon = new S.Horizon.Server(testnet ? 'https://horizon-testnet.stellar.org' : 'https://horizon.stellar.org');
     const asset = new S.Asset(kassa.desk.token.code, kassa.desk.token.issuer);
@@ -93,17 +110,17 @@ export class Agent {
     {
       name: 'kassa_wallet', description: "The agent's own Stellar wallet: address, token and XLM balances, and how much of its daily cash-out limit is left.",
       inputSchema: { type: 'object', properties: {} },
-      run: async () => ({ address: this.#key.publicKey(), desk: DESK, ...(await this.#balance()), dailyLimit: LIMIT, leftToday: LIMIT - this.#spentToday() }),
+      run: async () => ({ address: this.#key.publicKey(), desk: this.#deskUrl, ...(await this.#balance()), dailyLimit: this.#limit, leftToday: this.#limit - this.#spentToday() }),
     },
     {
       name: 'kassa_cash_out',
-      description: 'Cash out `amount` tokens from the agent wallet to the bank account `bank_account`. Refused above the daily limit. Kassa pays the network fee. Waits until the bank is paid and returns the transfer with its Stellar transaction.',
+      description: 'Cash out `amount` tokens (1 to 500 per cash-out) from the agent wallet to the bank account `bank_account`. Refused above the daily limit. Kassa pays the network fee. Waits until the bank is paid and returns the transfer with its Stellar transaction.',
       inputSchema: { type: 'object', properties: { amount: str('tokens, e.g. "5"'), bank_account: str('the bank account number to pay') }, required: ['amount', 'bank_account'] },
       run: async ({ amount, bank_account }) => {
         const n = Number(amount);
         if (!(n > 0)) throw new Error('amount must be a positive number');
-        const left = LIMIT - this.#spentToday();
-        if (n > left) throw new Error(`refused: that is over the agent's daily limit (${left} of ${LIMIT} left in the last 24 hours)`);
+        const left = this.#limit - this.#spentToday();
+        if (n > left) throw new Error(`refused: that is over the agent's daily limit (${left} of ${this.#limit} left in the last 24 hours)`);
         const kassa = await this.#desk();
         const t = await kassa.cashOut({ amount: amount!, bankAccount: bank_account! });
         this.#state.spent.push({ at: new Date().toISOString(), amount: n, id: t.id });
@@ -124,7 +141,7 @@ export class Agent {
       run: async () => (await (await this.#desk()).transfers()).slice(0, 20).map(summary),
     },
     {
-      name: 'kassa_practice_top_up', description: 'Practice desks only (testnet): cash in practice naira so the agent wallet has tokens to cash out.',
+      name: 'kassa_practice_top_up', description: 'Practice desks only (testnet): cash in practice naira so the agent wallet has tokens to cash out. One top-up must be worth 1 to 500 tokens (about ₦1,500 to ₦690,000); a 1% fee is taken. Top up a little more than you plan to cash out.',
       inputSchema: { type: 'object', properties: { naira: str('practice naira to cash in, e.g. "20000"') }, required: ['naira'] },
       run: async ({ naira }) => {
         const kassa = await this.#desk();
@@ -146,30 +163,41 @@ export class Agent {
 
 const summary = (t: Transfer) => ({ id: t.id, kind: t.kind === 'withdrawal' ? 'cash-out' : 'cash-in', status: t.status, amountIn: t.amountIn, amountOut: t.amountOut, fee: t.fee, stellarTx: t.stellarTx, message: t.message });
 
+type Message = { id?: unknown; method?: string; params?: { name?: string; arguments?: Args; protocolVersion?: string } };
+const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26'];
+
+/** Answers one JSON-RPC message for `agent`; undefined for a notification. Shared by stdio and HTTP. */
+export async function answer(agent: Agent, msg: Message, desk = DESK, limit = LIMIT): Promise<object | undefined> {
+  if (msg.id === undefined) return undefined; // a notification, e.g. notifications/initialized
+  const ok = (result: unknown) => ({ jsonrpc: '2.0', id: msg.id, result });
+  const no = (code: number, message: string) => ({ jsonrpc: '2.0', id: msg.id, error: { code, message } });
+  switch (msg.method) {
+    case 'initialize': {
+      const asked = msg.params?.protocolVersion ?? PROTOCOL;
+      return ok({ protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: 'kassa', version: '0.1.0' },
+        instructions: `Cash in and cash out between a bank account and Stellar at the Kassa desk ${desk}. Your wallet is ${agent.address}. Check kassa_wallet before spending; cash-outs are limited to ${limit} tokens a day.` });
+    }
+    case 'ping': return ok({});
+    case 'tools/list': return ok({ tools: agent.tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) });
+    case 'tools/call':
+      try {
+        const result = await agent.call(msg.params?.name ?? '', msg.params?.arguments ?? {});
+        return ok({ content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] });
+      } catch (error) {
+        return ok({ content: [{ type: 'text', text: (error as Error).message }], isError: true });
+      }
+    default: return no(-32601, `no method ${msg.method}`);
+  }
+}
+
 /** Serves the tools over stdio, one JSON-RPC message per line. */
 export function serveMcp() {
-  const agent = new Agent();
-  const reply = (id: unknown, result?: unknown, error?: { code: number; message: string }) =>
-    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, ...(error ? { error } : { result }) }) + '\n');
+  const agent = new Agent({ persist: true });
   createInterface({ input: process.stdin }).on('line', async (line) => {
     if (!line.trim()) return;
-    let msg: { id?: unknown; method?: string; params?: { name?: string; arguments?: Args } };
-    try { msg = JSON.parse(line); } catch { return reply(null, undefined, { code: -32700, message: 'parse error' }); }
-    if (msg.id === undefined) return; // a notification, e.g. notifications/initialized
-    switch (msg.method) {
-      case 'initialize':
-        return reply(msg.id, { protocolVersion: PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: 'kassa', version: '0.1.0' },
-          instructions: `Cash in and cash out between a bank account and Stellar at the Kassa desk ${DESK}. Check kassa_wallet before spending; cash-outs are limited to ${LIMIT} tokens a day.` });
-      case 'ping': return reply(msg.id, {});
-      case 'tools/list': return reply(msg.id, { tools: agent.tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) });
-      case 'tools/call':
-        try {
-          const result = await agent.call(msg.params?.name ?? '', msg.params?.arguments ?? {});
-          return reply(msg.id, { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] });
-        } catch (error) {
-          return reply(msg.id, { content: [{ type: 'text', text: (error as Error).message }], isError: true });
-        }
-      default: return reply(msg.id, undefined, { code: -32601, message: `no method ${msg.method}` });
-    }
+    let msg: Message;
+    try { msg = JSON.parse(line); } catch { return process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } }) + '\n'); }
+    const reply = await answer(agent, msg);
+    if (reply) process.stdout.write(JSON.stringify(reply) + '\n');
   });
 }

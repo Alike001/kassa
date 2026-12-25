@@ -11,7 +11,7 @@ npm run test:switch         # SDF's Anchor Platform business server, unchanged, 
 npm run test:wallet         # Stellar's TypeScript wallet SDK, end to end (needs cloudflared)
 npm run test:guard          # the quantum-safe admin
 npm run test:rob            # every attack on the robbery page
-npm run test:client         # kassa/client against the live desk
+npm run test:client         # kassa-kit/client against the live desk
 npm run test:mcp            # the agent tools, like an MCP host drives them
 npm run vault:theft-test    # the vault on its own
 npm run vault:till-test     # the locked till on its own
@@ -32,7 +32,7 @@ Each file has the transaction hashes, so every step can be looked up on [stellar
 | USDC from Arc, through CCTP, to a bank | [cctp.json](https://github.com/Alike001/kassa/blob/main/deployments/cctp.json) |
 | Passkey wallets and OpenZeppelin smart accounts | [smart-wallet.json](https://github.com/Alike001/kassa/blob/main/deployments/smart-wallet.json), [smart-account.json](https://github.com/Alike001/kassa/blob/main/deployments/smart-account.json) |
 | A cash-in opens a brand-new wallet's account | [new-wallet.json](https://github.com/Alike001/kassa/blob/main/deployments/new-wallet.json) |
-| kassa/client, with 0 XLM spent on a cash-out | [client.json](https://github.com/Alike001/kassa/blob/main/deployments/client.json) |
+| kassa-kit/client, with 0 XLM spent on a cash-out | [client.json](https://github.com/Alike001/kassa/blob/main/deployments/client.json) |
 | An AI agent pays a bank account | [agent-run.txt](https://github.com/Alike001/kassa/blob/main/deployments/agent-run.txt) |
-| `npx kassa start` in an empty folder | [npx-start.txt](https://github.com/Alike001/kassa/blob/main/deployments/npx-start.txt) |
+| `npx kassa-kit start` in an empty folder | [npx-start.txt](https://github.com/Alike001/kassa/blob/main/deployments/npx-start.txt) |
 | One process, about 115 MiB | [footprint.md](https://github.com/Alike001/kassa/blob/main/deployments/footprint.md) |

@@ -8,7 +8,7 @@ description: Let an AI agent cash out to a bank account, within a daily limit.
 ## Add it
 
 ```sh
-claude mcp add kassa -- npx -y kassa mcp
+claude mcp add kassa -- npx -y kassa-kit mcp
 ```
 
 Or in any MCP host's config:
@@ -18,7 +18,7 @@ Or in any MCP host's config:
   "mcpServers": {
     "kassa": {
       "command": "npx",
-      "args": ["-y", "kassa", "mcp"],
+      "args": ["-y", "kassa-kit", "mcp"],
       "env": { "KASSA_DESK": "https://kassa.iamalikex.tech", "KASSA_AGENT_LIMIT": "20" }
     }
   }

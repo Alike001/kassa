@@ -34,22 +34,22 @@ ${FONTS}
 a{color:inherit}img{max-width:100%}
 .w{max-width:1200px;margin:0 auto;padding:0 40px;position:relative}
 .frame{border-left:1px solid var(--line);border-right:1px solid var(--line);max-width:1200px;margin:0 auto}
-.d{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:.92;letter-spacing:-1px;margin:0}
-.lab{font:500 12.5px/1.4 'IBM Plex Mono',monospace;letter-spacing:1.25px;text-transform:uppercase;color:var(--muted)}
-.m{font-family:'IBM Plex Mono',monospace}
-.btn{display:inline-flex;align-items:center;gap:10px;font:500 13px/1 'IBM Plex Mono',monospace;letter-spacing:1px;text-transform:uppercase;text-decoration:none;padding:16px 20px;border:1px solid var(--ink);color:var(--ink);background:transparent;cursor:pointer}
+.d{font-family:Geist,system-ui,sans-serif;font-weight:400;text-transform:uppercase;line-height:.92;letter-spacing:-1px;margin:0}
+.lab{font:500 12.5px/1.4 'Geist Mono',monospace;letter-spacing:1.25px;text-transform:uppercase;color:var(--muted)}
+.m{font-family:'Geist Mono',monospace}
+.btn{display:inline-flex;align-items:center;gap:10px;font:500 13px/1 'Geist Mono',monospace;letter-spacing:1px;text-transform:uppercase;text-decoration:none;padding:16px 20px;border:1px solid var(--ink);color:var(--ink);background:transparent;cursor:pointer}
 .btn.y{background:var(--stellar);border-color:var(--stellar);color:#211711}
 .btn:hover{transform:translateY(-1px)}.btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.pill{justify-self:start;align-self:center;display:inline-block;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:1px;text-transform:uppercase;padding:5px 7px;border:1px solid currentColor;border-radius:2px;white-space:nowrap}
+.pill{justify-self:start;align-self:center;display:inline-block;font:500 11px/1 'Geist Mono',monospace;letter-spacing:1px;text-transform:uppercase;padding:5px 7px;border:1px solid currentColor;border-radius:2px;white-space:nowrap}
 .pill.ok{color:var(--paid)}.pill.wait{color:var(--waiting)}.pill.no{color:var(--refused)}
-.hash{font:12px 'IBM Plex Mono',monospace;color:var(--muted);text-underline-offset:3px}
-.banner{background:var(--bar);color:#f6f4f1;font:12px/1.4 'IBM Plex Mono',monospace;text-align:center;padding:9px 16px}
+.hash{font:12px 'Geist Mono',monospace;color:var(--muted);text-underline-offset:3px}
+.banner{background:var(--bar);color:#f6f4f1;font:12px/1.4 'Geist Mono',monospace;text-align:center;padding:9px 16px}
 .banner b{border:1px solid #6b5c53;padding:2px 6px;margin-right:8px;font-weight:500}.banner a{color:var(--stellar)}
 nav{border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:0;z-index:5}
 nav .w{display:flex;align-items:center;gap:28px;height:64px}
 .logo{display:flex;align-items:center;gap:8px;text-decoration:none;font:600 18px Geist,sans-serif;letter-spacing:-.3px}
 .logo i{width:22px;height:22px;background:var(--stellar);display:grid;place-items:center;font:400 15px Anton,sans-serif;font-style:normal;color:#211711}
-nav .sp{flex:1}nav .l{font:500 12.5px 'IBM Plex Mono',monospace;letter-spacing:1px;text-transform:uppercase;text-decoration:none;color:var(--muted)}nav .l:hover{color:var(--ink)}
+nav .sp{flex:1}nav .l{font:500 12.5px 'Geist Mono',monospace;letter-spacing:1px;text-transform:uppercase;text-decoration:none;color:var(--muted)}nav .l:hover{color:var(--ink)}
 nav .btn{padding:11px 14px;font-size:12px}
 section{border-bottom:1px solid var(--line)}
 .hero{padding:72px 0 0}
@@ -59,14 +59,14 @@ section{border-bottom:1px solid var(--line)}
 .lede{font-size:19px;line-height:1.55;max-width:620px;margin:26px 0 30px;color:var(--ink)}
 .lede b{font-weight:600}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.cmd{display:inline-flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--card);padding:0 0 0 16px;font:14px 'IBM Plex Mono',monospace;height:47px}
-.cmd i{color:var(--muted);font-style:normal}.cmd button{height:100%;border:0;border-left:1px solid var(--line);background:none;font:500 11px 'IBM Plex Mono',monospace;letter-spacing:1px;text-transform:uppercase;padding:0 14px;cursor:pointer;color:var(--muted)}
+.cmd{display:inline-flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--card);padding:0 0 0 16px;font:14px 'Geist Mono',monospace;height:47px}
+.cmd i{color:var(--muted);font-style:normal}.cmd button{height:100%;border:0;border-left:1px solid var(--line);background:none;font:500 11px 'Geist Mono',monospace;letter-spacing:1px;text-transform:uppercase;padding:0 14px;cursor:pointer;color:var(--muted)}
 .facts{border-top:1px solid var(--ink)}
 .facts div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
-.facts dt{font:500 11.5px 'IBM Plex Mono',monospace;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}.facts dd{margin:0;text-align:right;font-weight:500}
+.facts dt{font:500 11.5px 'Geist Mono',monospace;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}.facts dd{margin:0;text-align:right;font-weight:500}
 #rate.flash{background:var(--stellar);color:#211711}
 .panel{margin-top:56px;border:1px solid var(--ink);background:var(--card)}
-.panel-h{background:var(--bar);color:#f6f4f1;display:flex;justify-content:space-between;gap:16px;padding:11px 16px;font:12px 'IBM Plex Mono',monospace;letter-spacing:1px;text-transform:uppercase}
+.panel-h{background:var(--bar);color:#f6f4f1;display:flex;justify-content:space-between;gap:16px;padding:11px 16px;font:12px 'Geist Mono',monospace;letter-spacing:1px;text-transform:uppercase}
 .panel-h span:last-child{color:#c9bdb2}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr)}
 .tile{padding:18px 18px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px;min-height:150px}
@@ -74,7 +74,7 @@ section{border-bottom:1px solid var(--line)}
 .tile .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .tile h4{margin:0;font-size:15px;font-weight:600;line-height:1.3}
 .tile p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.45}.tile .hash{margin-top:auto}
-.panel-f{display:flex;justify-content:space-between;gap:16px;padding:11px 16px;border-top:1px solid var(--ink);font:12px 'IBM Plex Mono',monospace;color:var(--muted)}
+.panel-f{display:flex;justify-content:space-between;gap:16px;padding:11px 16px;border-top:1px solid var(--ink);font:12px 'Geist Mono',monospace;color:var(--muted)}
 .figs{display:grid;grid-template-columns:repeat(4,1fr);margin-top:56px;border-top:1px solid var(--line)}
 .figs div{padding:22px 24px 26px;border-right:1px solid var(--line)}.figs div:last-child{border-right:0}.figs div:first-child{padding-left:0}
 .figs b{display:block;font:400 54px/1 Anton,sans-serif;margin:10px 0 8px}.figs small{font-size:13px;color:var(--muted);line-height:1.45;display:block}
@@ -95,22 +95,22 @@ section{border-bottom:1px solid var(--line)}
 .note{border-left:3px solid var(--stellar);padding:4px 0 4px 16px;font-size:15px;max-width:900px;margin:40px 0 0}
 .now{display:grid;grid-template-columns:repeat(3,1fr);margin-top:56px;border-top:1px solid var(--line)}
 .now div{padding:24px 28px 0 0}.now div+div{padding-left:28px;border-left:1px solid var(--line)}
-.now b{font:400 40px/1 Anton,sans-serif;display:block;margin:8px 0 10px}.now p{margin:0 0 10px;font-size:14.5px}.now a{font:12px 'IBM Plex Mono',monospace;color:var(--muted)}
+.now b{font:400 40px/1 Anton,sans-serif;display:block;margin:8px 0 10px}.now p{margin:0 0 10px;font-size:14.5px}.now a{font:12px 'Geist Mono',monospace;color:var(--muted)}
 .how{background:var(--paper-2)}.how-g{display:grid;grid-template-columns:340px 1fr}
 .how-l{padding:112px 40px 112px 0;border-right:1px solid var(--line)}.steps{padding:64px 0}
 .how-l .sticky{position:sticky;top:110px}.how-l .head h2{font-size:64px}
 .flow{display:grid;gap:0;margin:30px 0 0;border:1px solid var(--ink);background:var(--card)}
-.flow div{display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px}.flow div:last-child{border:0}.flow span:last-child{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted)}
+.flow div{display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px}.flow div:last-child{border:0}.flow span:last-child{font-family:'Geist Mono',monospace;font-size:12px;color:var(--muted)}
 .steps{display:grid}
 .step{display:grid;grid-template-columns:80px 1fr 300px;gap:28px;align-items:center;padding:44px 0 44px 48px;border-bottom:1px solid var(--line)}.step:last-child{border-bottom:0}
 .step .n{font:400 64px/1 Anton,sans-serif}
 .step h3{margin:0 0 8px;font-size:22px;font-weight:600;letter-spacing:-.3px}.step p{margin:0;color:var(--muted);font-size:15px}
 .ui{border:1px solid var(--ink);background:var(--card);font-size:13px}
-.ui-h{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--ink);font:500 11px 'IBM Plex Mono',monospace;letter-spacing:1px;text-transform:uppercase}
+.ui-h{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--ink);font:500 11px 'Geist Mono',monospace;letter-spacing:1px;text-transform:uppercase}
 .ui-b{padding:12px}.ui-r{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}.ui-r:last-child{border:0}
-.ui-r b{font-weight:600}.ui-field{border:1px solid var(--line);padding:8px 10px;font:15px 'IBM Plex Mono',monospace;margin:4px 0 8px;background:var(--paper)}
+.ui-r b{font-weight:600}.ui-field{border:1px solid var(--line);padding:8px 10px;font:15px 'Geist Mono',monospace;margin:4px 0 8px;background:var(--paper)}
 .fp{display:grid;place-items:center;padding:14px 0 6px}.fp svg{width:46px;height:46px}
-.sms{background:var(--paper-2);border:1px solid var(--line);padding:10px 12px;font:12.5px/1.6 'IBM Plex Mono',monospace}
+.sms{background:var(--paper-2);border:1px solid var(--line);padding:10px 12px;font:12.5px/1.6 'Geist Mono',monospace}
 .sides{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink)}
 .side{padding:36px 36px 30px}.side+.side{border-left:1px solid var(--ink);background:var(--bar);color:#f6f4f1}
 .side h3{font-size:44px;margin:10px 0 22px}.side ul{list-style:none;margin:0;padding:0}
@@ -124,27 +124,27 @@ section{border-bottom:1px solid var(--line)}
 .c .lab{display:block;margin-bottom:10px}.c h3{margin:0 0 8px;font-size:21px;font-weight:600;letter-spacing:-.3px}.c p{margin:0 0 16px;color:var(--muted);font-size:14.5px}
 .log{border:1px solid var(--line);font-size:13px}.log div{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line)}.log div:last-child{border:0}
 .log .m{font-size:12px;color:var(--muted)}
-.code{background:var(--ink-2);color:#efe6dc;font:12.5px/1.75 'IBM Plex Mono',monospace;padding:14px 16px;overflow-x:auto;white-space:pre}
+.code{background:var(--ink-2);color:#efe6dc;font:12.5px/1.75 'Geist Mono',monospace;padding:14px 16px;overflow-x:auto;white-space:pre}
 .code .g{color:#8fd3a8}.code .r{color:#f08a5d}.code .y{color:var(--stellar)}.code .d2{color:#a8998d}
 .chain{display:flex;align-items:stretch;gap:0;font-size:13px}.chain div{flex:1;border:1px solid var(--line);padding:10px 12px}.chain div+div{border-left:0}.chain b{display:block;font-weight:600}
 .proof{border-top:1px solid var(--ink)}
 .proof .r{display:grid;grid-template-columns:1.6fr 170px 150px;gap:20px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line);font-size:15px}
-.proof .r.h{font:500 11.5px 'IBM Plex Mono',monospace;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);padding:12px 0}
+.proof .r.h{font:500 11.5px 'Geist Mono',monospace;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);padding:12px 0}
 .log2 .it{display:grid;grid-template-columns:120px 110px 1fr;gap:24px;padding:22px 0;border-bottom:1px solid var(--line)}.log2 .it:first-child{border-top:1px solid var(--ink)}
 .log2 h4{margin:0 0 4px;font-size:17px;font-weight:600}.log2 p{margin:0;color:var(--muted);font-size:14.5px}.log2 .lab{padding-top:3px}
 .faq{display:grid;grid-template-columns:360px 1fr;gap:64px}
 .faq .head h2{font-size:64px}
 details{border-top:1px solid var(--line);padding:18px 0}details:last-child{border-bottom:1px solid var(--line)}
 summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:20px}summary::-webkit-details-marker{display:none}
-summary::after{content:'+';font:400 22px/1 'IBM Plex Mono',monospace;color:var(--muted)}details[open] summary::after{content:'–'}
+summary::after{content:'+';font:400 22px/1 'Geist Mono',monospace;color:var(--muted)}details[open] summary::after{content:'–'}
 details p{margin:10px 0 0;color:var(--muted);max-width:640px}
 .run{background:var(--bar);color:#f6f4f1;border-bottom:0}
 .run .w{display:grid;grid-template-columns:1fr 1fr;gap:56px;padding-top:104px;padding-bottom:104px;align-items:center}
 .run h2{font-size:80px}.run p{color:#c9bdb2;font-size:17px;max-width:460px;margin:20px 0 30px}
 .run .btn:not(.y){border-color:#f6f4f1;color:#f6f4f1}
-.term{background:#0f0b08;border:1px solid #4a3a30;font:13px/1.85 'IBM Plex Mono',monospace;padding:20px 22px;color:#efe6dc;overflow-x:auto;white-space:pre}
+.term{background:#0f0b08;border:1px solid #4a3a30;font:13px/1.85 'Geist Mono',monospace;padding:20px 22px;color:#efe6dc;overflow-x:auto;white-space:pre}
 .term .y{color:var(--stellar)}.term .g{color:#8fd3a8}.term .d2{color:#8a7d72}
-footer{background:var(--bar);color:#a8998d;font:12px 'IBM Plex Mono',monospace;border-top:1px solid #4a3a30}
+footer{background:var(--bar);color:#a8998d;font:12px 'Geist Mono',monospace;border-top:1px solid #4a3a30}
 footer .w{display:flex;justify-content:space-between;gap:20px;padding-top:22px;padding-bottom:22px;flex-wrap:wrap}footer a{color:#efe6dc}
 .reveal{opacity:0;transform:translateY(8px);transition:opacity .24s ease-out,transform .24s ease-out}.reveal.in{opacity:1;transform:none}
 @media (max-width:1000px){
@@ -180,7 +180,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;padding-top:22px;p
 <div class="hero-top"><div>
 <h1 class="d">Stellar in.<br><span>Naira out.</span></h1>
 <p class="lede"><b>Kassa is free, open-source software a business runs to become a Stellar anchor.</b> People send USDC from any Stellar wallet and get naira in their bank account, or pay naira and get USDC. It replaces SDF's Anchor Platform, which retires in 2027.</p>
-<div class="ctas"><a class="btn y" href="/demo/wallet">Try a cash-out, no wallet needed →</a><span class="cmd"><span><i>$</i> npx kassa start</span><button type="button" data-copy="npx kassa start">Copy</button></span></div>
+<div class="ctas"><a class="btn y" href="/demo/wallet">Try a cash-out, no wallet needed →</a><span class="cmd"><span><i>$</i> npx kassa-kit start</span><button type="button" data-copy="npx kassa-kit start">Copy</button></span></div>
 </div>
 <dl class="facts">
 <div><dt>Rate now</dt><dd><span id="rate">${r ? naira(r) : '—'}</span> / USDC</dd></div>
@@ -312,7 +312,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;padding-top:22px;p
 <div class="r"><span>Kill the server in the middle of a payout</span>${pill('ok', 'Paid once')}${link(RUNS.kill)}</div>
 <div class="r"><span>Admin change signed with only one of the two keys</span>${pill('no', 'Refused')}<a class="hash" href="${REPO}/blob/main/deployments/guard.json">guard.json</a></div>
 <div class="r"><span>SDF's official anchor test suite</span>${pill('ok', '86 / 86')}<a class="hash" href="${REPO}/blob/main/deployments/official-suite.txt">official-suite.txt</a></div>
-<div class="r"><span><code>npx kassa start</code> in an empty folder makes a new desk</span>${pill('ok', 'Vault deployed')}<a class="hash" href="${REPO}/blob/main/deployments/npx-start.txt">npx-start.txt</a></div>
+<div class="r"><span><code>npx kassa-kit start</code> in an empty folder makes a new desk</span>${pill('ok', 'Vault deployed')}<a class="hash" href="${REPO}/blob/main/deployments/npx-start.txt">npx-start.txt</a></div>
 <div class="r"><span>Naira rate from Reflector against a public feed (mainnet)</span>${pill('ok', '0.03% apart')}<a class="hash" href="/prices">/prices</a></div>
 </div></div></section>
 
@@ -320,7 +320,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;padding-top:22px;p
 <div class="head"><span class="num">06</span><div><span class="lab">Built and next</span><h2 class="d">What's done, what isn't</h2></div></div>
 <p class="intro">Built during Stellar Hacks: Full Orbit, December 2026. Amber means not built yet.</p>
 <div class="log2">
-<div class="it"><span class="lab">25 Dec</span>${pill('ok', 'Built')}<div><h4>npx kassa start</h4><p>One command makes a new desk on testnet: vault, admin keys, practice bank.</p></div></div>
+<div class="it"><span class="lab">25 Dec</span>${pill('ok', 'Built')}<div><h4>npx kassa-kit start</h4><p>One command makes a new desk on testnet: vault, admin keys, practice bank.</p></div></div>
 <div class="it"><span class="lab">25 Dec</span>${pill('ok', 'Built')}<div><h4>Nothing stays stuck</h4><p>Unpaid requests expire after an hour; unmatched money goes back by itself.</p></div></div>
 <div class="it"><span class="lab">24 Dec</span>${pill('ok', 'Built')}<div><h4>Quantum-safe admin</h4><p>The vault's admin is a guard contract that needs ML-DSA-65 and Ed25519.</p></div></div>
 <div class="it"><span class="lab">24–25 Dec</span>${pill('ok', 'Built')}<div><h4>USDC from other chains, and the rate guard</h4><p>Circle CCTP v2 into Stellar, tested live from Arc. Reflector, RedStone and a public feed.</p></div></div>
@@ -345,7 +345,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;padding-top:22px;p
 <section class="run"><div class="w">
 <div><h2 class="d">Run your own anchor</h2><p>One command makes a desk on testnet: a vault, a till, admin keys and a practice bank. Point a wallet at it and cash out.</p>
 <div class="ctas"><a class="btn y" href="${REPO}#readme">Read the guide</a><a class="btn" href="${REPO}">GitHub</a></div></div>
-<div class="term"><span class="y">$</span> npx kassa start
+<div class="term"><span class="y">$</span> npx kassa-kit start
 <span class="d2">Creating testnet accounts...</span>
 <span class="d2">Creating the practice token and uploading the vault...</span>
 <span class="d2">Making the quantum-safe admin (ML-DSA-65)...</span>

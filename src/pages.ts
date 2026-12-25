@@ -25,14 +25,14 @@ const layout = (desk: string, title: string, body: string) => `<!doctype html><h
 main{max-width:560px;margin:0 auto;padding:40px 20px 72px;overflow-wrap:anywhere}
 h1{font-size:56px;margin:8px 0 18px}
 .sheet{border:1px solid var(--ink);background:var(--card);padding:24px}
-.rate{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:0 0 14px;margin:0 0 18px;font-size:14px;color:var(--muted)}.rate b{white-space:nowrap;color:var(--ink);font:500 14px 'IBM Plex Mono',monospace}
-label{display:block;font:500 12px 'IBM Plex Mono',monospace;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
-input,select{display:block;width:100%;font:16px 'IBM Plex Mono',monospace;padding:12px;margin:0 0 18px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:0}
+.rate{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:0 0 14px;margin:0 0 18px;font-size:14px;color:var(--muted)}.rate b{white-space:nowrap;color:var(--ink);font:500 14px 'Geist Mono',monospace}
+label{display:block;font:500 12px 'Geist Mono',monospace;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+input,select{display:block;width:100%;font:16px 'Geist Mono',monospace;padding:12px;margin:0 0 18px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:0}
 input:focus,select:focus{outline:2px solid var(--ink);outline-offset:-1px}
 form button{width:100%;background:var(--stellar);border-color:var(--stellar);color:#211711;margin-top:4px}
 [role=alert]{border:1px solid var(--refused);color:var(--refused);padding:10px 12px;margin:0 0 18px;font-size:14px}
-dl{margin:0}dl div{border-bottom:1px solid var(--line);padding:12px 0}dl div:last-child{border:0}dt{font:500 12px 'IBM Plex Mono',monospace;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
-dd{margin:4px 0 0;font:15px 'IBM Plex Mono',monospace}dd.status{font:400 26px/1.1 Anton,sans-serif;text-transform:uppercase}
+dl{margin:0}dl div{border-bottom:1px solid var(--line);padding:12px 0}dl div:last-child{border:0}dt{font:500 12px 'Geist Mono',monospace;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+dd{margin:4px 0 0;font:15px 'Geist Mono',monospace}dd.status{font:400 26px/1.1 Anton,sans-serif;text-transform:uppercase}
 .small{font-size:13px;color:var(--muted);margin:16px 0 0}
 </style></head><body><div class="topbar"><b>TESTNET</b> Practice money only · Kassa</div>
 <main><span class="kicker">${escape(desk)}</span><h1>${escape(title)}</h1><div class="sheet">${body}</div>

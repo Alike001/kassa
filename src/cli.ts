@@ -28,7 +28,7 @@ const HELP = `kassa <command>
   server  only run the server
   bank    only run the practice bank
   demo    add the public "try to rob this desk" practice (run init first)
-  mcp     Kassa as tools for AI agents (Model Context Protocol, stdio): claude mcp add kassa -- npx -y kassa mcp
+  mcp     Kassa as tools for AI agents (Model Context Protocol, stdio): claude mcp add kassa -- npx -y kassa-kit mcp
   admin   act as the vault's quantum-safe admin, signing with the ML-DSA key:
             admin cap <amount>     admin pause     admin resume
             admin sweep <to> <amount>     admin operator <new server key>

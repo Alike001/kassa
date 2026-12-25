@@ -58,7 +58,7 @@ function write(response: ServerResponse, { status = 200, type = 'application/jso
   response.writeHead(status, {
     'content-type': type,
     'access-control-allow-origin': '*',
-    'access-control-allow-headers': 'authorization, content-type',
+    'access-control-allow-headers': 'authorization, content-type, mcp-session-id, mcp-protocol-version, last-event-id',
     'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'no-referrer',

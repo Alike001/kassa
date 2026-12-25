@@ -1,14 +1,14 @@
 ---
-title: kassa/client
+title: kassa-kit/client
 description: Cash-in and cash-out against any Kassa desk, from Node or the browser.
 ---
 
 ```sh npm2yarn
-npm install kassa @stellar/stellar-sdk
+npm install kassa-kit @stellar/stellar-sdk
 ```
 
 ```ts
-import { Kassa, fromKeypair, type Wallet } from 'kassa/client';
+import { Kassa, fromKeypair, type Wallet } from 'kassa-kit/client';
 ```
 
 The client needs only `fetch` and the Stellar SDK. It speaks the standards any anchor serves (SEP-1, 10, 12, 24 and 45), plus Kassa's fee relay. Network errors are retried twice; errors from the desk are thrown as `KassaError` with the HTTP `status`.

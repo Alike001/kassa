@@ -1,4 +1,4 @@
-// kassa/client against a live desk, using nothing but the client: a new testnet
+// kassa-kit/client against a live desk, using nothing but the client: a new testnet
 // account signs in, cashes in practice naira, then cashes out tokens to a bank
 // account with Kassa paying the network fee. Writes deployments/client.json.
 //
@@ -60,4 +60,4 @@ const proof = { ran: new Date().toISOString(), desk: url, account: key.publicKey
   cashIn: { id: cashIn.id, paid: cashIn.amountIn, got: cameIn.amountOut, tx: cameIn.stellarTx },
   cashOut: { id: cashOut.id, sent: done.amountIn, bank: done.amountOut, relayTx: hash, xlmSpent: '0' } };
 if (url.startsWith('https://')) writeFileSync('deployments/client.json', JSON.stringify(proof, null, 2) + '\n');
-console.log('kassa/client works end to end.');
+console.log('kassa-kit/client works end to end.');

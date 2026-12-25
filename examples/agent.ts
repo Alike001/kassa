@@ -16,7 +16,7 @@ const KEY = process.env.GROQ_API_KEY ?? process.env.AI_API_KEY;
 if (!KEY) throw new Error('set GROQ_API_KEY (free at console.groq.com) or AI_API_KEY');
 
 const task = process.argv[2] ?? 'Get about ₦10,000 into bank account 0123456789.';
-const agent = new Agent();
+const agent = new Agent({ persist: true });
 const tools = agent.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
 type Message = { role: string; content: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[]; tool_call_id?: string };
 const messages: Message[] = [

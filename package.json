@@ -1,5 +1,5 @@
 {
-  "name": "kassa",
+  "name": "kassa-kit",
   "version": "0.1.0",
   "description": "Self-hosted anchor server for Stellar: cash-in and cash-out between a bank and any Stellar wallet, with a guarded vault",
   "license": "Apache-2.0",
@@ -40,7 +40,8 @@
     "viem": "^2.58.15"
   },
   "bin": {
-    "kassa": "dist/cli.js"
+    "kassa": "dist/cli.js",
+    "kassa-kit": "dist/cli.js"
   },
   "files": [
     "dist",
