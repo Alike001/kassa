@@ -168,6 +168,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;padding-top:22px;p
  .panel-h,.panel-f{flex-direction:column;gap:4px}.mini-figs{gap:24px}.cmd{width:100%;justify-content:space-between}.ctas .btn{width:100%;justify-content:center}
  .box .c,.side{padding:24px 20px}.split>div+div{padding:28px 20px}.chain{flex-direction:column}.chain div+div{border-left:1px solid var(--line);border-top:0}
 }
+@media (prefers-color-scheme:dark){.hero h1 span{background:none;color:var(--stellar)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
 </style></head><body>
 <div class="banner"><b>TESTNET</b>Practice money, simulated bank, not audited. Everything on Stellar is real. <a href="#proof">See the proof →</a></div>

@@ -1,25 +1,25 @@
 {
   "network": "testnet",
-  "guard": "CDTTNDDJGQWKRM5YBCERK7IUSDVBK5NA7YYB5CBDPM4GBN663F4ZFCBB",
-  "vault": "CAYYIAOH22XCZAHQAOMZHODEH3VREXH5CNZITGGMQHKLC3YPK2AH5BXI",
+  "guard": "CBL565CL6SXIT62KPVNDJ34TK4DMTOCAQU6JLEKXQZNCVL2AUK4S7IUE",
+  "vault": "CCWDDU3IM75AHEPEO4YLKCFMUFH7SB4U4MJA6EY4XQ7SAUFL2XPAZ5D6",
   "steps": [
     {
-      "step": "hybrid guard deployed at CDTTNDDJGQWKRM5YBCERK7IUSDVBK5NA7YYB5CBDPM4GBN663F4ZFCBB: ML-DSA-65 key of 1952 bytes plus Ed25519 key GDPFTY64…",
+      "step": "hybrid guard deployed at CBL565CL6SXIT62KPVNDJ34TK4DMTOCAQU6JLEKXQZNCVL2AUK4S7IUE: ML-DSA-65 key of 1952 bytes plus Ed25519 key GBHKFHNY…",
       "result": "ok"
     },
     {
-      "step": "vault CAYYIAOH22XCZAHQAOMZHODEH3VREXH5CNZITGGMQHKLC3YPK2AH5BXI with the guard as admin",
+      "step": "vault CCWDDU3IM75AHEPEO4YLKCFMUFH7SB4U4MJA6EY4XQ7SAUFL2XPAZ5D6 with the guard as admin",
       "result": "ok"
     },
     {
       "step": "server key raises the cap",
       "result": "refused",
-      "tx": "6b8340f26844564296329d4ad3b8e8f011bebaa86d02e94c78d90ed24d0d7fe8"
+      "tx": "340c4f8a1f363db46516f7a78dc6422befc403c5ef7db102a22ba443c9ce6a40"
     },
     {
       "step": "a stolen classical key raises the cap",
       "result": "refused",
-      "tx": "1a39fac3fc72a0b29ebc184c5e41e2746425b5fcd781a4c6c3f3a0b3b6a2ae88"
+      "tx": "efe520a9da7bc311df4d40f12a9eb1db0dfba00b3620ad589f4581e8ea8189f0"
     },
     {
       "step": "another ML-DSA key raises the cap",
@@ -40,12 +40,12 @@
     {
       "step": "both keys together raise the cap to 2,000",
       "result": "ok",
-      "tx": "d25a8343d6ff8bb2c56a030095aabb823158be0eea9117f6d99a9c86f92a9b26"
+      "tx": "1defb8f1cb9e0245520b0d79cac2214c7b9bce1c32253fafb04d656ea670437f"
     },
     {
       "step": "both keys rotate to a new ML-DSA key",
       "result": "ok",
-      "tx": "21a30fe820ca44b2c9a3dd4017d2dd94656c5ac88a8cf959134089c7fbe700ab"
+      "tx": "5846f3bdfca4f98ca6c3f486902d3ae1df6b19f3d89ff34dc63aa18294280c39"
     },
     {
       "step": "the old key, after rotation",
@@ -54,8 +54,8 @@
     {
       "step": "the new key pauses payouts",
       "result": "ok",
-      "tx": "e5ad13d8501ad0d63555f10eea0da3f89bd1edffb1abda9b17fb9a79fee15fa2"
+      "tx": "b938202dfe13c212f019e93240bf19136a3e44bfe27a944dbc5ebc57bfd18319"
     }
   ],
-  "ran": "2026-12-25T08:10:50.150Z"
+  "ran": "2026-12-25T09:37:38.163Z"
 }
