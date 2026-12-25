@@ -34,7 +34,7 @@ td.n{text-align:right}.st{color:var(--refused);font-weight:600}.st.ok{color:var(
 .login{margin-top:28px;display:flex;gap:10px;flex-wrap:wrap}.login input{font:16px 'Geist Mono',monospace;padding:11px 14px;border:1px solid var(--line-2);border-radius:10px;background:var(--card);color:var(--ink);min-width:280px}
 #say{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);font:14px 'Geist Mono',monospace;padding:10px 16px;border-radius:10px;display:none;max-width:90vw}
 .practice{margin-top:14px;background:color-mix(in srgb,var(--stellar) 10%,var(--card));border:1px solid color-mix(in srgb,#e9be00 45%,var(--line));border-radius:12px;padding:14px 18px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:15px}
-.practice button{background:var(--stellar);border-color:var(--stellar);color:#1d1915}
+.practice button{background:var(--stellar);border-color:var(--stellar);color:#0e0f0c}
 @media(max-width:700px){.page{padding:26px 18px 60px}.row{grid-template-columns:1fr auto}.row .what{grid-column:1/-1;grid-row:2}
 table .hide{display:none}table{font-size:12.5px}td{white-space:nowrap;padding-right:8px}td.st{white-space:normal}.books .sum{font-size:18px}.login input{min-width:0;flex:1}}
 </style></head><body>${NAV}<main class="page">

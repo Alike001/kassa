@@ -1,13 +1,13 @@
-// The look shared by Kassa's own pages, the same as the site (site/app/global.css): warm paper,
+// The look shared by Kassa's own pages, the same as the site (site/app/global.css): neutral paper,
 // ink, Geist, and one accent, Stellar yellow, for the one thing to press. Colour otherwise only
 // means status: green paid, amber waiting, orange-red refused.
 export const FONTS = `<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23fdda24'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='700' font-size='20' text-anchor='middle' fill='%23211711'%3EK%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">`;
 
-export const TOKENS = `:root{--paper:#f8f6f1;--paper-2:#f1ede5;--card:#fffdf9;--ink:#1d1915;--ink-2:#3a332d;--bar:#1d1915;--muted:#6b625a;--line:#e4ded4;--line-2:#d6cfc3;
---stellar:#fdda24;--paid:#2f6b4f;--paid-bg:#e4f1ea;--waiting:#8a6a15;--refused:#b93c12;--refused-bg:#fbe9e1;--faint:var(--muted);--rule:var(--line);--red:var(--refused);--margin:var(--line);color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--paper:#100e0c;--paper-2:#161310;--card:#1c1814;--ink:#f1ece4;--ink-2:#d4cdc4;--bar:#1c1814;--muted:#a39a90;--line:#2c2621;--line-2:#3b342e;
+export const TOKENS = `:root{--paper:#fcfcfa;--paper-2:#f4f4f1;--card:#ffffff;--ink:#0e0f0c;--ink-2:#3b3d38;--bar:#0e0f0c;--muted:#6e716a;--line:#e6e6e1;--line-2:#d4d5cf;
+--stellar:#fdda24;--paid:#1f8a55;--paid-bg:#e3f3ea;--waiting:#8a6a15;--refused:#b93c12;--refused-bg:#fbe9e1;--faint:var(--muted);--rule:var(--line);--red:var(--refused);--margin:var(--line);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#0b0c0b;--paper-2:#101110;--card:#141514;--ink:#f1f2ee;--ink-2:#d0d2cc;--bar:#141514;--muted:#9a9d95;--line:#262825;--line-2:#34372f;
 --paid:#7dd3a6;--paid-bg:#15261d;--waiting:#e6c25a;--refused:#ff9466;--refused-bg:#2c1910;color-scheme:dark}}`;
 
 /** Where the header's links go: this desk, or the main site when this desk has no docs (the USDC desk). */
@@ -67,14 +67,14 @@ h1,h2{font-family:Geist,system-ui,sans-serif;font-weight:700;letter-spacing:-.03
 .kicker::before{content:'';width:4px;height:13px;background:#e9be00;border-radius:1px}
 button{font:600 14px Geist,system-ui,sans-serif;background:var(--ink);color:var(--paper);border:1px solid var(--ink);padding:12px 18px;border-radius:10px;cursor:pointer;transition:transform .15s,opacity .15s}
 button:hover:not(:disabled){transform:translateY(-1px)}
-button.go,.go{background:var(--stellar);border-color:var(--stellar);color:#1d1915}
+button.go,.go{background:var(--stellar);border-color:var(--stellar);color:#0e0f0c}
 button:disabled{opacity:.4;cursor:not-allowed}button:focus-visible,a:focus-visible{outline:2px solid #e9be00;outline-offset:3px}
 .stamp{display:inline-flex;align-items:center;gap:6px;font:500 12px 'Geist Mono',monospace;color:var(--refused);background:var(--refused-bg);border-radius:999px;padding:3px 10px}
 .topbar{background:var(--paper-2);color:var(--muted);border-bottom:1px solid var(--line);font:12px/1.4 'Geist Mono',monospace;text-align:center;padding:9px 16px}.topbar a{color:var(--ink)}.topbar b{border:1px solid var(--line-2);border-radius:999px;padding:1px 8px;margin-right:6px;font-weight:500}
 .knav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;height:60px;padding:0 20px;background:color-mix(in srgb,var(--paper) 86%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);font-size:14px}
 .knav a{text-decoration:none}
 .knav .klogo{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);margin-right:14px}
-.knav .klogo span{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--stellar);color:#1d1915;font-size:14px;font-weight:800}
+.knav .klogo span{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--stellar);color:#0e0f0c;font-size:14px;font-weight:800}
 .klinks{display:flex;align-items:center;gap:2px}
 .klinks>a,.kmenu>button{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:8px;color:var(--muted);background:none;border:0;font:500 14px Geist,system-ui,sans-serif;cursor:pointer;transform:none!important}
 .klinks>a:hover,.kmenu>button:hover,.kmenu:focus-within>button{color:var(--ink);background:var(--paper-2)}
@@ -88,7 +88,7 @@ button:disabled{opacity:.4;cursor:not-allowed}button:focus-visible,a:focus-visib
 .kitem b{display:block;font-size:14px;font-weight:600;letter-spacing:-.01em}.kitem small{display:block;margin-top:2px;font-size:12.5px;line-height:1.45;color:var(--muted)}
 .kic{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--paper)}
 .kic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.kitem.lead{background:color-mix(in srgb,var(--stellar) 14%,var(--card));margin-bottom:4px}.kitem.lead .kic{background:var(--stellar);border-color:var(--stellar);color:#1d1915}
+.kitem.lead{background:color-mix(in srgb,var(--stellar) 14%,var(--card));margin-bottom:4px}.kitem.lead .kic{background:var(--stellar);border-color:var(--stellar);color:#0e0f0c}
 .knav .ktest{margin-left:auto;font:500 11px 'Geist Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:3px 9px;display:inline-flex;align-items:center;gap:6px}
 .knav .ktest::before{content:'';width:6px;height:6px;border-radius:50%;background:#2fa36b;box-shadow:0 0 0 3px rgba(47,163,107,.18)}
 .knav .kcta{height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:9px;background:var(--ink);color:var(--paper);font-weight:600;margin-left:8px}

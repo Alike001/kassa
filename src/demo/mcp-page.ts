@@ -47,7 +47,7 @@ h2{font-size:22px;letter-spacing:-.02em;margin:48px 0 14px}
 .safe b{color:var(--ink)}
 .links{margin-top:28px;display:flex;gap:10px;flex-wrap:wrap}
 .links a{display:inline-flex;align-items:center;height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--line-2);text-decoration:none;font-weight:600;font-size:14px;background:var(--card)}
-.links a.go{background:var(--stellar);border-color:var(--stellar);color:#1d1915}
+.links a.go{background:var(--stellar);border-color:var(--stellar);color:#0e0f0c}
 @media(max-width:640px){.tools{grid-template-columns:1fr}.url{flex-direction:column;align-items:stretch}}
 </style></head><body>${NAV}<main>
 <div class="kicker">Agent tools · Model Context Protocol</div>

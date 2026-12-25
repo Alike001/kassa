@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Copy, Receipt, Tabs } from '@/components/landing/live';
+import { MoneyFlow } from '@/components/landing/flow';
 import { CountUp, FeatureTabs, Reveal, Ticker, type Feature } from '@/components/landing/motion';
 import { Playground } from '@/components/landing/playground';
 import { Logo } from '@/lib/layout.shared';
@@ -94,34 +95,24 @@ export default function HomePage() {
   return (
     <main className="lp">
       {/* ---------- hero ---------- */}
-      <section className="hero">
-        <div className="grid-bg" aria-hidden />
+      <section className="hero hero2">
         <div className="w">
-          <div>
-            <div className="pills">
-              <span className="pill live"><i />Live on Stellar testnet</span>
-              <a className="pill" href={npm}>npm · kassa-kit</a>
-              <span className="pill">Apache-2.0</span>
-            </div>
-            <h1 style={{ marginTop: 26 }}>Run a Stellar <mark>anchor</mark> in one command.</h1>
-            <p className="lead">
-              An anchor turns bank money into Stellar dollars and back. Kassa is the open-source kit to run one:
-              a server, a client for any wallet or app, and tools that let any AI agent pay a bank account within a limit.
-            </p>
-            <div className="actions">
-              <a className="btn y" href="/demo/wallet">Try a cash-out, no wallet needed →</a>
-              <span className="cmd"><span><span className="dollar">$ </span>npx kassa-kit start</span><Copy text="npx kassa-kit start" /></span>
-            </div>
-            <p className="note">Replaces SDF&apos;s Anchor Platform, which reaches end of life after Q1 2027 · <Link href="/docs">docs</Link> · <a href="#proof">proof</a></p>
+          <div className="pills">
+            <span className="pill live"><i />Live on Stellar testnet</span>
+            <a className="pill" href={npm}>npm · kassa-kit</a>
+            <span className="pill">Open source · Apache-2.0</span>
           </div>
-          <div className="win" aria-label="A cash-out at today's rate">
-            <div className="win-bar"><span className="dots"><i /><i /><i /></span>cash-out · kassa desk<span className="end">testnet</span></div>
-            <div className="rows"><Receipt /></div>
-            <div className="win-foot">
-              <span>rate from the desk&apos;s price guard</span>
-              <a href="/demo/wallet">run this cash-out →</a>
-            </div>
+          <h1>USDC in. Naira out.<br /><span className="hl">Run the desk in one command.</span></h1>
+          <p className="lead">
+            Kassa is the open-source kit for running a Stellar anchor: the desk that swaps a customer&apos;s USDC for naira in their bank, and back.
+            A server, a client for any wallet, and tools that let any AI agent pay within a limit.
+          </p>
+          <div className="actions">
+            <a className="btn y" href="/demo/wallet">Try a cash-out, no wallet needed →</a>
+            <span className="cmd"><span><span className="dollar">$ </span>npx kassa-kit start</span><Copy text="npx kassa-kit start" /></span>
           </div>
+          <MoneyFlow />
+          <p className="note">Replaces SDF&apos;s Anchor Platform, which reaches end of life after Q1 2027 · <Link href="/docs">docs</Link> · <a href="#proof">proof</a></p>
         </div>
       </section>
 
