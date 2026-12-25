@@ -1,39 +1,51 @@
 {
   "network": "testnet",
-  "guard": "CDZVV45KRQMV4GYOSSFQLRBZX7USMSESEVFNSQ5IFEYYRTA2NDULMNJJ",
-  "vault": "CBGCFFFTGHQVRIS37CUCTL7PU22KAJ7TQMIWFGFZ6YLKXOBI43IJUBVK",
+  "guard": "CDTTNDDJGQWKRM5YBCERK7IUSDVBK5NA7YYB5CBDPM4GBN663F4ZFCBB",
+  "vault": "CAYYIAOH22XCZAHQAOMZHODEH3VREXH5CNZITGGMQHKLC3YPK2AH5BXI",
   "steps": [
     {
-      "step": "guard deployed at CDZVV45KRQMV4GYOSSFQLRBZX7USMSESEVFNSQ5IFEYYRTA2NDULMNJJ, ML-DSA-65 key of 1952 bytes",
+      "step": "hybrid guard deployed at CDTTNDDJGQWKRM5YBCERK7IUSDVBK5NA7YYB5CBDPM4GBN663F4ZFCBB: ML-DSA-65 key of 1952 bytes plus Ed25519 key GDPFTY64…",
       "result": "ok"
     },
     {
-      "step": "vault CBGCFFFTGHQVRIS37CUCTL7PU22KAJ7TQMIWFGFZ6YLKXOBI43IJUBVK with the guard as admin",
+      "step": "vault CAYYIAOH22XCZAHQAOMZHODEH3VREXH5CNZITGGMQHKLC3YPK2AH5BXI with the guard as admin",
       "result": "ok"
     },
     {
       "step": "server key raises the cap",
       "result": "refused",
-      "tx": "57e5e862d2289838cbd60261ed5eca255f286326a2b5c93046fd11da6a8488fd"
+      "tx": "6b8340f26844564296329d4ad3b8e8f011bebaa86d02e94c78d90ed24d0d7fe8"
     },
     {
       "step": "a stolen classical key raises the cap",
       "result": "refused",
-      "tx": "81804b3496a2f5e2ca27d632f082ea910d4181b6360d27b1c5d33d50b0ed30b1"
+      "tx": "1a39fac3fc72a0b29ebc184c5e41e2746425b5fcd781a4c6c3f3a0b3b6a2ae88"
     },
     {
       "step": "another ML-DSA key raises the cap",
       "result": "refused"
     },
     {
-      "step": "the guard key raises the cap to 2,000",
-      "result": "ok",
-      "tx": "3eebf0a021dfda8b0a4f851ff2b0a555a3d3b2c3d030d48fb65bf4b0fa78fdc9"
+      "step": "the ML-DSA key alone, without the Ed25519 one",
+      "result": "refused"
     },
     {
-      "step": "the guard key rotates to a new ML-DSA key",
+      "step": "the real Ed25519 key with a forged ML-DSA one (a broken lattice)",
+      "result": "refused"
+    },
+    {
+      "step": "the real ML-DSA key with a forged Ed25519 one (a quantum computer)",
+      "result": "refused"
+    },
+    {
+      "step": "both keys together raise the cap to 2,000",
       "result": "ok",
-      "tx": "0fc904bcbf8daa16252ac3c849784240fe23ca549ef0a13a3bf0e1ec63e0106b"
+      "tx": "d25a8343d6ff8bb2c56a030095aabb823158be0eea9117f6d99a9c86f92a9b26"
+    },
+    {
+      "step": "both keys rotate to a new ML-DSA key",
+      "result": "ok",
+      "tx": "21a30fe820ca44b2c9a3dd4017d2dd94656c5ac88a8cf959134089c7fbe700ab"
     },
     {
       "step": "the old key, after rotation",
@@ -42,8 +54,8 @@
     {
       "step": "the new key pauses payouts",
       "result": "ok",
-      "tx": "857b7782c38eeaa4392680df34b41363006a8b8954c28ee7ca1bb26a9dbf33ca"
+      "tx": "e5ad13d8501ad0d63555f10eea0da3f89bd1edffb1abda9b17fb9a79fee15fa2"
     }
   ],
-  "ran": "2026-12-24T05:35:25.137Z"
+  "ran": "2026-12-25T08:10:50.150Z"
 }

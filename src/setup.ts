@@ -66,7 +66,8 @@ export async function setup(log: (line: string) => void, { dailyCap = 1_000, flo
     send(till, S.Operation.changeTrust({ asset })),
   ]);
   log('Making the quantum-safe admin (an ML-DSA-65 key, checked on chain)');
-  const adminKey = new GuardKey();
+  // Hybrid: the admin needs both an ML-DSA-65 and an Ed25519 signature.
+  const adminKey = new GuardKey(undefined, true);
   const admin = await deployGuard(owner, adminKey);
   const vault = await deployVault(owner, admin, operator.publicKey(), token, dailyCap);
   const { sequence: startLedger } = await rpc.getLatestLedger();
@@ -100,7 +101,7 @@ export async function setup(log: (line: string) => void, { dailyCap = 1_000, flo
   const secret = () => randomBytes(32).toString('base64url');
   const secrets: Secrets = { operator: operator.secret(), signing: signing.secret(), relayer: relayer.secret(), jwt: secret(), desk: secret(), bank: secret() };
   save('secrets.json', secrets);
-  save('owner.json', { note: 'Move this file off the server. adminKey is the ML-DSA-65 key that controls the vault; owner controls the till.', owner: owner.secret(), issuer: issuer.secret(), adminKey: adminKey.pem() });
+  save('owner.json', { note: 'Move this file off the server. adminKey (ML-DSA-65) and adminClassicKey (Ed25519) together control the vault: both must sign; owner controls the till.', owner: owner.secret(), issuer: issuer.secret(), adminKey: adminKey.pem(), adminClassicKey: adminKey.classic!.secret() });
   // Last, so a half-finished setup is never mistaken for a working one.
   save('config.json', config);
   return config;

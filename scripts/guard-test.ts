@@ -24,9 +24,10 @@ const asset = new S.Asset('TUSD', issuer.publicKey());
 const token = asset.contractId(PASSPHRASE);
 await send(issuer, S.Operation.createStellarAssetContract({ asset }));
 
-const key = new GuardKey();
+// Hybrid: the guard needs an ML-DSA-65 signature and an Ed25519 one.
+const key = new GuardKey(undefined, true);
 const guard = await deployGuard(owner, key);
-note(`guard deployed at ${guard}, ML-DSA-65 key of ${key.publicKey.length} bytes`, 'ok');
+note(`hybrid guard deployed at ${guard}: ML-DSA-65 key of ${key.publicKey.length} bytes plus Ed25519 key ${key.classic!.publicKey().slice(0, 8)}…`, 'ok');
 const vault = await deployVault(owner, guard, operator.publicKey(), token, 1_000);
 note(`vault ${vault} with the guard as admin`, 'ok');
 
@@ -41,16 +42,19 @@ async function refused(step: string, attempt: Promise<unknown>) {
 }
 await refused('server key raises the cap', send(operator, vaultCall('set_cap', units(1_000_000))));
 await refused('a stolen classical key raises the cap', send(thief, vaultCall('set_cap', units(1_000_000))));
-await refused('another ML-DSA key raises the cap', asGuard(thief, guard, new GuardKey(), vaultCall('set_cap', units(1_000_000))));
+await refused('another ML-DSA key raises the cap', asGuard(thief, guard, new GuardKey(undefined, true), vaultCall('set_cap', units(1_000_000))));
+await refused('the ML-DSA key alone, without the Ed25519 one', asGuard(thief, guard, new GuardKey(key.pem()), vaultCall('set_cap', units(1_000_000))));
+await refused('the real Ed25519 key with a forged ML-DSA one (a broken lattice)', asGuard(thief, guard, new GuardKey(undefined, key.classic!.secret()), vaultCall('set_cap', units(1_000_000))));
+await refused('the real ML-DSA key with a forged Ed25519 one (a quantum computer)', asGuard(thief, guard, new GuardKey(key.pem(), true), vaultCall('set_cap', units(1_000_000))));
 assert.equal(await cap(), 1_000n);
 
 const changed = await asGuard(owner, guard, key, vaultCall('set_cap', units(2_000)));
 assert.equal(await cap(), 2_000n);
-note('the guard key raises the cap to 2,000', 'ok', changed.hash);
+note('both keys together raise the cap to 2,000', 'ok', changed.hash);
 
-const next = new GuardKey();
+const next = new GuardKey(undefined, key.classic!.secret());
 const rotated = await asGuard(owner, guard, key, new S.Contract(guard).call('rotate', S.xdr.ScVal.scvBytes(next.publicKey)));
-note('the guard key rotates to a new ML-DSA key', 'ok', rotated.hash);
+note('both keys rotate to a new ML-DSA key', 'ok', rotated.hash);
 await refused('the old key, after rotation', asGuard(owner, guard, key, vaultCall('set_cap', units(3_000))));
 const after = await asGuard(owner, guard, next, vaultCall('set_paused', S.xdr.ScVal.scvBool(true)));
 note('the new key pauses payouts', 'ok', after.hash);

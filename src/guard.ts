@@ -1,6 +1,10 @@
 // The guard: a Stellar account contract that only an ML-DSA-65 key can sign
 // for (Protocol 30). Kassa makes it the vault's admin, so the key that can
 // raise the cap or sweep the vault is post-quantum.
+//
+// Hybrid mode adds an Ed25519 key, and the guard then needs both signatures:
+// a break in either scheme alone cannot act as the admin. This is the
+// "hybrid signing" SDF plans for classic accounts in 2027.
 import { createHash, createPrivateKey, generateKeyPairSync, randomBytes, sign, type KeyObject } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import * as S from '@stellar/stellar-sdk';
@@ -16,11 +20,15 @@ export class GuardKey {
   readonly #key: KeyObject;
   /** Raw ML-DSA-65 public key, 1952 bytes. */
   readonly publicKey: Buffer;
+  /** The Ed25519 half, in hybrid mode. */
+  readonly classic?: S.Keypair;
 
-  constructor(pem?: string) {
+  /** `classic`: a Stellar secret (S...) for hybrid mode, or true to make one. */
+  constructor(pem?: string, classic?: string | true) {
     this.#key = pem ? createPrivateKey(pem) : generateKeyPairSync('ml-dsa-65').privateKey;
     const { pub } = this.#key.export({ format: 'jwk' }) as { pub: string };
     this.publicKey = Buffer.from(pub, 'base64url');
+    if (classic) this.classic = classic === true ? S.Keypair.random() : S.Keypair.fromSecret(classic);
   }
 
   /** PKCS#8 PEM, to keep offline. */
@@ -28,9 +36,10 @@ export class GuardKey {
     return this.#key.export({ format: 'pem', type: 'pkcs8' }).toString();
   }
 
-  /** ML-DSA-65 signature over a 32-byte signature payload, empty context. */
+  /** ML-DSA-65 signature over a 32-byte signature payload (empty context), then in hybrid mode the Ed25519 one. */
   sign(payload: Buffer) {
-    return sign(null, payload, this.#key);
+    const postQuantum = sign(null, payload, this.#key);
+    return this.classic ? Buffer.concat([postQuantum, this.classic.sign(payload)]) : postQuantum;
   }
 
   signEntry(entry: S.xdr.SorobanAuthorizationEntry, validUntil: number) {
@@ -49,7 +58,10 @@ export async function deployGuard(owner: S.Keypair, key: GuardKey): Promise<stri
     address: new S.Address(owner.publicKey()),
     wasmHash: hash,
     salt: randomBytes(32),
-    constructorArgs: [S.xdr.ScVal.scvBytes(key.publicKey)],
+    constructorArgs: [
+      S.xdr.ScVal.scvBytes(key.publicKey),
+      key.classic ? S.xdr.ScVal.scvBytes(key.classic.rawPublicKey()) : S.xdr.ScVal.scvVoid(),
+    ],
   }));
   return S.scValToNative(created.value!) as string;
 }

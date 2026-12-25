@@ -144,7 +144,7 @@ if (wants('theft')) {
   pass('a payout made with the stolen server key was spotted and the vault froze itself');
 
   const resume = vault.call('set_paused', S.xdr.ScVal.scvBool(false));
-  if (config.admin && owner.adminKey) await asGuard(S.Keypair.fromSecret(owner.owner), config.admin, new GuardKey(owner.adminKey), resume);
+  if (config.admin && owner.adminKey) await asGuard(S.Keypair.fromSecret(owner.owner), config.admin, new GuardKey(owner.adminKey, owner.adminClassicKey), resume);
   else await send(S.Keypair.fromSecret(owner.owner), resume);
   pass('only the admin key reopened it');
 }

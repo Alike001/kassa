@@ -1120,6 +1120,7 @@ dependencies = [
 name = "kassa-guard"
 version = "0.1.0"
 dependencies = [
+ "ed25519-dalek",
  "ml-dsa",
  "soroban-sdk",
 ]

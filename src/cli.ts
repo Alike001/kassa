@@ -121,7 +121,7 @@ async function admin([action, ...args]: string[]) {
     operator: () => vault.call('set_operator', new S.Address(args[0]!).toScVal()),
   }[action as 'cap'];
   if (!op) return console.log(HELP);
-  const { hash } = await asGuard(S.Keypair.fromSecret(owner.owner), config.admin, new GuardKey(pem), op());
+  const { hash } = await asGuard(S.Keypair.fromSecret(owner.owner), config.admin, new GuardKey(pem, process.env.KASSA_ADMIN_CLASSIC_KEY ?? owner.adminClassicKey), op());
   console.log(`Done, signed with ML-DSA-65: https://stellar.expert/explorer/testnet/tx/${hash}`);
 }
 
