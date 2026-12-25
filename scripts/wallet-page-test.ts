@@ -18,6 +18,7 @@ import { chromium } from 'playwright-core';
 const { home, load } = await import('../src/config.ts');
 const { setup } = await import('../src/setup.ts');
 const { until } = await import('./customer.ts');
+const { format, parse } = await import('../src/money.ts');
 
 const live = process.argv[2]?.replace(/\/$/, '');
 if (!live && !existsSync(join(home, 'config.json'))) await setup((line) => console.log(`${line}...`));
@@ -38,17 +39,20 @@ try {
   page.on('pageerror', (error) => problems.push(error.message));
   await page.goto(`${base}/demo/wallet`);
 
+  let received = '';
   for (const id of ['open', 'login', 'in', 'out']) {
     await page.click(`#${id}-go`);
     await page.waitForFunction((id) => /result (live|bad)/.test(document.getElementById(`${id}-result`)!.className), id, { timeout: 300_000 });
     const line = (await page.textContent(`#${id}-result`))!;
     assert.ok(!(await page.getAttribute(`#${id}-result`, 'class'))!.includes('bad'), `${id}: ${line}`);
     console.log(`- ${id}: ${line}`);
+    if (id === 'in') received = /^([\d.]+) /.exec(line)![1]!;
   }
-  // 24.75 in, 10 out.
-  await page.waitForFunction(() => document.getElementById('tokens')!.textContent === '14.75', null, { timeout: 30_000 });
+  // What arrived (the desk's rate may be the live market rate), less the 10 cashed out.
+  const left = format(parse(received) - parse('10'));
+  await page.waitForFunction((left) => document.getElementById('tokens')!.textContent === left, left, { timeout: 30_000 });
   assert.equal(await page.textContent('#xlm'), '0');
-  console.log('- the wallet holds 14.75 tokens and 0 XLM');
+  console.log(`- the wallet holds ${left} tokens and 0 XLM`);
   assert.deepEqual(problems, []);
 
   await page.screenshot({ path: join(home, 'wallet-1280.png'), fullPage: true });
