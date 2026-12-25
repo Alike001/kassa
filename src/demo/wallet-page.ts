@@ -9,10 +9,13 @@ import { FONTS, PAPER } from '../paper.ts';
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const naira = (amount: string) => Number(amount).toLocaleString('en-NG');
 
-export function walletPage(config: Config): string {
+/** `rate` is the desk's rate now, fiat per token in Kassa units (it may be the live market rate). */
+export function walletPage(config: Config, rate: bigint): string {
   const token = escape(config.token.code);
   const fiat = escape(config.fiat.code);
-  const cashIn = format(parse('25') * parse(config.rate) / parse('1'));
+  // About 25 tokens' worth, rounded up to a whole 100 so the practice transfer is a plain number.
+  const hundred = parse('100');
+  const cashIn = format(((25n * rate + hundred - 1n) / hundred) * hundred);
   const steps = [
     ['open', 'Open a wallet', `Your device makes a passkey, kept by your fingerprint, face or screen lock. Kassa puts a wallet for it on Stellar testnet, made with Stellar's passkey-kit. Only your passkey can move its money: there is no seed phrase to write down.`, 'Make my wallet'],
     ['login', 'Sign in to the desk', 'The desk sends a one-time challenge and your passkey signs it (SEP-45, the Stellar standard for smart-wallet sign-in). No password, no key file.', 'Sign in'],

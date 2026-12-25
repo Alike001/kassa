@@ -374,7 +374,7 @@ DUST_HANDLING = "credit_destination"
       if (!attempt) throw new HttpError(404, 'attempt not found');
       return { body: attempt };
     }],
-    ['GET', /^\/demo\/wallet$/, () => (practiceWallet(), html(walletPage(config)))],
+    ['GET', /^\/demo\/wallet$/, () => (practiceWallet(), html(walletPage(config, engine.pricing.rate)))],
     ['POST', /^\/demo\/wallet\/start$/, async (r) => ({ body: await practiceWallet().start(r.body) })],
     ['POST', /^\/demo\/wallet\/finish$/, async (r) => ({ body: await practiceWallet().finish(r.body) })],
     ['POST', /^\/demo\/wallet\/payload$/, async (r) => ({ body: await practiceWallet().payload(r.body) })],
