@@ -7,3 +7,4 @@ dist/
 .kassa*/
 test_snapshots/
 .cctp-test/
+.kassa-agent.json

@@ -28,6 +28,7 @@ const HELP = `kassa <command>
   server  only run the server
   bank    only run the practice bank
   demo    add the public "try to rob this desk" practice (run init first)
+  mcp     Kassa as tools for AI agents (Model Context Protocol, stdio): claude mcp add kassa -- npx -y kassa mcp
   admin   act as the vault's quantum-safe admin, signing with the ML-DSA key:
             admin cap <amount>     admin pause     admin resume
             admin sweep <to> <amount>     admin operator <new server key>
@@ -144,6 +145,7 @@ switch (process.argv[2]) {
     break;
   }
   case 'admin': await admin(process.argv.slice(3)); break;
+  case 'mcp': (await import('./mcp.ts')).serveMcp(); break;
   case 'init': await init(); break;
   case 'server': await runServer(); break;
   case 'bank': await runBank(); break;

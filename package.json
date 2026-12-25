@@ -24,7 +24,8 @@
     "test:wallet-page": "node scripts/wallet-page-test.ts",
     "test:guard": "node scripts/guard-test.ts",
     "test:cctp": "node scripts/cctp-test.ts",
-    "test:client": "node scripts/client-test.ts"
+    "test:client": "node scripts/client-test.ts",
+    "test:mcp": "node scripts/mcp-test.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"

@@ -232,14 +232,26 @@ export class Kassa {
 
 function fail(message: string, status = 400): never { throw new KassaError(message, status); }
 
+/** fetch, tried again twice when the network (not the desk) fails. */
+async function fetchRetry(url: string, init?: RequestInit): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetch(url, init);
+    } catch (error) {
+      if (attempt >= 2) throw error;
+      await new Promise((done) => setTimeout(done, 1_500 * (attempt + 1)));
+    }
+  }
+}
+
 async function text(url: string): Promise<string> {
-  const r = await fetch(url);
+  const r = await fetchRetry(url);
   if (!r.ok) fail(`${url} answered ${r.status}`, r.status);
   return r.text();
 }
 
 async function json(url: string, body?: unknown, method = body ? 'POST' : 'GET', token?: string) {
-  const r = await fetch(url, {
+  const r = await fetchRetry(url, {
     method,
     headers: { ...(body !== undefined && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) },
     ...(body !== undefined && { body: JSON.stringify(body) }),
