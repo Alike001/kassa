@@ -85,7 +85,7 @@ export async function setup(log: (line: string) => void, { dailyCap = 1_000, flo
     bankUrl: `http://localhost:${port + 1}`,
     token: { code: asset.code, issuer: usdc ? USDC_ISSUER : issuer.publicKey(), contract: token },
     fiat: { code: 'NGN', country: 'NG' },
-    rate: '1500',
+    rate: 'market',
     feePercent: '1',
     minAmount: '1',
     maxAmount: '500',

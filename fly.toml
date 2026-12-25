@@ -7,6 +7,7 @@ primary_region = "lhr"
 
 [env]
   KASSA_URL = "https://kassa.iamalikex.tech"
+  KASSA_RATE = "market"
 
 [[mounts]]
   source = "kassa_data"

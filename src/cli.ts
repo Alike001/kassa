@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { createApp } from './app.ts';
 import { PracticeBank } from './bank.ts';
 import { home, load } from './config.ts';
+import { PriceGuard } from './prices.ts';
+import { parse } from './money.ts';
 import { Engine } from './engine.ts';
 import { GuardKey, asGuard } from './guard.ts';
 import { startFakeBank } from './fake-bank.ts';
@@ -34,6 +36,11 @@ async function runServer() {
   const { config, secrets } = load();
   const store = new Store(join(home, 'kassa.db'));
   const engine = new Engine(store, config);
+  if (config.rate === 'market' || config.priceGuard) {
+    const guard = new PriceGuard(config.fiat.code, config.rate === 'market' ? undefined : parse(config.rate));
+    await guard.refresh();
+    engine.guard = guard.start();
+  }
   // Used by the crash tests: stop dead, with no chance to clean up.
   const crashAt = process.env.KASSA_CRASH_AT as CrashPoint | undefined;
   // The practice page can ask for one crash, for one named payment.

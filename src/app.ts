@@ -4,6 +4,7 @@ import * as S from '@stellar/stellar-sdk';
 import { Auth, sameSecret } from './auth.ts';
 import { ContractAuth } from './sep45.ts';
 import { Cctp, FORWARDER, SOURCES, STELLAR_DOMAIN } from './cctp.ts';
+import { PriceGuard } from './prices.ts';
 import { Relay } from './relay.ts';
 import { signatureMatches } from './bank.ts';
 import { PASSPHRASE } from './chain.ts';
@@ -41,6 +42,14 @@ export function createApp(engine: Engine, worker: Worker, config: Config, secret
   const contractAuth = new ContractAuth(store, config, secrets, auth);
   const relay = new Relay(store, config, secrets);
   // Cash-out from another chain over Circle CCTP, for desks whose token is USDC.
+  /** The rate to show a customer, or why the desk is not quoting. */
+  const rateNow = () => {
+    try {
+      return format(engine.pricing.rate);
+    } catch (error) {
+      return `not available now (${(error as Error).message})`;
+    }
+  };
   const cctp = new Cctp(store, config, () => relay.payer());
   if (cctp.enabled) setInterval(() => void cctp.tick(), 5_000).unref();
   const transfer = (id: string) => {
@@ -304,13 +313,13 @@ DUST_HANDLING = "credit_destination"
     if (!t || auth.check(token, 'form') !== id) throw new HttpError(403, 'this link has expired, please start again from your wallet');
     if (t.status !== 'incomplete' || t.mode === 'business') return html(transferPage(config, t));
     const needsDetails = () => customer(t.owner)?.status !== 'ACCEPTED';
-    if (request.method === 'GET') return html(formPage(config, t, token, needsDetails()));
+    if (request.method === 'GET') return html(formPage(config, t, token, needsDetails(), rateNow()));
     try {
       if (needsDetails()) saveCustomer(t.owner, '', request.body);
       return html(transferPage(config, engine.confirm(id, request.body.amount ?? '', request.body.bank_account?.trim() ?? '')));
     } catch (error) {
       if (!(error instanceof Refused || error instanceof HttpError)) throw error;
-      return { status: 400, ...html(formPage(config, t, token, needsDetails(), error.message)) };
+      return { status: 400, ...html(formPage(config, t, token, needsDetails(), rateNow(), error.message)) };
     }
   }
 
@@ -373,6 +382,8 @@ DUST_HANDLING = "credit_destination"
     ['GET', /^\/demo\/wallet\/balances$/, async (r) => ({ body: await practiceWallet().balances(r.query.address ?? '') })],
     ['POST', /^\/demo\/wallet\/pay-in\/([\w-]+)$/, async (r, id) => ({ body: await practiceWallet().payIn(ownTransfer(r, id!)) })],
     ['GET', /^\/\.well-known\/stellar\.toml$/, () => ({ type: 'text/plain; charset=utf-8', body: toml })],
+    // What the price guard saw: its sources, their prices and ages, and why it would refuse.
+    ['GET', /^\/prices$/, () => ({ body: engine.guard instanceof PriceGuard ? engine.guard.view() : { quoting: rateNow(), mode: 'fixed rate, no price guard' } })],
     ['GET', /^\/health$/, () => ({
       status: worker.alarms.size ? 503 : 200,
       body: { ok: !worker.alarms.size, paused: worker.paused, lastSync: worker.lastSync, alarms: [...worker.alarms.keys()] },

@@ -9,7 +9,10 @@ export interface Config {
   token: { code: string; issuer: string; contract: string };
   fiat: { code: string; country: string };
   /** Fiat for one token, as a decimal string. */
+  /** Fiat per token: "market" for the live oracle rate (see prices.ts), or a fixed number. */
   rate: string;
+  /** Hold a fixed rate against the market too. Always on for "market". */
+  priceGuard?: boolean;
   feePercent: string;
   minAmount: string;
   maxAmount: string;
@@ -65,6 +68,7 @@ const readJson = (file: string) => JSON.parse(readFileSync(join(home, file), 'ut
 export function load(): { config: Config; secrets: Secrets } {
   const config: Config = readJson('config.json');
   if (process.env.KASSA_URL) config.url = process.env.KASSA_URL.replace(/\/$/, '');
+  if (process.env.KASSA_RATE) config.rate = process.env.KASSA_RATE;
   return { config, secrets: readJson('secrets.json') };
 }
 

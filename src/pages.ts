@@ -19,12 +19,12 @@ label,input,button,select{display:block;width:100%;box-sizing:border-box;font:in
 const field = (name: string, label: string, type = 'text') =>
   `<label for="${name}">${label}</label><input id="${name}" name="${name}" type="${type}" required>`;
 
-export function formPage(config: Config, t: Transfer, token: string, needsDetails: boolean, problem?: string) {
+export function formPage(config: Config, t: Transfer, token: string, needsDetails: boolean, rate: string, problem?: string) {
   const cashOut = t.kind === 'withdrawal';
   const unit = cashOut ? config.token.code : config.fiat.code;
   return layout(cashOut ? 'Cash out' : 'Cash in', `
 ${problem ? `<p role="alert"><strong>${escape(problem)}</strong></p>` : ''}
-<p>1 ${config.token.code} = ${config.rate} ${config.fiat.code}. Fee ${config.feePercent}%. Practice money only.</p>
+<p>1 ${config.token.code} = ${escape(rate)} ${config.fiat.code}${config.rate === 'market' ? ' (live, from Stellar oracles)' : ''}. Fee ${config.feePercent}%. Practice money only.</p>
 <form method="post"><input type="hidden" name="token" value="${escape(token)}">
 ${needsDetails ? field('first_name', 'First name') + field('last_name', 'Last name') + field('email_address', 'Email', 'email') : ''}
 ${field('amount', `Amount in ${unit}`)}

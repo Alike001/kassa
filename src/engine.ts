@@ -31,12 +31,22 @@ export interface BankNotice {
 export class Engine {
   readonly store: Store;
   readonly config: Config;
-  readonly pricing: Pricing;
+  /** The price guard (prices.ts). Without one, the desk quotes its fixed rate. */
+  guard?: { rate(): bigint };
+  readonly #fixed: Pricing;
 
   constructor(store: Store, config: Config) {
     this.store = store;
     this.config = config;
-    this.pricing = { rate: parse(config.rate), feeBps: parse(config.feePercent) / 100_000n };
+    const feeBps = parse(config.feePercent) / 100_000n;
+    this.#fixed = { rate: config.rate === 'market' ? 0n : parse(config.rate), feeBps };
+  }
+
+  /** The rate and fee to quote now. Throws Refused when the price guard says no. */
+  get pricing(): Pricing {
+    if (this.guard) return { rate: this.guard.rate(), feeBps: this.#fixed.feeBps };
+    if (!this.#fixed.rate) throw new Refused('This desk quotes the market rate, but its price guard is not running.');
+    return this.#fixed;
   }
 
   transfer(id: string) {
