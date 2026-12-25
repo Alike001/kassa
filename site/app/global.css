@@ -385,3 +385,29 @@ html > body[data-scroll-locked] { margin-right: 0px !important; --removed-body-s
 .kitem.lead { background: color-mix(in srgb, #fdda24 14%, var(--color-fd-popover)); margin-bottom: 4px; }
 .kitem.lead .kic { background: #fdda24; border-color: #fdda24; color: #1d1915; }
 @media (max-width: 767px) { .klinks { flex-direction: column; align-items: stretch; } .kpanel { position: static; width: auto; opacity: 1; visibility: visible; transform: none; box-shadow: none; border: 0; padding: 0 0 8px; background: none; display: none; } .kmenu:focus-within .kpanel, .kmenu:hover .kpanel { display: block; } }
+
+/* agent playground: plain steps, progress */
+.lp .play .ideas button:disabled { opacity: .45; cursor: not-allowed; }
+.lp .play .live-dot { color: #6fc79a; }
+.lp .play .live-dot::before { content: '● '; }
+.lp .play .progress { padding: 12px 14px 4px; }
+.lp .play .progress .bar { height: 3px; border-radius: 3px; background: #2a241f; overflow: hidden; }
+.lp .play .progress .bar i { display: block; height: 100%; background: linear-gradient(90deg, #fdda24, #f3c400); transition: width 1s linear; }
+.lp .play .progress span { display: block; margin-top: 8px; font-size: 13px; color: #e9e3da; }
+.lp .play .progress em { display: block; font-style: normal; color: #8e857b; font-size: 12px; margin-top: 2px; }
+.lp .play .pnote { margin: 10px 14px 0; padding: 10px 12px; border-radius: 9px; background: #241d17; color: #e6c25a; font-size: 13px; line-height: 1.5; }
+.lp .play .plist { list-style: none; margin: 0; padding: 12px 14px 14px; max-height: 380px; overflow: auto; display: grid; gap: 6px; }
+.lp .play .pl { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 9px 12px; border-radius: 10px; background: #17130f; border: 1px solid #241f1b; font-size: 14px; line-height: 1.45; color: #d9d2c8; animation: pl-in .35s ease both; }
+.lp .play .pl .ic { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: #241f1b; color: #a39a90; font-size: 12px; }
+.lp .play .pl.tool { background: transparent; border-color: transparent; color: #a39a90; padding-top: 4px; padding-bottom: 4px; }
+.lp .play .pl.result .ic { background: #17271f; color: #6fc79a; }
+.lp .play .pl.error { border-color: #4a2716; color: #ffb08c; }
+.lp .play .pl.error .ic { background: #2c1a12; color: #ff8a5c; }
+.lp .play .pl.agent { background: #1f1a0e; border-color: #4a3d10; color: #f7ecc4; font-weight: 550; }
+.lp .play .pl.agent .ic { background: #fdda24; color: #1d1915; }
+.lp .play .pl .chip { font: 500 12px var(--font-mono); color: #6fc79a; text-decoration: none; border: 1px solid #2c4a3a; border-radius: 6px; padding: 1px 7px; white-space: nowrap; align-self: center; }
+.lp .play .pl .chip:hover { background: #17271f; }
+.lp .play .pfoot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid #26211d; font: 12px var(--font-mono); color: #8e857b; }
+.lp .play .pfoot button { background: none; border: 1px solid #3a332c; color: #c9c1b6; border-radius: 7px; padding: 4px 10px; font: 12px var(--font-mono); cursor: pointer; }
+@keyframes pl-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (max-width: 520px) { .lp .play .pl { grid-template-columns: 22px 1fr; } .lp .play .pl .chip { grid-column: 2; justify-self: start; } }

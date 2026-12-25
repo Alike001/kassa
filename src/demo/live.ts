@@ -7,6 +7,7 @@
 //   would, with kassa-kit/client. Every step is a testnet transaction.
 // - /demo/agent: an AI model (Groq's free tier) is given one sentence and the same
 //   tools as /mcp, and the visitor watches what it does.
+import { mcpPage } from './mcp-page.ts';
 import { randomUUID } from 'node:crypto';
 import * as S from '@stellar/stellar-sdk';
 import { fromKeypair, Kassa, type Transfer } from '../client.ts';
@@ -20,10 +21,37 @@ const AGENT_LIMIT = 20;
 const MODEL = process.env.KASSA_AI_MODEL ?? 'openai/gpt-oss-120b';
 const AI_URL = process.env.KASSA_AI_URL ?? 'https://api.groq.com/openai/v1';
 
-export interface Step { at: string; text: string; tx?: string; kind?: 'tool' | 'result' | 'agent' | 'error' | 'done' }
+/** `text` is the raw record (tool name and JSON); `plain` says the same in a sentence for the page. */
+export interface Step { at: string; text: string; plain?: string; tx?: string; kind?: 'tool' | 'result' | 'agent' | 'error' | 'done' }
 export interface Run { id: string; kind: 'run' | 'agent'; task?: string; state: 'running' | 'done' | 'failed'; steps: Step[]; started: string }
 
 const short = (s: string, n = 200) => (s.length > n ? s.slice(0, n) + '…' : s);
+const naira = (n: unknown) => `₦${Number(n).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
+const tokens = (n: unknown) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+/** What the agent is about to do, in a sentence. */
+function intent(name: string, a: Record<string, string>): string {
+  switch (name) {
+    case 'kassa_wallet': return 'Checks its wallet';
+    case 'kassa_rate': return "Reads today's rate";
+    case 'kassa_quote': return `Prices a cash-out of ${tokens(a.amount)} tokens`;
+    case 'kassa_practice_top_up': return `Tops up with ${naira(a.naira)} of practice money`;
+    case 'kassa_cash_out': return `Cashes out ${tokens(a.amount)} tokens to bank account ${a.bank_account}`;
+    default: return 'Looks up its transfers';
+  }
+}
+
+/** What came back, in a sentence. */
+function outcome(name: string, r: any): string {
+  switch (name) {
+    case 'kassa_wallet': return `Holds ${tokens(r.tokens)} ${r.token}; ${r.leftToday} of ${r.dailyLimit} tokens left today`;
+    case 'kassa_rate': return `1 token = ${naira(r.rate)}, from Stellar's oracle, checked by a second source`;
+    case 'kassa_quote': return `${tokens(r.sell)} tokens pay ${naira(r.buy)} after a ${tokens(r.fee)} fee`;
+    case 'kassa_practice_top_up': return `Received ${tokens(r.amountOut)} tokens from the desk's vault`;
+    case 'kassa_cash_out': return `Paid: the bank sent ${naira(r.amountOut)}. Kassa paid the network fee`;
+    default: return 'Found them';
+  }
+}
 
 export class Live {
   readonly #desk: string;
@@ -36,7 +64,11 @@ export class Live {
   // ---- MCP over HTTP ----------------------------------------------------------
 
   async mcp(request: Request): Promise<Reply> {
-    if (request.method === 'GET') throw new HttpError(405, 'this MCP server answers POST with JSON; it does not stream');
+    if (request.method === 'GET') {
+      // A person in a browser gets a page on how to connect; an MCP client asking to stream gets 405.
+      if (String(request.headers.accept ?? '').includes('text/html')) return { type: 'text/html; charset=utf-8', body: mcpPage(`${this.#desk}/mcp`) };
+      throw new HttpError(405, 'this MCP server answers POST with JSON; it does not stream');
+    }
     const id = String(request.headers['mcp-session-id'] ?? '');
     if (request.method === 'DELETE') { this.#sessions.delete(id); return { status: 204, body: '' }; }
     let msg: Parameters<typeof answer>[1];
@@ -132,7 +164,7 @@ export class Live {
     if (!text) throw new HttpError(400, 'tell the agent what to do');
     return this.#start('agent', text, async (say) => {
       const agent = new Agent({ desk: this.#desk, limit: AGENT_LIMIT });
-      say({ text: `New agent wallet ${agent.address.slice(0, 8)}…, daily limit ${AGENT_LIMIT} tokens` });
+      say({ text: `New agent wallet ${agent.address.slice(0, 8)}…, daily limit ${AGENT_LIMIT} tokens`, plain: `A new agent wallet on Stellar testnet, allowed ${AGENT_LIMIT} tokens a day` });
       const tools = agent.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
       type M = { role: string; content: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[]; tool_call_id?: string };
       const messages: M[] = [
@@ -142,19 +174,19 @@ export class Live {
       for (let turn = 0; turn < 12; turn++) {
         const message = await this.#ask(key, messages, tools);
         messages.push(message);
-        if (!message.tool_calls?.length) { say({ kind: 'agent', text: message.content ?? '' }); return; }
+        if (!message.tool_calls?.length) { say({ kind: 'agent', text: message.content ?? '', plain: message.content ?? '' }); return; }
         for (const call of message.tool_calls) {
           let args: Record<string, string> = {};
           try { args = JSON.parse(call.function.arguments || '{}'); } catch { /* the model sent bad JSON; the tool will say so */ }
-          say({ kind: 'tool', text: `${call.function.name} ${JSON.stringify(args)}` });
+          say({ kind: 'tool', text: `${call.function.name} ${JSON.stringify(args)}`, plain: intent(call.function.name, args) });
           let content: string;
           try {
             const result = await agent.call(call.function.name, args) as { stellarTx?: string; paidTx?: string };
             content = JSON.stringify(result);
-            say({ kind: 'result', text: short(content), tx: result?.paidTx ?? result?.stellarTx });
+            say({ kind: 'result', text: short(content), plain: outcome(call.function.name, result), tx: result?.paidTx ?? result?.stellarTx });
           } catch (error) {
             content = `error: ${(error as Error).message}`;
-            say({ kind: 'error', text: short(content) });
+            say({ kind: 'error', text: short(content), plain: (error as Error).message.replace(/^refused: /, 'Refused: ') });
           }
           messages.push({ role: 'tool', tool_call_id: call.id, content });
         }
