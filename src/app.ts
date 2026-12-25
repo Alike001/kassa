@@ -425,6 +425,17 @@ DUST_HANDLING = "credit_destination"
     ['POST', /^\/transfer\/([\w-]+)$/, form],
     // Kassa pays the network fee for a cash-out's token transfer (see relay.ts).
     ['GET', /^\/relay\/([\w-]+)$/, async (r, id) => ({ body: await relay.offer(ownTransfer(r, id!)) })],
+    // Try a cash-out from another chain with no Stellar wallet: Kassa opens a
+    // practice cash-out for a throwaway Stellar identity and sends you to its
+    // form. You pay it with USDC from MetaMask on Arc, Base or Ethereum.
+    ['GET', /^\/demo\/cctp$/, () => {
+      if (!cctp.enabled || PASSPHRASE !== S.Networks.TESTNET) throw new HttpError(404, 'this desk does not take USDC from other chains');
+      const owner = S.Keypair.random().publicKey();
+      saveCustomer(owner, '', { first_name: 'Practice', last_name: 'Customer', email_address: 'practice@example.com' });
+      const t = engine.open('withdrawal', owner, owner);
+      const url = `${config.url}/transfer/${t.id}?token=${auth.issue(t.id, FORM_SECONDS, 'form')}`;
+      return html(`<!doctype html><meta http-equiv="refresh" content="0;url=${url}"><a href="${url}">Continue to your cash-out</a>`);
+    }],
     // The id is unguessable, and a burn only counts if it pays this cash-out's own address.
     ['GET', /^\/cctp\/([\w-]+)$/, (r, id) => ({ body: cctp.instructions(transfer(id!)) })],
     ['POST', /^\/cctp\/([\w-]+)$/, (r, id) => ({ body: cctp.register(transfer(id!), Number(r.body.source_domain), String(r.body.burn_tx ?? '')) })],
