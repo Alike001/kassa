@@ -200,7 +200,7 @@ export class Live {
     try {
       r = await fetch(`${AI_URL}/chat/completions`, {
         method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ model: MODEL, messages, tools, temperature: 0 }),
+        body: JSON.stringify({ model: MODEL, messages, tools, temperature: attempt ? 0.4 : 0 }),
       });
     } catch (error) {
       if (attempt >= 3) throw error;
@@ -211,7 +211,12 @@ export class Live {
       await new Promise((done) => setTimeout(done, 10_000));
       return this.#ask(key, messages, tools, attempt + 1);
     }
-    if (!r.ok) throw new Error(`the AI model answered ${r.status}`);
+    // A 400 is usually the open model writing a tool call that does not parse; a warmer retry fixes it.
+    if (r.status === 400 && attempt < 3) {
+      console.error('agent: model answered 400, retrying:', (await r.text()).slice(0, 200));
+      return this.#ask(key, messages, tools, attempt + 1);
+    }
+    if (!r.ok) throw new Error(`the free AI model stumbled (it answered ${r.status}); press Run to try again`);
     return (await r.json()).choices[0].message;
   }
 }
