@@ -335,9 +335,10 @@ export class Robbery {
     underpay: async () => {
       const t = this.#openCashOut();
       const paidTx = await this.#payTill(t, '9.99');
-      const held = await until(() => this.#engine.store.one<Held>("select * from held where tx = ? and state = 'held'", paidTx), 90);
+      // Kassa returns held money by itself (Engine.tidy); give it back here only if that has not happened yet.
+      const held = await until(() => this.#engine.store.one<Held>('select * from held where tx = ?', paidTx), 90);
       const transfer = this.#engine.transfer(t.id)!;
-      this.#engine.giveBack(held.id);
+      if (this.#engine.store.one<Held>('select state from held where id = ?', held.id)?.state === 'held') this.#engine.giveBack(held.id);
       this.#engine.update(t.id, 'expired', { message: 'Practice: underpaid on purpose.' });
       void this.#worker.tick();
       const returnTx = await until(() => this.#engine.store.one<{ tx: string }>("select tx from payouts where state = 'paid' and destination = ? and created > ? order by created desc limit 1", this.#customer.publicKey(), held.received)?.tx, 120).catch(() => undefined);

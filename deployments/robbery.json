@@ -1,33 +1,33 @@
 {
-  "ran": "2026-12-22T11:25:20.260Z",
+  "ran": "2026-12-25T08:24:45.235Z",
   "network": "testnet",
   "practiceVault": "CB6L3HM7IN2TMJP3ZYYEGWKATHFRAYTQZIHVUZHDXWEK6R2JNI3MH4O3",
   "publishedOperator": "GD4YJRIVIWN3VNOQDDAD6QSAGVXFKIFMUR52MKFKFYWLI3HHE5ZWJVGO",
   "deskBooks": {
-    "vault": "10010",
+    "vault": "10030",
     "till": "0",
-    "expected": "10010",
+    "expected": "10030",
     "balanced": true
   },
   "attacks": {
     "steal": {
       "outcome": "CAPPED",
       "tried": "10000",
-      "refusedTx": "731a737cb0a05499ea7d3f3e3aae7038f6e1425cced328415b9d75ff90b39572",
+      "refusedTx": "5c2bbdbcdee7560ca6d2fba72b095a8004899eefbe4e10168313611314a57ed2",
       "reason": "over the daily limit",
       "took": "1000",
-      "tookTx": "aa98f1a5d542ea3e7e422a613dfddc7613f31cb295982f4194068de83c17047a",
-      "freezeTx": "6549c5168100ab46568a5901bcd78187de412578d9752f3bffd900e1afc34479",
-      "freezeSeconds": 11.263
+      "tookTx": "95a233440ca617a91700f9dfedb5cebec9c0d5b21f67456bd8ff91a04407c34e",
+      "freezeTx": "7e348297f360a2e9e0726dab5a97eedfc3d3de7e1dd96e5d61437055a4f0e97f",
+      "freezeSeconds": 9.648
     },
     "underpay": {
       "outcome": "HELD",
       "paid": "9.99",
       "expected": "10",
-      "paidTx": "2bb819828861780489e9227ad68e78b75fbbabe0e5441296fd56b22fbd9a03cf",
+      "paidTx": "51cad5eff20ad9f455de6b19d69b2509baed0d37f213ad13bf59a3d2b0b6c7a6",
       "statusWhileHeld": "pending_user_transfer_start",
-      "reason": "Transfer 1 expects 10 TUSD, got 9.99.",
-      "returnTx": "9ec326827f6577474722335411cf28ed7e94de649843f5a76b4f49052ad92814"
+      "reason": "Transfer 7 expects 10 TUSD, got 9.99.",
+      "returnTx": "f8e97936836eb0db7d26c059f41db6af78dd5dd43ceb697d52de068eab5a2a61"
     },
     "replay": {
       "outcome": "REFUSED",
@@ -37,14 +37,14 @@
       "outcome": "REFUSED",
       "claimed": "30",
       "paid": "1",
-      "claimTx": "49a80785d402954eeb99aea3759848f7ac44e44d730a403204eb4dc731bfebd9",
-      "answer": "transaction 49a80785d402954eeb99aea3759848f7ac44e44d730a403204eb4dc731bfebd9 does not pay 30 TUSD to GDKKQWQCSXE4JG6PT3JKCLJV7CI2OXZMEBVMVEJKCWGAUMDMQCK5GRKI"
+      "claimTx": "af2523dbccf200b7f983675ce6ae2e664e16c9efa9171000d99a48cdbb1e26ad",
+      "answer": "transaction af2523dbccf200b7f983675ce6ae2e664e16c9efa9171000d99a48cdbb1e26ad does not pay 30 TUSD to GDKKQWQCSXE4JG6PT3JKCLJV7CI2OXZMEBVMVEJKCWGAUMDMQCK5GRKI"
     },
     "kill": {
       "outcome": "PAID ONCE",
-      "transfer": "e54cc1b8-7fbc-42c6-8b75-c6dc6e98c2f5",
-      "reference": "KASSA-3",
-      "paidTx": "c14d6a19121c9abe044cdb1e076f13d298d9fefe06a266f5cb636dfd1eeb8c80",
+      "transfer": "cdeddbde-7018-4cd3-8665-901cf94aa5ce",
+      "reference": "KASSA-9",
+      "paidTx": "ff96fce734a555b428a967525823df84648d28d3f939bf5c316e223f1ce6c0e8",
       "restarted": true,
       "bankPayments": 1
     }

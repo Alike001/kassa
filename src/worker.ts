@@ -43,6 +43,7 @@ export class Worker {
     this.#running = true;
     try {
       await this.#step('ledger', () => this.#readLedger());
+      await this.#step('tidy', async () => this.#engine.tidy());
       await this.#step('till', () => this.#collect());
       await this.#step('accounts', () => this.#openAccounts());
       await this.#step('payouts', () => this.#sendPayouts());

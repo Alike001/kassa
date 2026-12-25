@@ -2,6 +2,7 @@
 // what these functions write down, so every rule can be tested offline.
 import { createHash, randomUUID } from 'node:crypto';
 import { extractBaseAddress } from '@stellar/stellar-sdk';
+import { FORWARDER } from './cctp.ts';
 import type { Config } from './config.ts';
 import { dealFromSell, format, parse, type Pricing } from './money.ts';
 import type { Customer, Held, Payout, Quote, Store, Transfer } from './store.ts';
@@ -167,6 +168,35 @@ export class Engine {
         this.#status(id, 'pending_external');
       }
     });
+  }
+
+  /**
+   * Nothing stays stuck. A request nobody paid for expires; money that
+   * matches no open request goes back to whoever sent it, by itself.
+   * (A cash-out from another chain is left open while its burn is on its way,
+   * and money minted by Circle's forwarder is held for the operator: sending
+   * it back to the forwarder would lose it.)
+   */
+  tidy(at = Date.now()) {
+    const minutes = Number(this.config.expireMinutes ?? 60);
+    if (minutes > 0) {
+      const cutoff = new Date(at - minutes * 60_000).toISOString();
+      const crossChain = this.store.one<{ n: number }>("select count(*) as n from sqlite_master where type = 'table' and name = 'cctp'")!.n
+        ? "and id not in (select transfer from cctp where state in ('waiting', 'minting'))" : '';
+      this.store.atomic(() => {
+        const stale = this.store.all<Transfer>(
+          `select * from transfers where status in ('incomplete', 'pending_user_transfer_start') and mode = 'kassa' and updated < ? ${crossChain}`, cutoff);
+        for (const t of stale) {
+          this.#status(t.id, 'expired');
+          this.store.run('update transfers set message = ? where id = ?', `Not paid within ${minutes} minutes, so it expired. Nothing was taken. Start again from your wallet.`, t.id);
+        }
+      });
+    }
+    if (this.config.autoReturn === false) return;
+    for (const held of this.store.all<Held>("select * from held where state = 'held'")) {
+      if (held.payer === FORWARDER) continue;
+      this.giveBack(held.id);
+    }
   }
 
   /** Send a held payment back to whoever paid it. */

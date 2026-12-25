@@ -14,6 +14,8 @@ export const config: Config = {
   token: { code: 'TUSD', issuer, contract: 'C' }, fiat: { code: 'NGN', country: 'NG' },
   rate: '1500', feePercent: '1', minAmount: '1', maxAmount: '500', autoApproveUpTo: '100',
   vault: 'C', till: G(), treasury: [issuer], signingKey: G(), startLedger: 1,
+  // These tests return held money by hand; tidy.test.ts turns it on.
+  autoReturn: false,
 };
 
 /** Behaves like the vault contract: each id pays once, within a cap. */
@@ -86,9 +88,9 @@ export class FakeBank implements Bank {
   }
 }
 
-export function desk() {
+export function desk(overrides: Partial<Config> = {}) {
   const store = new Store(':memory:');
-  const engine = new Engine(store, config);
+  const engine = new Engine(store, { ...config, ...overrides });
   const vault = new FakeVault();
   const bank = new FakeBank();
   /** A new worker on the same records, like a restarted server. */

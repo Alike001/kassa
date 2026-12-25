@@ -11,6 +11,10 @@ export interface Config {
   /** Fiat for one token, as a decimal string. */
   /** Fiat per token: "market" for the live oracle rate (see prices.ts), or a fixed number. */
   rate: string;
+  /** Minutes before an unpaid request expires (default 60; 0 never). */
+  expireMinutes?: string;
+  /** Send money that matches no open request back by itself (default true). */
+  autoReturn?: boolean;
   /** Hold a fixed rate against the market too. Always on for "market". */
   priceGuard?: boolean;
   feePercent: string;
