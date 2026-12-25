@@ -30,7 +30,7 @@ const HELP = `kassa <command>
   admin   act as the vault's quantum-safe admin, signing with the ML-DSA key:
             admin cap <amount>     admin pause     admin resume
             admin sweep <to> <amount>     admin operator <new server key>
-          Reads the key from KASSA_ADMIN_KEY (a PEM file) or owner.json.`;
+          Reads the keys from KASSA_ADMIN_KEY (a PEM file) and KASSA_ADMIN_CLASSIC_KEY (S...), or owner.json.`;
 
 async function runServer() {
   const { config, secrets } = load();
@@ -121,8 +121,9 @@ async function admin([action, ...args]: string[]) {
     operator: () => vault.call('set_operator', new S.Address(args[0]!).toScVal()),
   }[action as 'cap'];
   if (!op) return console.log(HELP);
-  const { hash } = await asGuard(S.Keypair.fromSecret(owner.owner), config.admin, new GuardKey(pem, process.env.KASSA_ADMIN_CLASSIC_KEY ?? owner.adminClassicKey), op());
-  console.log(`Done, signed with ML-DSA-65: https://stellar.expert/explorer/testnet/tx/${hash}`);
+  const key = new GuardKey(pem, process.env.KASSA_ADMIN_CLASSIC_KEY ?? owner.adminClassicKey);
+  const { hash } = await asGuard(S.Keypair.fromSecret(owner.owner), config.admin, key, op());
+  console.log(`Done, signed with ${key.classic ? 'ML-DSA-65 and Ed25519' : 'ML-DSA-65'}: https://stellar.expert/explorer/testnet/tx/${hash}`);
 }
 
 switch (process.argv[2]) {
