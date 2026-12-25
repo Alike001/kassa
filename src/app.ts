@@ -387,6 +387,12 @@ DUST_HANDLING = "credit_destination"
     ['POST', /^\/demo\/agent$/, (r) => ({ status: 202, body: practiceLive().startAgent(r.body.task ?? '') })],
     ['GET', /^\/demo\/runs\/([\w-]+)$/, (_, id) => ({ body: practiceLive().run(id) })],
     ['GET', /^\/demo\/state$/, async () => ({ body: await practice().state() })],
+    // The front page's live ticker: the practice desk's latest finished transfers, with no customer details.
+    ['GET', /^\/demo\/recent$/, () => (practiceLive(), { body: {
+      token: config.token.code, fiat: config.fiat.code,
+      items: store.all<Transfer>("select * from transfers where status = 'completed' and stellar_tx is not null order by updated desc limit 12")
+        .map((t) => ({ kind: t.kind === 'withdrawal' ? 'cash-out' : 'cash-in', in: t.amount_in && format(BigInt(t.amount_in)), out: t.amount_out && format(BigInt(t.amount_out)), tx: t.stellar_tx, at: t.updated })),
+    } })],
     ['POST', /^\/demo\/try\/(\w+)$/, (_, method) => {
       if (!METHODS.includes(method as Method)) throw new HttpError(404, 'no such method');
       return { status: 202, body: { id: practice().start(method as Method) } };

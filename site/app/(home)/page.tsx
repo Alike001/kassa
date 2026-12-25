@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Copy, Receipt, Tabs } from '@/components/landing/live';
+import { CountUp, FeatureTabs, Reveal, Ticker, type Feature } from '@/components/landing/motion';
 import { Playground } from '@/components/landing/playground';
 import { Logo } from '@/lib/layout.shared';
 import { account, contract, npm, repo, short, tx, usdcDesk } from '@/lib/shared';
@@ -22,7 +23,6 @@ const ADDR = {
   passkey: 'CB5PXTDCRKUFBAWC4HOPM43UAHA2KOM2MY3TRLTRDDGM3Y7IRXXI5EIB',
 };
 const MCP_URL = 'https://kassa.iamalikex.tech/mcp';
-const IDEAS_URL = 'https://dorahacks.io/hackathon/stellar-hacks-full-orbit/ideas';
 const file = (name: string) => `${repo}/blob/main/deployments/${name}`;
 
 const clientCode = (
@@ -65,30 +65,26 @@ const HOSTS = [
   { name: 'Any model', copy: 'node examples/agent.ts "Send about ₦5,000 to 0123456789"', body: <><span className="c">{'# No MCP host? The same tools as function calls,\n# for any OpenAI-compatible model (Groq, OpenRouter, Ollama…).\n'}</span>{'AI_BASE_URL=… AI_MODEL=… AI_API_KEY=… \\\n  node examples/agent.ts '}{s('"Send about ₦5,000 to 0123456789"')}</> },
 ];
 
-type Feature = { name: string; badge: 'live' | 'tested'; problem: React.ReactNode; fix: string; proof: React.ReactNode };
 const ext = (href: string, text: string) => <a href={href} target="_blank" rel="noreferrer">{text}</a>;
-const FEATURES: Feature[] = [
-  { name: 'An anchor server', badge: 'live', problem: <>SDF&apos;s Anchor Platform, the server anchors run today, reaches end of life after Q1 2027. {ext('https://github.com/stellar/anchor-platform', 'GitHub')}</>, fix: 'One Node process and a SQLite file. SEP-1, 10, 12, 24, 38 and 45, and Anchor Platform\'s own API.', proof: <>{ext(file('official-suite.txt'), 'Stellar\'s anchor tests: 86 of 86')} · {ext(file('ap-switch.json'), 'SDF\'s business server on Kassa')}</> },
-  { name: 'Cash-out to a bank', badge: 'live', problem: <>Turning stablecoins back into local money costs 8% or more in African payment pilots. {ext('https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/', 'TechCabal')}</>, fix: 'The desk checks the payment on chain, prices it, and pays the bank once. The practice desk charges 1%.', proof: <><a href="/demo/wallet">Run one now</a> · {ext(tx(RUNS.relay), `tx ${short(RUNS.relay)}`)}</> },
-  { name: 'No seed phrase', badge: 'tested', problem: <>A seed phrase is one more thing a new user can lose. Stellar&apos;s answer is smart wallets with passkeys. {ext('https://developers.stellar.org/docs/build/apps/smart-wallets', 'Stellar docs')}</>, fix: 'Passkey wallets sign in with SEP-45: fingerprint, face or screen lock. OpenZeppelin smart accounts work too.', proof: <>{ext(contract(ADDR.passkey), `wallet ${short(ADDR.passkey)}`)} · {ext(file('smart-wallet.json'), 'smart-wallet.json')}</> },
-  { name: 'No XLM for fees', badge: 'tested', problem: <>Every Stellar transaction pays its fee in XLM, which a new wallet does not have. {ext('https://developers.stellar.org/docs/learn/fundamentals/fees-resource-limits-metering', 'Stellar docs')}</>, fix: 'The wallet signs one transfer that Kassa wrote. Kassa checks it byte for byte and pays the fee.', proof: <>{ext(tx(RUNS.relay), `tx ${short(RUNS.relay)}`)} · {ext(file('client.json'), '0 XLM spent')}</> },
-  { name: 'USDC from other chains', badge: 'tested', problem: <>USDC can now cross into Stellar by Circle&apos;s CCTP, and a draft standard asks anchors to take it. {ext('https://github.com/stellar/stellar-protocol/discussions/2032', '#2032')}</>, fix: 'Burn on Arc, Base or Ethereum; Kassa mints on Stellar and pays the bank. Arc is run end to end.', proof: <>{ext(tx(RUNS.mint), `mint ${short(RUNS.mint)}`)} · {ext(`${usdcDesk}/demo/cctp`, 'USDC desk')}</> },
-  { name: 'A capped vault', badge: 'tested', problem: <>A server&apos;s hot key is the usual way a desk gets emptied: one stolen key, and the thief takes everything.</>, fix: 'A Soroban vault pays at most a daily cap, never the same id twice, and freezes itself on a payout the books did not ask for.', proof: <>{ext(tx(RUNS.refused), 'thief stopped at the cap')} · {ext(tx(RUNS.freeze), 'frozen in 14 s')}</> },
-  { name: 'Quantum-safe admin', badge: 'tested', problem: <>SDF moved post-quantum account signers to Q1 2027. Keys that guard money for years need them first. {ext('https://stellar.org/blog/foundation-news/stellars-quantum-preparedness-update', 'stellar.org')}</>, fix: 'Changing the vault needs an ML-DSA-65 signature and an Ed25519 signature together (Protocol 30).', proof: <>{ext(contract(ADDR.guard), `guard ${short(ADDR.guard)}`)} · {ext(tx(RUNS.guardRefused), 'stolen key refused')}</> },
-  { name: 'A price guard', badge: 'live', problem: <>A desk that quotes a stale or wrong rate pays out too much, and nobody notices until the money is gone.</>, fix: 'Every quote is checked against Reflector\'s oracle and a second source. Kassa stops quoting if they disagree or go stale.', proof: <><a href="/prices">/prices · what it sees right now</a></> },
-  { name: 'An address per payment', badge: 'tested', problem: <>Payments sent without the right memo get stuck at exchanges and anchors. {ext('https://developers.stellar.org/docs/learn/encyclopedia/transactions-specialized/pooled-accounts-muxed-accounts-memos', 'Stellar docs')}</>, fix: 'Each cash-out gets its own muxed address, so there is no memo to forget.', proof: <>{ext(file('cctp.json'), 'muxed recipient in cctp.json')}</> },
-  { name: 'A locked till', badge: 'tested', problem: <>Whoever controls the server could point customers&apos; payments somewhere else.</>, fix: 'Customers pay a till whose own key is switched off. Its money can only move into the vault.', proof: <>{ext(account(ADDR.till), `till ${short(ADDR.till)}`)} · {ext(file('till-test.json'), 'till-test.json')}</> },
-  { name: 'Crash-safe payouts', badge: 'tested', problem: <>A server that dies in the middle of a payout either loses it or pays it twice.</>, fix: 'Every payout is written down before it is sent and looked up before any retry.', proof: <>{ext(tx(RUNS.kill), 'killed mid-payout, paid once')} · {ext(tx(RUNS.returned), 'underpaid, sent back')}</> },
-  { name: 'Agents with a limit', badge: 'live', problem: <>Agents now hold wallets on Stellar. An agent that can pay must not be able to pay everything.</>, fix: 'kassa mcp gives each agent its own wallet and refuses any cash-out over its daily limit. The vault cap still applies.', proof: <>{ext(tx(RUNS.agent), 'agent paid ₦9,999.29')} · <a href="#agent">try it below</a></> },
-];
-
-const COVERED: [string, string, boolean][] = [
-  ['Price guard', 'Reflector plus a second source; stale or far-apart prices are refused', true],
-  ['Deposit from any chain', 'Circle CCTP from Arc to a bank, end to end', true],
-  ['No seed phrase, no fees', 'passkey sign-in and a fee relay', true],
-  ['Quantum-safe account', 'an ML-DSA-65 + Ed25519 guard as the vault admin', true],
-  ['A million deposit addresses', 'a muxed address for every cash-out', true],
-  ['Agent wallet with real limits', 'a daily limit in kassa mcp plus the vault cap; not yet a smart-account policy', false],
+const GROUPS: { name: string; blurb: string; items: Feature[] }[] = [
+  { name: 'Money stays safe', blurb: 'What stops a stolen key, a crash, a wrong price or a hijacked server from losing money. Each one is tested on testnet; open one to see the problem and the transaction.', items: [
+      { name: 'A capped vault', line: 'A Soroban vault pays at most a daily cap, never the same id twice, and freezes itself on a payout the books did not ask for.', problem: <>A server&apos;s hot key is the usual way a desk gets emptied: one stolen key, and the thief takes everything.</>, proof: <>{ext(tx(RUNS.refused), 'thief stopped at the cap')} · {ext(tx(RUNS.freeze), 'frozen in 14 s')}</> },
+      { name: 'Quantum-safe admin', line: 'Changing the vault needs an ML-DSA-65 signature and an Ed25519 signature together (Protocol 30).', problem: <>SDF moved post-quantum account signers to Q1 2027. Keys that guard money for years need them first. {ext('https://stellar.org/blog/foundation-news/stellars-quantum-preparedness-update', 'stellar.org')}</>, proof: <>{ext(contract(ADDR.guard), `guard ${short(ADDR.guard)}`)} · {ext(tx(RUNS.guardRefused), 'stolen key refused')}</> },
+      { name: 'A locked till', line: 'Customers pay a till whose own key is switched off. Its money can only move into the vault.', problem: <>Whoever controls the server could point customers&apos; payments somewhere else.</>, proof: <>{ext(account(ADDR.till), `till ${short(ADDR.till)}`)} · {ext(file('till-test.json'), 'till-test.json')}</> },
+      { name: 'A price guard', line: 'Every quote is checked against Reflector\'s oracle and a second source. Kassa stops quoting if they disagree or go stale.', problem: <>A desk that quotes a stale or wrong rate pays out too much, and nobody notices until the money is gone.</>, proof: <><a href="/prices">/prices · what it sees right now</a></> },
+      { name: 'Crash-safe payouts', line: 'Every payout is written down before it is sent and looked up before any retry.', problem: <>A server that dies in the middle of a payout either loses it or pays it twice.</>, proof: <>{ext(tx(RUNS.kill), 'killed mid-payout, paid once')} · {ext(tx(RUNS.returned), 'underpaid, sent back')}</> },
+  ] },
+  { name: 'Easy for customers', blurb: 'What a person cashing out never has to deal with: seed phrases, XLM for fees, memos, or which chain their USDC is on.', items: [
+      { name: 'No seed phrase', line: 'Passkey wallets sign in with SEP-45: fingerprint, face or screen lock. OpenZeppelin smart accounts work too.', problem: <>A seed phrase is one more thing a new user can lose. Stellar&apos;s answer is smart wallets with passkeys. {ext('https://developers.stellar.org/docs/build/apps/smart-wallets', 'Stellar docs')}</>, proof: <>{ext(contract(ADDR.passkey), `wallet ${short(ADDR.passkey)}`)} · {ext(file('smart-wallet.json'), 'smart-wallet.json')}</> },
+      { name: 'No XLM for fees', line: 'The wallet signs one transfer that Kassa wrote. Kassa checks it byte for byte and pays the fee.', problem: <>Every Stellar transaction pays its fee in XLM, which a new wallet does not have. {ext('https://developers.stellar.org/docs/learn/fundamentals/fees-resource-limits-metering', 'Stellar docs')}</>, proof: <>{ext(tx(RUNS.relay), `tx ${short(RUNS.relay)}`)} · {ext(file('client.json'), '0 XLM spent')}</> },
+      { name: 'An address per payment', line: 'Each cash-out gets its own muxed address, so there is no memo to forget.', problem: <>Payments sent without the right memo get stuck at exchanges and anchors. {ext('https://developers.stellar.org/docs/learn/encyclopedia/transactions-specialized/pooled-accounts-muxed-accounts-memos', 'Stellar docs')}</>, proof: <>{ext(file('cctp.json'), 'muxed recipient in cctp.json')}</> },
+      { name: 'USDC from other chains', line: 'Burn on Arc, Base or Ethereum; Kassa mints on Stellar and pays the bank. Arc is run end to end.', problem: <>USDC can now cross into Stellar by Circle&apos;s CCTP, and a draft standard asks anchors to take it. {ext('https://github.com/stellar/stellar-protocol/discussions/2032', '#2032')}</>, proof: <>{ext(tx(RUNS.mint), `mint ${short(RUNS.mint)}`)} · {ext(`${usdcDesk}/demo/cctp`, 'USDC desk')}</> },
+  ] },
+  { name: 'Ready to run', blurb: 'What a business or a developer gets: a server to run, a drop-in for Anchor Platform, and the same cash-out for apps and AI agents.', items: [
+      { name: 'An anchor server', line: 'One Node process and a SQLite file. SEP-1, 10, 12, 24, 38 and 45, and Anchor Platform\'s own API.', problem: <>SDF&apos;s Anchor Platform, the server anchors run today, reaches end of life after Q1 2027. {ext('https://github.com/stellar/anchor-platform', 'GitHub')}</>, proof: <>{ext(file('official-suite.txt'), 'Stellar\'s anchor tests: 86 of 86')} · {ext(file('ap-switch.json'), 'SDF\'s business server on Kassa')}</> },
+      { name: 'Cash-out to a bank', line: 'The desk checks the payment on chain, prices it, and pays the bank once. The practice desk charges 1%.', problem: <>Turning stablecoins back into local money costs 8% or more in African payment pilots. {ext('https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/', 'TechCabal')}</>, proof: <><a href="/demo/wallet">Run one now</a> · {ext(tx(RUNS.relay), `tx ${short(RUNS.relay)}`)}</> },
+      { name: 'Agents with a limit', line: 'kassa mcp gives each agent its own wallet and refuses any cash-out over its daily limit. The vault cap still applies.', problem: <>Agents now hold wallets on Stellar. An agent that can pay must not be able to pay everything.</>, proof: <>{ext(tx(RUNS.agent), 'agent paid ₦9,999.29')} · <a href="#agent">try it below</a></> },
+  ] },
 ];
 
 const Kicker = ({ children }: { children: React.ReactNode }) => <p className="kicker">{children}</p>;
@@ -129,6 +125,8 @@ export default function HomePage() {
         </div>
       </section>
 
+      <Ticker />
+
       {/* ---------- 30 seconds ---------- */}
       <section className="tldr">
         <div className="w">
@@ -141,9 +139,28 @@ export default function HomePage() {
       <div className="strip">
         <div className="w">
           <span className="label">One package · three ways in</span>
-          {['npx kassa-kit start', 'kassa-kit/client', 'kassa-kit mcp', '/mcp over HTTP', 'SEP-1', 'SEP-10', 'SEP-12', 'SEP-24', 'SEP-38', 'SEP-45', 'Circle CCTP', 'ML-DSA-65'].map((c) => <span className="chip" key={c}>{c}</span>)}
+          <div className="mq" aria-hidden><div className="mq-track">
+            {[0, 1].map((k) => ['npx kassa-kit start', 'kassa-kit/client', 'kassa-kit mcp', '/mcp over HTTP', 'SEP-1', 'SEP-10', 'SEP-12', 'SEP-24', 'SEP-38', 'SEP-45', 'Circle CCTP', 'Reflector oracle', 'ML-DSA-65', 'Soroban vault', 'Passkeys', 'Muxed addresses'].map((c) => <span className="chip" key={`${k}${c}`}>{c}</span>))}
+          </div></div>
         </div>
       </div>
+
+      {/* ---------- try it ---------- */}
+      <section className="alt" id="try">
+        <div className="w">
+          <Reveal className="head">
+            <Kicker>Try it · nothing to install, nobody needs to be there</Kicker>
+            <h2>See it work in under a minute.</h2>
+            <p className="sub">Practice money on Stellar testnet and a simulated bank. Every Stellar step is real and links to its transaction.</p>
+          </Reveal>
+          <div className="try3">
+            <a className="big" href="/demo/wallet"><span className="num">01</span><span className="lab">About 40 seconds</span><h3>Cash out to a bank</h3><p>Press one button: the desk makes a new wallet, cashes in, then cashes out to a bank. Or do it yourself with a passkey.</p><span className="go">Run a cash-out →</span></a>
+            <a className="big" href="#agent"><span className="num">02</span><span className="lab">About a minute</span><h3>Ask an AI agent</h3><p>Type a sentence. An agent with its own wallet pays a bank account, and stops at its daily limit.</p><span className="go">Open the playground →</span></a>
+            <a className="big" href="/rob"><span className="num">03</span><span className="lab">One minute</span><h3>Rob the desk</h3><p>We published a practice vault&apos;s real key. Steal, underpay, replay, lie, or crash the server.</p><span className="go">Try to rob it →</span></a>
+          </div>
+          <p className="try-more">Also: <a href="/desk/practice">the operator&apos;s desk</a> · <a href={`${usdcDesk}/demo/cctp`}>pay with USDC from Arc, Base or Ethereum</a> · <a href="/mcp">connect your own agent</a></p>
+        </div>
+      </section>
 
       {/* ---------- the story ---------- */}
       <section id="why">
@@ -187,60 +204,15 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ---------- three parts ---------- */}
-      <section className="alt">
-        <div className="w">
-          <div className="head">
-            <Kicker>Three parts, one kit</Kicker>
-            <h2>Not one anchor. The kit to run one.</h2>
-            <p className="sub">The server holds the money and speaks Stellar&apos;s anchor standards. The client and the agent tools let anything else use it: a wallet, a shop, a payroll app, an AI assistant.</p>
-          </div>
-          <div className="pillars">
-            <div className="pillar">
-              <div className="top"><span>01</span><b>npx kassa-kit start</b></div>
-              <h3>The anchor server</h3>
-              <p>One Node process and a SQLite file. Cash-in and cash-out over SEP-1, 10, 12, 24, 38 and 45. Makes its own testnet desk in about 30 seconds.</p>
-              <pre className="snip">{'$ npx kassa-kit start\nCreating testnet accounts...\nUploading the vault...\nKassa is open at :8100'}</pre>
-              <Link className="more" href="/docs/server">Run a desk →</Link>
-            </div>
-            <div className="pillar">
-              <div className="top"><span>02</span><b>kassa-kit/client</b></div>
-              <h3>The client</h3>
-              <p>Cash-in and cash-out in any wallet or app, in Node or the browser, against any Kassa desk. Signs in with a key or a passkey wallet. Pays with no XLM.</p>
-              <pre className="snip">{"const t = await kassa.cashOut({\n  amount: '10',\n  bankAccount: '0123456789' })\nawait kassa.pay(t)"}</pre>
-              <Link className="more" href="/docs/client">Client reference →</Link>
-            </div>
-            <div className="pillar">
-              <div className="top"><span>03</span><b>kassa-kit mcp</b></div>
-              <h3>Tools for AI agents</h3>
-              <p>Seven tools over MCP, hosted at a URL or run on your machine. Each agent gets its own wallet and a daily limit it cannot go past.</p>
-              <pre className="snip">{'# paste into any MCP host\nhttps://kassa.iamalikex.tech/mcp'}</pre>
-              <Link className="more" href="/docs/agent">Agent guide →</Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* ---------- every feature ---------- */}
       <section id="features">
-        <div className="w">
-          <div className="head">
+        <div className="w split-head">
+          <Reveal className="head">
             <Kicker>Every feature has a reason</Kicker>
-            <h2>The problem, what Kassa does, and the proof.</h2>
-            <p className="sub">Twelve parts. Each answers a problem someone has written down, and each has a testnet transaction or a script you can run again.</p>
-          </div>
-          <div className="feats">
-            {FEATURES.map((f) => (
-              <div className="feat" key={f.name}>
-                <div className="t"><h3>{f.name}</h3><span className={`badge ${f.badge === 'live' ? 'ok' : 'info'}`}>{f.badge === 'live' ? 'live now' : 'tested on chain'}</span></div>
-                <dl>
-                  <dt>Problem</dt><dd>{f.problem}</dd>
-                  <dt>Kassa</dt><dd>{f.fix}</dd>
-                  <dt>Proof</dt><dd className="proof">{f.proof}</dd>
-                </dl>
-              </div>
-            ))}
-          </div>
+            <h2>Twelve problems, each with a fix and a proof.</h2>
+            <p className="sub">Every one answers a problem someone wrote down, and links to a testnet transaction or a script you can run again.</p>
+          </Reveal>
+          <FeatureTabs groups={GROUPS} />
         </div>
       </section>
 
@@ -283,35 +255,18 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ---------- try it ---------- */}
-      <section className="alt" id="try">
-        <div className="w">
-          <div className="head">
-            <Kicker>Try it · nothing to install</Kicker>
-            <h2>Four things you can do right now.</h2>
-            <p className="sub">Practice money on Stellar testnet and a simulated bank. Everything on chain is real and has a link. None of it needs us to be around.</p>
-          </div>
-          <div className="try">
-            <a href="/demo/wallet"><span className="lab">40 s to 2 min</span><h3>Cash out to a bank</h3><p>Watch the desk run a cash-in and a cash-out, or do it yourself with a passkey wallet. Zero XLM.</p><span className="go">Open →</span></a>
-            <a href="/rob"><span className="lab">1 minute</span><h3>Try to rob the desk</h3><p>We published a practice vault&apos;s real key. Steal, underpay, replay, lie, or crash the server.</p><span className="go">Try to rob it →</span></a>
-            <a href="/desk/practice"><span className="lab">Operator view</span><h3>Watch the desk</h3><p>The screen an anchor&apos;s staff sees: the books, approvals, held money and alarms.</p><span className="go">Open the desk →</span></a>
-            <a href={`${usdcDesk}/demo/cctp`}><span className="lab">MetaMask</span><h3>Pay from another chain</h3><p>Send testnet USDC from Arc, Base or Ethereum and get naira in a bank on the Circle USDC desk.</p><span className="go">Open the USDC desk →</span></a>
-          </div>
-        </div>
-      </section>
-
-      {/* ---------- quickstart ---------- */}
-      <section>
+      {/* ---------- for builders ---------- */}
+      <section id="build">
         <div className="w qs">
-          <div>
-            <Kicker>Quickstart</Kicker>
-            <h2>Cash-out in your app in under a minute.</h2>
+          <Reveal>
+            <Kicker>For builders</Kicker>
+            <h2>One package, three ways in.</h2>
             <ol className="steps">
-              <li><span className="n">1</span><div><h4>Install the package</h4><p>One dependency on top of the Stellar SDK. Works in Node 22+ and browsers.</p></div></li>
-              <li><span className="n">2</span><div><h4>Connect and sign in</h4><p>Kassa reads the desk&apos;s stellar.toml, then signs in with SEP-10, or SEP-45 for passkey wallets.</p></div></li>
-              <li><span className="n">3</span><div><h4>Cash out</h4><p>The wallet signs one token transfer. Kassa checks it, pays the fee, and pays the bank once.</p></div></li>
+              <li><span className="n">1</span><div><h4>Run a desk · <code>npx kassa-kit start</code></h4><p>One Node process and a SQLite file. Makes its own testnet vault, till and keys in about 30 seconds. <Link href="/docs/server">Guide →</Link></p></div></li>
+              <li><span className="n">2</span><div><h4>Add cash-out to an app · <code>kassa-kit/client</code></h4><p>Any wallet or app, Node or browser, against any Kassa desk. The code on the right is all of it. <Link href="/docs/client">Reference →</Link></p></div></li>
+              <li><span className="n">3</span><div><h4>Give an agent a cash-out · <code>kassa-kit mcp</code></h4><p>Seven MCP tools, hosted at one URL or run locally, with a daily limit. <Link href="/docs/agent">Guide →</Link></p></div></li>
             </ol>
-          </div>
+          </Reveal>
           <Tabs title="Install with" tabs={[install('npm install kassa-kit'), install('pnpm add kassa-kit'), install('bun add kassa-kit')]} />
         </div>
       </section>
@@ -325,10 +280,10 @@ export default function HomePage() {
             <p className="sub">Two desks, each on one small cloud machine: a practice token desk and a Circle USDC desk. Each result is a script in the repo you can run again.</p>
           </div>
           <div className="stats">
-            <div className="stat"><b>86<small>/ 86</small></b><span>Stellar&apos;s official anchor tests, SEP-1, 10, 12, 24 and 38</span></div>
-            <div className="stat"><b>115<small>MiB</small></b><span>one process, against about 1.2 GB in 3 containers for Anchor Platform</span></div>
+            <div className="stat"><b><CountUp to={86} /><small>/ 86</small></b><span>Stellar&apos;s official anchor tests, SEP-1, 10, 12, 24 and 38</span></div>
+            <div className="stat"><b><CountUp to={115} /><small>MiB</small></b><span>one process, against about 1.2 GB in 3 containers for Anchor Platform</span></div>
             <div className="stat"><b>0<small>XLM</small></b><span>a customer needs to cash out: Kassa&apos;s relay pays the fee</span></div>
-            <div className="stat"><b>14<small>s</small></b><span>from a stolen-key theft to the vault frozen</span></div>
+            <div className="stat"><b><CountUp to={14} /><small>s</small></b><span>from a stolen-key theft to the vault frozen</span></div>
           </div>
           <div className="ptable">
             <div className="tr th"><span>What we did</span><span>Result</span><span>Transaction</span></div>
@@ -341,57 +296,6 @@ export default function HomePage() {
             <div className="tr"><span>Pay 9.99 for a 10.00 cash-out</span><span className="badge ok">sent back</span><Tx hash={RUNS.returned} /></div>
             <div className="tr"><span>Claim a payment of 30 after paying 1</span><span className="badge no">refused</span><Tx hash={RUNS.lie} /></div>
             <div className="tr"><span>Kill the server in the middle of a payout</span><span className="badge ok">bank paid once</span><Tx hash={RUNS.kill} /></div>
-          </div>
-        </div>
-      </section>
-
-      {/* ---------- organisers' ideas ---------- */}
-      <section>
-        <div className="w">
-          <div className="head">
-            <Kicker>Built from the organisers&apos; own list</Kicker>
-            <h2>Six of the hackathon&apos;s ideas, in one product.</h2>
-            <p className="sub">The <a href={IDEAS_URL}>Ideas tab</a> lists directions built on what shipped on Stellar in 2026. An anchor needs six of them, so Kassa is where they meet.</p>
-          </div>
-          <div className="covered">
-            {COVERED.map(([idea, how, full]) => (
-              <div key={idea}><span className={`badge ${full ? 'ok' : 'info'}`}>{full ? 'built' : 'partly'}</span><h3>{idea}</h3><p>{how}</p></div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ---------- wedge ---------- */}
-      <section className="alt">
-        <div className="w">
-          <div className="head">
-            <Kicker>Honest about the wedge</Kicker>
-            <h2>Where Kassa fits, and where it doesn&apos;t yet.</h2>
-          </div>
-          <div className="wedge">
-            <div className="card">
-              <span className="lab">vs Anchor Platform</span>
-              <h3>A drop-in, ten times smaller</h3>
-              <p>Kassa answers Anchor Platform&apos;s own API, so an anchor&apos;s business server moves over unchanged. We ran SDF&apos;s reference business server on Kassa to prove it.</p>
-            </div>
-            <div className="card">
-              <span className="lab">A kit, not a demo</span>
-              <h3>Something you install</h3>
-              <ul>
-                <li>An npm package with a CLI, a client and MCP tools</li>
-                <li>Docs, tests, and a script for every claim</li>
-                <li>Two desks running on testnet now</li>
-              </ul>
-            </div>
-            <div className="card">
-              <span className="lab">What it is not</span>
-              <h3>Not a bank, not audited</h3>
-              <ul>
-                <li>Testnet only; the contracts are not audited</li>
-                <li>The bank and identity checks are simulated</li>
-                <li>One token and one currency per desk</li>
-              </ul>
-            </div>
           </div>
         </div>
       </section>
@@ -411,6 +315,8 @@ export default function HomePage() {
             <details><summary>Which wallets and agents work?</summary><p>Any wallet that speaks SEP-24, plus anything built on kassa-kit/client. We tested SDF&apos;s TypeScript wallet SDK, passkey smart wallets and OpenZeppelin smart accounts. Any agent that speaks MCP can use the hosted tools, and any model with function calling can use examples/agent.ts.</p></details>
             <details><summary>Can an AI agent empty my account?</summary><p>No more than its limit. kassa mcp refuses a cash-out above the agent&apos;s daily limit, and the desk&apos;s vault has its own cap that no key on the server can raise.</p></details>
             <details><summary>Who is Kassa for?</summary><p>Businesses that move money between Stellar and bank accounts: fintechs, exchanges, remittance companies and anchors on SDF&apos;s Anchor Platform today. And developers who want cash-out inside their own app or agent.</p></details>
+            <details><summary>How is it different from Anchor Platform?</summary><p>Kassa answers Anchor Platform&apos;s own API, so an anchor&apos;s business server moves over unchanged (we ran SDF&apos;s reference business server on it). It is one process and a SQLite file, about 115 MiB against about 1.2 GB in three containers, and it adds the capped vault, the price guard, the fee relay, passkey sign-in and CCTP.</p></details>
+            <details><summary>What does it not do yet?</summary><p>SEP-6 and SEP-31, refunds through the Platform API, and more than one token or currency per desk. CCTP from Base and Ethereum is wired but only Arc has been run end to end. The agent&apos;s daily limit is enforced by the tools, not yet by an on-chain policy.</p></details>
             <details><summary>Is it production-ready?</summary><p>No. It runs on testnet and has not been audited. The code, the tests and the live desks are public so anyone can check how far it goes.</p></details>
           </div>
         </div>
