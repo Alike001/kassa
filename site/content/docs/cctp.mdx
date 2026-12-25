@@ -1,0 +1,23 @@
+---
+title: USDC from other chains
+description: Cash out USDC from Arc, Base or Ethereum through Circle's CCTP.
+---
+
+Circle's CCTP moves USDC between chains by burning it on one and minting it on the other. Stellar is CCTP domain 27.
+
+1. The customer burns USDC on a CCTP chain with Circle's Stellar forwarder as the recipient, and hook data naming this cash-out's own address: the till, muxed with the cash-out's number.
+2. Once Circle attests the burn, Kassa calls the forwarder's `mint_and_forward`, which mints the USDC on Stellar and sends it straight to that address in one call.
+3. From there it is an ordinary cash-out: Kassa sees the payment and the bank pays.
+
+The customer needs no Stellar wallet at all, only MetaMask.
+
+This follows the draft *CCTP inbound deposits for Stellar anchors* standard ([stellar-protocol discussion #2032](https://github.com/stellar/stellar-protocol/discussions/2032)): the source domain and burn transaction together are the idempotency key, nothing mints before Circle marks the attestation complete, and the testnet attestation service is never mixed with mainnet.
+
+## Run on testnet
+
+Our USDC desk runs Circle's testnet USDC: [usdc.kassa.iamalikex.tech/demo/cctp](https://usdc.kassa.iamalikex.tech/demo/cctp). To run your own, start a desk with `KASSA_TOKEN=usdc`.
+
+| Source chain | Status |
+| --- | --- |
+| Arc testnet | run end to end: [burn](https://explorer.testnet.arc.io/tx/0x0794617abac74c60c3ead76013cf0bbad80687e3b1a862b9f20c76850ce102b2), [mint on Stellar](https://stellar.expert/explorer/testnet/tx/06916ce530a4e16a64e94d9537c558711a237c7cd2391b3985573d2831494751), ₦1,485 paid to the bank |
+| Base Sepolia, Ethereum Sepolia | wired, not yet run end to end |

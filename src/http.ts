@@ -26,6 +26,7 @@ export interface Reply {
   status?: number;
   type?: string;
   body: unknown;
+  headers?: Record<string, string>;
 }
 export type Handler = (request: Request) => Promise<Reply> | Reply;
 
@@ -53,7 +54,7 @@ async function parseBody(raw: Buffer, type: string): Promise<Record<string, stri
   }
 }
 
-function write(response: ServerResponse, { status = 200, type = 'application/json', body }: Reply) {
+function write(response: ServerResponse, { status = 200, type = 'application/json', body, headers = {} }: Reply) {
   response.writeHead(status, {
     'content-type': type,
     'access-control-allow-origin': '*',
@@ -61,8 +62,9 @@ function write(response: ServerResponse, { status = 200, type = 'application/jso
     'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'no-referrer',
+    ...headers,
   });
-  response.end(typeof body === 'string' ? body : JSON.stringify(body));
+  response.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
 export function serve(port: number, handler: Handler, host?: string) {

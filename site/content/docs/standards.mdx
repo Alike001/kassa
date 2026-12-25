@@ -1,0 +1,27 @@
+---
+title: Standards and endpoints
+description: The Stellar standards Kassa speaks, and where.
+---
+
+| Standard | What | Endpoint |
+| --- | --- | --- |
+| SEP-1 | the desk's `stellar.toml` | `/.well-known/stellar.toml` |
+| SEP-10 | sign in with a G… account | `GET` / `POST /auth` |
+| SEP-45 | sign in with a C… smart wallet (passkeys, OpenZeppelin smart accounts) | `GET` / `POST /auth/sep45` |
+| SEP-12 | customer details | `/sep12/customer` |
+| SEP-24 | interactive cash-in and cash-out | `/sep24/info`, `/sep24/transactions/deposit/interactive`, `/sep24/transactions/withdraw/interactive`, `/sep24/transaction`, `/sep24/transactions` |
+| SEP-38 | quotes | `/sep38/info`, `/sep38/prices`, `/sep38/price`, `/sep38/quote` |
+
+Kassa's own endpoints:
+
+| Endpoint | What |
+| --- | --- |
+| `/prices` | what the price guard sees: sources, prices, ages, and any reason it would refuse |
+| `/relay/:id` | `GET` the cash-out's token transfer to sign; `POST` it signed, and Kassa pays the fee |
+| `/cctp/:id` | a USDC-desk cash-out paid from another chain |
+| `/health` | `200` while the worker is in sync and there is no alarm, `503` otherwise |
+| `/desk` | the operator screen (desk key required) |
+
+`npm run test:official` runs Stellar's own anchor test suite against a running desk: [86 of 86](https://github.com/Alike001/kassa/blob/main/deployments/official-suite.txt) for SEP-1, 10, 12, 24 and 38.
+
+A cash-out can be paid three ways, and all three arrive in the same ledger event stream with the same number: a muxed account (`M…`), the till plus a memo, or a muxed contract address (new in Protocol 30).

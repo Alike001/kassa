@@ -1,0 +1,97 @@
+---
+title: kassa/client
+description: Cash-in and cash-out against any Kassa desk, from Node or the browser.
+---
+
+```sh npm2yarn
+npm install kassa @stellar/stellar-sdk
+```
+
+```ts
+import { Kassa, fromKeypair, type Wallet } from 'kassa/client';
+```
+
+The client needs only `fetch` and the Stellar SDK. It speaks the standards any anchor serves (SEP-1, 10, 12, 24 and 45), plus Kassa's fee relay. Network errors are retried twice; errors from the desk are thrown as `KassaError` with the HTTP `status`.
+
+## Connect
+
+```ts
+const kassa = await Kassa.connect('https://kassa.iamalikex.tech');
+kassa.desk.token;              // { code: 'TUSD', issuer: 'G…' }
+kassa.desk.networkPassphrase;  // 'Test SDF Network ; September 2015'
+kassa.desk.endpoints;          // auth, authContracts, kyc, sep24, quotes
+```
+
+`connect` reads the desk's `/.well-known/stellar.toml` (SEP-1).
+
+## Sign in
+
+```ts
+await kassa.login(fromKeypair(keypair));   // a G… account: SEP-10
+await kassa.login(passkeyWallet);          // a C… smart wallet: SEP-45
+```
+
+A `Wallet` is anything that can sign:
+
+```ts
+interface Wallet {
+  address: string; // G… or C…
+  signTransaction?(xdr: string, networkPassphrase: string): Promise<string>;
+  signAuthEntry(entry: xdr.SorobanAuthorizationEntry, validUntilLedger: number, networkPassphrase: string): Promise<xdr.SorobanAuthorizationEntry>;
+}
+```
+
+`fromKeypair` makes one from a secret key, for scripts, servers and agents. For a browser wallet, wrap its own `signTransaction` and `signAuthEntry`. The client checks that a SEP-10 challenge comes from the desk's published signing key and only sets data, so a desk cannot trick the wallet into signing a payment.
+
+## Customer details
+
+```ts
+await kassa.customer({ first_name: 'Ada', last_name: 'Obi', email_address: 'ada@example.com' });
+```
+
+SEP-12. Desks ask for these before the first transfer.
+
+## Prices
+
+```ts
+await kassa.rate();       // { rate: '1394.88', sources: { … } }: what the price guard saw
+await kassa.quote('10');  // { sell: '10', buy: '13809.27', price, fee: '0.1' }
+```
+
+## Cash out
+
+```ts
+const t = await kassa.cashOut({ amount: '10', bankAccount: '0123456789' });
+await kassa.pay(t);                     // through Kassa's relay: the wallet needs no XLM
+await kassa.pay(t, { relay: false });   // or a plain payment from a G… account's own XLM
+const done = await kassa.wait(t.id, 'completed', { onChange: (t) => console.log(t.status) });
+```
+
+With the relay, Kassa writes the token transfer to its till and the wallet signs only that one call. Kassa checks the signed call is byte for byte the one it offered, then pays the fee. Without it, the wallet pays the transfer's muxed address (`t.payTo`), which names the transfer, so no memo can be forgotten.
+
+## Cash in
+
+```ts
+const t = await kassa.cashIn({ amount: '20000' });  // fiat
+t.moreInfo;  // the desk's page for this transfer: the bank account and reference to pay
+await kassa.wait(t.id);  // the tokens arrive in the wallet
+```
+
+## Transfers
+
+```ts
+await kassa.transfer(id);  // one transfer
+await kassa.transfers();   // this wallet's transfers, newest first
+```
+
+A `Transfer` has `id`, `kind` (`deposit` or `withdrawal`), `status`, `amountIn`, `amountOut`, `fee`, `payTo`, `stellarTx`, `message` and `moreInfo`. `wait` throws if a transfer ends as `refunded`, `expired` or `error`.
+
+| Status | Means |
+| --- | --- |
+| `incomplete` | waiting for the customer's details |
+| `pending_user_transfer_start` | waiting for the customer's payment |
+| `pending_anchor` | received; waiting for approval or the payout |
+| `pending_stellar` | sending on Stellar |
+| `pending_external` | the bank is paying |
+| `completed` | paid |
+| `refunded` / `expired` / `error` | sent back / closed unpaid / stopped for a person to look at |

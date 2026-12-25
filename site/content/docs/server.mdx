@@ -1,0 +1,74 @@
+---
+title: Run a desk
+description: "The Kassa server: commands, settings, keys and deployment."
+---
+
+A desk is one Kassa server for one Stellar token and one currency. It is a single Node process with a SQLite file, plus two contracts on Stellar: the vault and its admin guard.
+
+## Commands
+
+```sh
+npx kassa start     # set up on testnet if needed, then run the server and the practice bank
+npx kassa init      # only set up on testnet
+npx kassa server    # only run the server
+npx kassa bank      # only run the practice bank
+npx kassa demo      # add the public "try to rob this desk" practice (run init first)
+npx kassa mcp       # Kassa as tools for AI agents, see the agent guide
+npx kassa admin …   # act as the vault's quantum-safe admin
+```
+
+## What `start` makes
+
+On the first start, in `.kassa/` (or `KASSA_HOME`):
+
+| File | Holds | Who may see it |
+| --- | --- | --- |
+| `config.json` | the desk's name, URL, token, rate, fee, limits, vault, till | public: everything in it is on chain or in `stellar.toml` |
+| `secrets.json` | the server's signing, operator, session and bank keys | the server only. **None of these can raise the cap or empty the vault.** |
+| `owner.json` | the vault owner's ML-DSA-65 and Ed25519 admin keys | **move it off the server.** Only these keys change the vault's rules. |
+| `kassa.db` | transfers, customers, quotes, the payout journal | the server |
+
+On testnet everything is funded by friendbot. The defaults are a 1% fee, 1 to 500 tokens per transfer, a vault cap of 1,000 tokens a day, and automatic approval up to 100 tokens. Above that, a person approves the payout on the operator desk.
+
+## Settings
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `PORT` | `8100` | The server's port. The practice bank uses the next one. |
+| `KASSA_HOME` | `.kassa` | Where the desk keeps its files. |
+| `KASSA_URL` | `http://localhost:8100` | The public URL, written into `stellar.toml` and links. |
+| `KASSA_RATE` | from `config.json` | `market` to quote the live oracle rate through the price guard, or a fixed number of fiat per token. |
+| `KASSA_TOKEN` | practice token | `usdc` to run on Circle's testnet USDC instead of a practice token. |
+| `KASSA_MAINNET_RPC` | `https://mainnet.sorobanrpc.com` | Where the price guard reads Stellar's mainnet oracles. |
+
+`config.json` also takes `expireMinutes` (unpaid requests close after 60 minutes), `autoReturn` (money that matches no request is sent back, default on), `starterXlm` (XLM to open a brand-new customer account, default 2) and `relayFeeCap` (the most XLM the relay pays for one transfer, default 5).
+
+## The operator desk
+
+`/desk` is the screen for the desk's staff: transfers waiting for approval, the vault's balance against the books, and alarms. It opens with the desk key from `secrets.json`. On our practice desk that key is public, and [the robbery page](https://kassa.iamalikex.tech/rob) links to it.
+
+## Vault admin
+
+The owner keys never need to be on the server. From a safe machine:
+
+```sh
+export KASSA_ADMIN_KEY=owner-mldsa.pem KASSA_ADMIN_CLASSIC_KEY=S...
+npx kassa admin cap 2000          # raise the daily cap
+npx kassa admin pause             # freeze the vault
+npx kassa admin resume
+npx kassa admin sweep <to> <amount>
+npx kassa admin operator <new server key>   # after a server key is stolen
+```
+
+Each command is signed with both the ML-DSA-65 key and the Ed25519 key. [Why both](/docs/security#quantum-safe-admin).
+
+## Deploy
+
+The repo has a `Dockerfile`. Data lives in `/data`: mount a volume there.
+
+```sh
+docker build -t kassa .
+docker run -p 8080:8080 -v kassa-data:/data -e KASSA_URL=https://desk.example.com kassa
+```
+
+Our two live desks run on Fly.io, each on one shared CPU with 512 MB of memory and a 1 GB volume (`fly.toml` and `fly.usdc.toml` in the repo).

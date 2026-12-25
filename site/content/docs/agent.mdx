@@ -1,0 +1,63 @@
+---
+title: kassa mcp
+description: Let an AI agent cash out to a bank account, within a daily limit.
+---
+
+`kassa mcp` serves Kassa as tools over the [Model Context Protocol](https://modelcontextprotocol.io), on stdio. The agent gets its own Stellar wallet, and can price, cash out and track transfers at any Kassa desk.
+
+## Add it
+
+```sh
+claude mcp add kassa -- npx -y kassa mcp
+```
+
+Or in any MCP host's config:
+
+```json
+{
+  "mcpServers": {
+    "kassa": {
+      "command": "npx",
+      "args": ["-y", "kassa", "mcp"],
+      "env": { "KASSA_DESK": "https://kassa.iamalikex.tech", "KASSA_AGENT_LIMIT": "20" }
+    }
+  }
+}
+```
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `KASSA_DESK` | `https://kassa.iamalikex.tech` | The desk to use. |
+| `KASSA_AGENT_SECRET` | none | The agent wallet's secret key. Without it, a new testnet wallet is made and kept in `.kassa-agent.json` in the working folder. |
+| `KASSA_AGENT_LIMIT` | `20` | The most tokens the agent may cash out in any 24 hours. |
+
+## Tools
+
+| Tool | Does |
+| --- | --- |
+| `kassa_rate` | The desk's rate now and the oracle prices its price guard checked. |
+| `kassa_quote` | What a cash-out of `amount` tokens pays into a bank, after the fee. |
+| `kassa_wallet` | The agent's address, balances, and how much of today's limit is left. |
+| `kassa_cash_out` | Cashes out `amount` to `bank_account`. Refused above the limit. Waits until the bank is paid. |
+| `kassa_transfer` | One transfer by id. |
+| `kassa_transfers` | The agent's transfers, newest first. |
+| `kassa_practice_top_up` | Testnet only: cash in practice naira so the wallet has tokens. |
+
+## Limits
+
+Two limits stand between an agent and the money:
+
+1. **The agent's own limit.** `kassa_cash_out` counts what the agent cashed out in the last 24 hours and refuses anything above `KASSA_AGENT_LIMIT`, whatever the prompt says. The refusal comes back to the model as a tool error it can explain.
+2. **The desk's vault cap.** The vault contract pays out at most its daily cap, and no key on the server can raise it. [How](/docs/security).
+
+## An agent that pays by itself
+
+[`examples/agent.ts`](https://github.com/Alike001/kassa/blob/main/examples/agent.ts) runs a model with these tools in a plain loop. It uses Groq's free tier; any OpenAI-compatible endpoint works through `AI_BASE_URL` and `AI_MODEL`.
+
+```sh
+GROQ_API_KEY=… node examples/agent.ts "Get about ₦10,000 into bank account 0123456789."
+```
+
+On the live desk, `gpt-oss-120b` checked its wallet, read the rate, quoted six amounts until it reached ₦9,999.29, and cashed out 7.241 tokens. [The full run](https://github.com/Alike001/kassa/blob/main/deployments/agent-run.txt) and its [transaction](https://stellar.expert/explorer/testnet/tx/dc1fe7eed9fde40a2383a17630a90c42b2dfdd0af16315b834fc225d0fba8ea8).
+
+`npm run test:mcp` drives the server the way an MCP host does: it tops up, cashes out 5 with a limit of 10, and checks that a cash-out of 6 is refused.

@@ -1,0 +1,64 @@
+---
+title: Quickstart
+description: A desk of your own, then a cash-out from code, in a few minutes.
+---
+
+You need Node 22.18 or newer. Nothing to sign up for: Kassa uses Stellar's testnet and its free friendbot.
+
+## 1. Start a desk
+
+```sh
+mkdir my-desk && cd my-desk
+npx kassa start
+```
+
+The first start takes about 30 seconds. It creates testnet accounts, a practice token, the vault contract with its quantum-safe admin, and a locked till. Then it opens:
+
+- **Kassa** on `http://localhost:8100`: the anchor server, with its `stellar.toml` at `/.well-known/stellar.toml`
+- **a practice bank** on port 8101, which pays every request so you can see what happens
+
+Everything it made is kept in `.kassa/` in that folder. The next start reuses it.
+
+## 2. Cash out from code
+
+In another folder:
+
+```sh npm2yarn
+npm install kassa @stellar/stellar-sdk
+```
+
+```ts title="cash-out.ts"
+import * as S from '@stellar/stellar-sdk';
+import { Kassa, fromKeypair } from 'kassa/client';
+
+const kassa = await Kassa.connect('http://localhost:8100');
+const key = S.Keypair.random(); // a new testnet account; fund it and add the desk's token first
+await kassa.login(fromKeypair(key));
+await kassa.customer({ first_name: 'Ada', last_name: 'Obi', email_address: 'ada@example.com' });
+
+const cashOut = await kassa.cashOut({ amount: '5', bankAccount: '0123456789' });
+await kassa.pay(cashOut);                       // Kassa's relay pays the network fee
+const done = await kassa.wait(cashOut.id);      // waits until the bank is paid
+console.log(done.amountOut, done.stellarTx);
+```
+
+The account needs the desk's token before it can cash out. [`scripts/client-test.ts`](https://github.com/Alike001/kassa/blob/main/scripts/client-test.ts) does the whole thing against the live desk: a new account, a trustline, a cash-in of practice naira, then the cash-out above with 0 XLM spent.
+
+```sh
+npm run test:client                        # against https://kassa.iamalikex.tech
+npm run test:client -- http://localhost:8100
+```
+
+## 3. Give it to an agent
+
+```sh
+claude mcp add kassa -- npx -y kassa mcp
+```
+
+Then ask your assistant: *"Top up with ₦20,000 of practice money, then get about ₦10,000 into bank account 0123456789."* [More on the agent tools](/docs/agent).
+
+## Or try it without installing anything
+
+- [Cash out with a passkey wallet](https://kassa.iamalikex.tech/demo/wallet): fingerprint or face, no seed phrase, no XLM
+- [Try to rob the desk](https://kassa.iamalikex.tech/rob): we published a practice vault's real key
+- [Pay from another chain](https://usdc.kassa.iamalikex.tech/demo/cctp): testnet USDC from Arc through Circle's CCTP

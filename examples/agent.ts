@@ -24,12 +24,26 @@ const messages: Message[] = [
   { role: 'user', content: task },
 ];
 
+/** One model turn, tried again if the network drops or the free tier asks us to slow down. */
+async function ask(attempt = 0): Promise<Response> {
+  try {
+    const r = await fetch(`${BASE}/chat/completions`, {
+      method: 'POST', headers: { authorization: `Bearer ${KEY}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, messages, tools, temperature: 0 }),
+    });
+    if (r.status !== 429 || attempt >= 6) return r;
+    await new Promise((done) => setTimeout(done, 10_000));
+    return ask(attempt + 1);
+  } catch (error) {
+    if (attempt >= 3) throw error;
+    await new Promise((done) => setTimeout(done, 3_000 * (attempt + 1)));
+    return ask(attempt + 1);
+  }
+}
+
 console.log(`task: ${task}\n`);
 for (let turn = 0; turn < 12; turn++) {
-  const r = await fetch(`${BASE}/chat/completions`, {
-    method: 'POST', headers: { authorization: `Bearer ${KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, messages, tools, temperature: 0 }),
-  });
+  const r = await ask();
   if (!r.ok) throw new Error(`model answered ${r.status}: ${await r.text()}`);
   const message: Message = (await r.json()).choices[0].message;
   messages.push(message);

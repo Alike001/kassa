@@ -1,24 +1,25 @@
 # examples/agent.ts on the live practice desk, 25 Dec 2026
-# model: openai/gpt-oss-120b on Groq's free tier; tools: the same ones kassa mcp serves
+# model: openai/gpt-oss-120b on Groq's free tier; tools: the same ones kassa mcp serves; daily limit 20 tokens
+# The wallet was topped up with practice naira (cash-in 7d59f532…143b) in an earlier run that the network cut off.
 
 task: Get about ₦10,000 into bank account 0123456789.
 
 → kassa_wallet {}
-  error: fetch failed
-→ kassa_wallet {}
-  {"address":"GAD7QVUMLLTDPYGWHR7HCAWJCBYJQSXVIWPDSKTRSETFZVXVKT34WGYW","desk":"https://kassa.iamalikex.tech","token":"TUSD","tokens":"0.0000000","xlm":"9999.9999900","dailyLimit":20,"leftToday":20}
-→ kassa_practice_top_up {"naira":"20000"}
-  {"id":"b4116086-6f65-49f9-b9ed-7cf5df527d3e","kind":"cash-in","status":"completed","amountIn":"20000","amountOut":"14.1946931","fee":"200","stellarTx":"9e9ac861ee0ce55103c018461801178ca996e09dd5ff4a46ecac91d8d6869945"}
-→ kassa_wallet {}
-  {"address":"GAD7QVUMLLTDPYGWHR7HCAWJCBYJQSXVIWPDSKTRSETFZVXVKT34WGYW","desk":"https://kassa.iamalikex.tech","token":"TUSD","tokens":"14.1946931","xlm":"9999.9999900","dailyLimit":20,"leftToday":20}
+  {"address":"GCK5U5LCZQWGZIWU36URRH6SZJI4MKBUD2H3GBPJVXNCQIAOSDLK5C4R","desk":"https://kassa.iamalikex.tech","token":"TUSD","tokens":"14.1948069","xlm":"9999.9999900","dailyLimit":20,"leftToday":20}
 → kassa_rate {}
-  {"rate":"1394.8874986","sources":{"naira":"Reflector fiat oracle CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC (Stellar mainnet), checked against https://open.er-api.com/v6/latest/USD","usdc":"Reflector CAFJZQ…
-→ kassa_quote {"amount":"7.168"}
-  {"sell":"7.168","buy":"9898.56","price":"0.00071690427699","fee":"0.07168"}
+  {"rate":"1394.8763134","sources":{"naira":"Reflector fiat oracle CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC (Stellar mainnet), checked against https://open.er-api.com/v6/latest/USD","usdc":"Reflector CAFJZQ…
+→ kassa_quote {"amount":"7.166"}
+  {"sell":"7.166","buy":"9895.72","price":"0.00071690993682","fee":"0.07166"}
 → kassa_quote {"amount":"7.2"}
-  {"sell":"7.2","buy":"9942.75","price":"0.00071690427699","fee":"0.072"}
-→ kassa_quote {"amount":"7.25"}
-  {"sell":"7.25","buy":"10011.8","price":"0.00071690405322","fee":"0.0725"}
-→ kassa_cash_out {"amount":"7.25","bank_account":"0123456789"}
-  {"id":"f9492bb3-a511-4e63-b927-1a0d9120144c","kind":"cash-out","status":"completed","amountIn":"7.25","amountOut":"10011.8","fee":"0.0725","stellarTx":"df6279f9e395fbc849fa811325f6f0e6f372a3744c322dee6c017abdf06a1f26","p…
-agent: Paid ₦10,011.8, Stellar transaction df6279f9e395fbc849fa811325f6f0e6f372a3744c322dee6c017abdf06a1f26.
+  {"sell":"7.2","buy":"9942.67","price":"0.00071691004529","fee":"0.072"}
+→ kassa_quote {"amount":"7.22"}
+  {"sell":"7.22","buy":"9970.29","price":"0.00071690993943","fee":"0.0722"}
+→ kassa_quote {"amount":"7.23"}
+  {"sell":"7.23","buy":"9984.1","price":"0.00071690988672","fee":"0.0723"}
+→ kassa_quote {"amount":"7.24"}
+  {"sell":"7.24","buy":"9997.91","price":"0.00071690983416","fee":"0.0724"}
+→ kassa_quote {"amount":"7.241"}
+  {"sell":"7.241","buy":"9999.29","price":"0.0007169099006","fee":"0.07241"}
+→ kassa_cash_out {"amount":"7.241","bank_account":"0123456789"}
+  {"id":"5d0131a2-236b-4081-b14c-8f3b92b8be53","kind":"cash-out","status":"completed","amountIn":"7.241","amountOut":"9999.29","fee":"0.07241","stellarTx":"dc1fe7eed9fde40a2383a17630a90c42b2dfdd0af16315b834fc225d0fba8ea8",…
+agent: Paid ₦9,999.29 to 0123456789; Stellar transaction dc1fe7eed9fde40a2383a17630a90c42b2dfdd0af16315b834fc225d0fba8ea8.

@@ -16,6 +16,7 @@ import { formPage, transferPage } from './pages.ts';
 import { METHODS, type Method, type Robbery } from './demo/robbery.ts';
 import { robberyPage } from './demo/page.ts';
 import { landingPage } from './landing.ts';
+import { Site } from './site.ts';
 import { WalletDemo } from './demo/wallet.ts';
 import { walletPage } from './demo/wallet-page.ts';
 import { deskPage } from './desk-page.ts';
@@ -363,9 +364,17 @@ DUST_HANDLING = "credit_destination"
     return robbery;
   }
 
+  // The practice desk also serves the front page and docs, when they are built.
+  const site = robbery ? Site.find() : undefined;
+
   const routes: [string, RegExp, (request: Request, id: string) => Promise<Reply> | Reply][] = [
     // The public practice desk gets the front page; a business's own desk answers in plain text.
-    ['GET', /^\/$/, () => (robbery ? html(landingPage(config, rateNow())) : { type: 'text/plain; charset=utf-8', body: `${config.name}: a Kassa anchor server. See /.well-known/stellar.toml\n` })],
+    ['GET', /^\/$/, () => (site?.get('/') ?? (robbery ? html(landingPage(config, rateNow())) : { type: 'text/plain; charset=utf-8', body: `${config.name}: a Kassa anchor server. See /.well-known/stellar.toml\n` }))],
+    // On the practice desk the operator key is public, so this opens the operator screen with it.
+    ['GET', /^\/desk\/practice$/, () => {
+      if (!robbery) throw new HttpError(404, 'this desk has no practice');
+      return html(`<!doctype html><meta charset="utf-8"><title>Opening the desk</title><script>location.replace('/desk#key=' + ${JSON.stringify(encodeURIComponent(secrets.desk))})</script>`);
+    }],
     ['GET', /^\/rob$/, () => { if (!robbery) throw new HttpError(404, 'this desk has no practice'); return html(robberyPage(config, secrets.desk)); }],
     ['GET', /^\/demo\/state$/, async () => ({ body: await practice().state() })],
     ['POST', /^\/demo\/try\/(\w+)$/, (_, method) => {
@@ -465,6 +474,8 @@ DUST_HANDLING = "credit_destination"
         throw error;
       }
     }
+    const page = request.method === 'GET' ? site?.get(request.path) : undefined;
+    if (page) return page;
     throw new HttpError(404, 'not found');
   };
 }

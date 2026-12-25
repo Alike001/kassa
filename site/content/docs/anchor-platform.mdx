@@ -1,0 +1,41 @@
+---
+title: From Anchor Platform
+description: Point an Anchor Platform business server at Kassa, unchanged.
+---
+
+On SDF's Anchor Platform, an anchor writes a *business server*. It shows the customer's form, moves the bank money, and reports to the platform through JSON-RPC calls such as `request_offchain_funds` and `notify_onchain_funds_sent`. Anchor Platform reaches end of life after Q1 2027.
+
+Kassa answers the same calls, so that code can point at Kassa without changes:
+
+- the same signed link to your form, so your form page keeps working
+- the Platform API: `GET /transactions`, `GET /transactions/:id` and JSON-RPC on `POST /`
+- status events sent to your `POST /event`
+
+## Switch
+
+Add a `business` block to `config.json`:
+
+```json
+"business": {
+  "interactiveUrl": "https://forms.example.com",
+  "callbackUrl": "https://business.example.com",
+  "platformPort": 8085
+}
+```
+
+Then give your business server the shared secrets from `secrets.json` (`interactive`, `platform`, `callback`). Without the `platform` secret, the Platform API listens on 127.0.0.1 only.
+
+## What Kassa keeps
+
+- **It does not take your server's word for a payment.** `notify_onchain_funds_sent` is checked on the ledger. A hash already used for another transfer, or one that pays the wrong amount, is refused.
+- **Customers pay Kassa's locked till**, and Kassa records each payment itself, by exact amount and memo.
+- **Amounts stay inside Kassa's limits**, and the Stellar side must be Kassa's token.
+- **`do_stellar_payment` pays from the vault**, so even your own business server cannot move more than the daily cap.
+
+## Proof
+
+`npm run test:switch` starts SDF's reference business server from the `stellar/anchor-platform` Docker image with Kassa in the platform's place. It runs a cash-in and a cash-out from a wallet, makes a false payment claim and a vault payout, and checks the books. [Last result](https://github.com/Alike001/kassa/blob/main/deployments/ap-switch.json).
+
+For the Platform API, Kassa needs one process, about 115 MiB of memory and a SQLite file. Anchor Platform's quick-run uses three containers and about 1.2 GB. [How we measured](https://github.com/Alike001/kassa/blob/main/deployments/footprint.md).
+
+**Not supported yet:** refunds through the Platform API, SEP-6 and SEP-31 transfers, the rate and customer callbacks (Kassa answers SEP-38 and SEP-12 itself), and the older `PATCH /transactions`.
