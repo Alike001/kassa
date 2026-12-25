@@ -19,7 +19,7 @@ const STATUS: Record<string, string> = {
 };
 const show = (units: string | null) => (units ? format(BigInt(units)) : '-');
 
-const layout = (desk: string, title: string, body: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
+const layout = (desk: string, title: string, body: string, live = false) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} · Kassa</title>${FONTS}
 <style>${PAPER}
 main{max-width:560px;margin:0 auto;padding:48px 20px 80px;overflow-wrap:anywhere}
@@ -37,9 +37,34 @@ dd{margin:5px 0 0;font:15px 'Geist Mono',monospace}dd.status{font:700 26px/1.15 
 #cctp{margin-top:22px;padding-top:20px;border-top:1px dashed var(--line-2)}#cctp h2{font-size:19px;letter-spacing:-.02em;margin:0 0 6px}#cctp p{font-size:14px;color:var(--muted);margin:0 0 14px}#cctp button{width:100%;height:46px}#cctp-status{margin-top:12px!important;font-family:'Geist Mono',monospace}
 .small{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);margin:18px 4px 0}
 .small::before{content:'';flex:none;width:6px;height:6px;margin-top:7px;border-radius:50%;background:#2fa36b}
+.lab{display:block;font:500 11px 'Geist Mono',monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.status b{display:block;margin-top:4px;font:700 26px/1.15 Geist,system-ui,sans-serif;letter-spacing:-.02em}.status.good b{color:var(--paid)}.status.bad b{color:var(--refused)}
+.amounts{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin:20px 0;padding:18px;border-radius:14px;background:var(--paper-2)}
+.amounts b{display:flex;align-items:center;gap:8px;margin-top:6px;font:700 26px Geist,system-ui,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}.amounts small{font:12px 'Geist Mono',monospace;color:var(--muted)}.amounts .arrow{font-size:22px;color:var(--muted)}
+.tcoin{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--paper);font:700 14px Geist,sans-serif}
+.track{list-style:none;margin:0 0 20px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;counter-reset:s}
+.track li{position:relative;display:flex;flex-direction:column;gap:8px;font-size:12.5px;line-height:1.3;color:var(--muted)}
+.track li::before{content:'';height:4px;border-radius:4px;background:var(--line)}
+.track li.done::before{background:var(--paid)}.track li.now::before{background:linear-gradient(90deg,var(--stellar) 40%,var(--line) 40%);background-size:250% 100%;animation:fill 1.6s ease-in-out infinite}
+.track li.done,.track li.now{color:var(--ink)}.track li.now{font-weight:600}
+.track .dot{display:none}.track.failed li.now::before{background:var(--refused);animation:none}
+@keyframes fill{from{background-position:100% 0}to{background-position:0 0}}
+.sendbox{margin:0 0 8px}.send{padding:12px 0;border:0!important}.send dd{display:flex;gap:8px;align-items:center;margin:6px 0 0}
+.send code{flex:1;min-width:0;padding:11px 12px;border-radius:10px;background:var(--paper-2);border:1px solid var(--line);font:13px/1.4 'Geist Mono',monospace;overflow-wrap:anywhere}
+.cp{flex:none;height:40px;padding:0 14px;border-radius:9px;background:var(--ink);color:var(--paper);font:600 13px Geist,sans-serif}
+details.alt{margin-top:4px;font-size:13.5px}details.alt summary{cursor:pointer;color:var(--muted)}
+.txrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 0}.note{font-size:14px;color:var(--ink-2);background:var(--paper-2);padding:10px 12px;border-radius:10px}
+.live{display:flex;gap:8px;align-items:center;margin:16px 0 0;font:12px 'Geist Mono',monospace;color:var(--muted)}.live i{width:7px;height:7px;border-radius:50%;background:#2fa36b;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media (max-width:480px){.amounts{grid-template-columns:1fr}.amounts .arrow{transform:rotate(90deg);justify-self:start}.track{font-size:11px}}
+@media (prefers-reduced-motion:reduce){.track li.now::before{animation:none;background:var(--stellar)}}
 </style></head><body>${NAV}
 <main><span class="kicker">${escape(desk)}</span><h1>${escape(title)}</h1><div class="sheet">${body}</div>
-<p class="small">Run by a Kassa anchor server on Stellar testnet. Practice money only; the bank is simulated.</p></main></body></html>`;
+<p class="small">Run by a Kassa anchor server on Stellar testnet. Practice money only; the bank is simulated.</p></main>
+<script>
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;navigator.clipboard.writeText(b.dataset.copy);const t=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=t,1400)});
+${live ? `setInterval(async()=>{if(document.hidden)return;try{const h=await (await fetch(location.href,{cache:'no-store'})).text();const d=new DOMParser().parseFromString(h,'text/html');const n=d.querySelector('.sheet'),o=document.querySelector('.sheet');if(n&&o&&n.querySelector('.status').textContent!==o.querySelector('.status').textContent)o.replaceWith(n)}catch{}},4000);` : ''}
+</script></body></html>`;
 
 const field = (name: string, label: string, type = 'text') =>
   `<label for="${name}">${label}</label><input id="${name}" name="${name}" type="${type}" required>`;
@@ -57,22 +82,44 @@ ${cashOut ? field('bank_account', 'Bank account number') : ''}
 <button>Continue</button></form>`);
 }
 
+/** The steps a transfer goes through, and which SEP-24 statuses mean each step is under way. */
+const STEPS = {
+  withdrawal: [['Send your payment', ['pending_user_transfer_start', 'incomplete']], ['Seen on Stellar', ['pending_anchor', 'pending_stellar']], ['Bank is paying', ['pending_external']], ['Paid to your bank', ['completed']]],
+  deposit: [['Pay by bank transfer', ['pending_user_transfer_start', 'incomplete']], ['Bank payment matched', ['pending_anchor', 'pending_external']], ['Sending on Stellar', ['pending_stellar', 'pending_trust']], ['In your wallet', ['completed']]],
+} as const;
+const DONE = ['completed', 'refunded', 'expired', 'error'];
+const USDC_MARK = '<svg width="26" height="26" viewBox="0 0 32 32" aria-label="USDC"><circle cx="16" cy="16" r="16" fill="#2775CA"/><path fill="#fff" d="M20.4 18.3c0-2.3-1.4-3.1-4.2-3.5-2-.3-2.4-.8-2.4-1.7s.7-1.5 2-1.5c1.2 0 1.9.4 2.2 1.4.1.2.3.3.5.3h1.1c.3 0 .5-.2.5-.5-.3-1.5-1.5-2.6-3-2.8V8.5c0-.3-.2-.5-.6-.5h-1c-.3 0-.5.2-.6.5V10c-2 .3-3.3 1.6-3.3 3.3 0 2.2 1.3 3 4.1 3.4 1.9.3 2.5.7 2.5 1.8 0 1-.9 1.7-2.2 1.7-1.7 0-2.3-.7-2.5-1.7 0-.3-.3-.4-.5-.4h-1.2c-.3 0-.5.2-.5.5.3 1.7 1.3 2.8 3.4 3.1v1.5c0 .3.2.5.6.5h1c.3 0 .5-.2.6-.5v-1.5c2-.3 3.4-1.7 3.4-3.4z"/><path fill="#fff" d="M12.8 25.2c-5.2-1.9-7.9-7.7-6-12.8 1-2.8 3.2-5 6-6 .3-.1.4-.4.4-.7v-.9c0-.3-.1-.5-.4-.5h-.2C6.4 6.3 2.9 13.2 4.9 19.4c1.2 3.7 4.1 6.6 7.8 7.8.3.1.6 0 .6-.3.1-.1.1-.2.1-.4v-.9c0-.2-.2-.4-.6-.4zm6.4-20.9c-.3-.1-.6 0-.6.3-.1.1-.1.2-.1.4v.9c0 .3.2.5.4.7 5.2 1.9 7.9 7.7 6 12.8-1 2.8-3.2 5-6 6-.3.1-.4.4-.4.7v.9c0 .3.1.5.4.5h.2c6.2-2 9.7-8.9 7.7-15.1-1.2-3.8-4.1-6.6-7.6-7.6z"/></svg>';
+const NGN_MARK = '<svg width="30" height="20" viewBox="0 0 3 2" aria-label="Nigerian naira" style="border-radius:3px"><rect width="3" height="2" fill="#008751"/><rect x="1" width="1" height="2" fill="#fff"/></svg>';
+const big = (units: string | null) => (units ? Number(format(BigInt(units))).toLocaleString('en-US', { maximumFractionDigits: 7 }) : '-');
+const coin = (code: string) => (code === 'USDC' ? USDC_MARK : code === 'NGN' ? NGN_MARK : `<span class="tcoin">$</span>`);
+
 export function transferPage(config: Config, t: Transfer) {
   const waiting = t.status === 'pending_user_transfer_start';
-  const rows: [label: string, value: string, tx?: boolean][] = [
-    ['Status', STATUS[t.status] ?? t.status.replaceAll('_', ' ')],
-    ['You pay', `${show(t.amount_in)} ${t.kind === 'deposit' ? config.fiat.code : config.token.code}`],
-    ['You get', `${show(t.amount_out)} ${t.kind === 'deposit' ? config.token.code : config.fiat.code}`],
-  ];
-  if (waiting && t.kind === 'deposit') rows.push(['Pay by bank transfer with reference', bankReference(t.n)]);
-  if (waiting && t.kind === 'withdrawal') {
-    rows.push(['Send to', S.encodeMuxedAccountToAddress(S.encodeMuxedAccount(config.till, String(t.n)))],
-      ['Or, if your wallet needs a memo', `${config.till} with memo ${t.n}`],
-      ['Or, from a contract wallet', S.encodeMuxedContractAddress(config.vault, String(t.n))]);
+  const cashOut = t.kind === 'withdrawal';
+  const payCode = cashOut ? config.token.code : config.fiat.code;
+  const getCode = cashOut ? config.fiat.code : config.token.code;
+  const steps = STEPS[cashOut ? 'withdrawal' : 'deposit'];
+  const failed = ['refunded', 'expired', 'error'].includes(t.status);
+  const at = t.status === 'completed' ? steps.length : Math.max(0, steps.findIndex(([, ss]) => (ss as readonly string[]).includes(t.status)));
+  const tracker = `<ol class="track${failed ? ' failed' : ''}">${steps.map(([label], i) => {
+    const state = i < at ? 'done' : i === at && !failed ? 'now' : '';
+    return `<li class="${state}"><span class="dot"></span><span>${escape(label)}</span></li>`;
+  }).join('')}</ol>`;
+  const copyRow = (label: string, value: string) => `<div class="send"><dt>${escape(label)}</dt><dd><code>${escape(value)}</code><button type="button" class="cp" data-copy="${escape(value)}">Copy</button></dd></div>`;
+  let send = '';
+  if (waiting && !cashOut) send = copyRow('Pay by bank transfer with reference', bankReference(t.n));
+  if (waiting && cashOut) {
+    send = copyRow(`Send exactly ${show(t.amount_in)} ${payCode} to`, S.encodeMuxedAccountToAddress(S.encodeMuxedAccount(config.till, String(t.n))))
+      + `<details class="alt"><summary>Wallet can't send to an M… address?</summary>${copyRow('Send to', config.till)}${copyRow('With memo', String(t.n))}${copyRow('Or, from a contract wallet', S.encodeMuxedContractAddress(config.vault, String(t.n)))}</details>`;
   }
-  if (t.message) rows.push(['Note', t.message]);
-  if (t.stellar_tx) rows.push(['Stellar transaction', t.stellar_tx, true]);
-  const crossChain = waiting && t.kind === 'withdrawal' && config.token.code === 'USDC' && config.token.issuer === USDC_ISSUER;
-  return layout(config.name, t.kind === 'deposit' ? 'Cash in' : 'Cash out',
-    `<dl>${rows.map(([k, v, isTx]) => `<div><dt>${escape(k)}</dt><dd${k === 'Status' ? ' class="status"' : ''}>${isTx ? txLink(v) : escape(v)}</dd></div>`).join('')}</dl>${crossChain ? cctpBlock(t) : ''}`);
+  const crossChain = waiting && cashOut && config.token.code === 'USDC' && config.token.issuer === USDC_ISSUER;
+  const body = `<div class="status ${failed ? 'bad' : t.status === 'completed' ? 'good' : ''}"><span class="lab">Status</span><b>${escape(STATUS[t.status] ?? t.status.replaceAll('_', ' '))}</b></div>
+<div class="amounts"><div><span class="lab">You pay</span><b>${coin(payCode)} ${big(t.amount_in)}</b><small>${payCode}</small></div><span class="arrow" aria-hidden>→</span><div><span class="lab">You get</span><b>${coin(getCode)} ${big(t.amount_out)}</b><small>${getCode}${t.fee ? ` · fee ${show(t.fee)} ${config.token.code}` : ''}</small></div></div>
+${tracker}
+${send ? `<dl class="sendbox">${send}</dl>` : ''}
+${t.message ? `<p class="note">${escape(t.message)}</p>` : ''}
+${t.stellar_tx ? `<p class="txrow"><span class="lab">Stellar transaction</span>${txLink(t.stellar_tx)}</p>` : ''}
+${crossChain ? cctpBlock(t) : ''}
+${DONE.includes(t.status) ? '' : '<p class="live"><i></i>This page updates by itself.</p>'}`;
+  return layout(config.name, cashOut ? 'Cash out' : 'Cash in', body, !DONE.includes(t.status));
 }
