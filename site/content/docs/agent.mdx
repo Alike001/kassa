@@ -3,16 +3,68 @@ title: kassa mcp
 description: Let an AI agent cash out to a bank account, within a daily limit.
 ---
 
-`kassa mcp` serves Kassa as tools over the [Model Context Protocol](https://modelcontextprotocol.io), on stdio. The agent gets its own Stellar wallet, and can price, cash out and track transfers at any Kassa desk.
+`kassa mcp` serves Kassa as tools over the [Model Context Protocol](https://modelcontextprotocol.io), the standard most AI agents use, both hosted over HTTP and locally on stdio. The agent gets its own Stellar wallet, and can price, cash out and track transfers at any Kassa desk.
 
 ## Add it
 
+Kassa works with any agent that speaks MCP: Claude, Cursor, VS Code, Gemini CLI, Codex, ChatGPT and others. There are two ways in.
+
+### Hosted: paste one URL
+
+`https://kassa.iamalikex.tech/mcp` serves the same tools over Streamable HTTP. Each connection gets its own testnet wallet and a limit of 20 tokens a day. Nothing to install and no key. Open the URL in a browser for a copy-paste page.
+
+<Tabs items={['Claude Code', 'Cursor', 'VS Code', 'Gemini CLI', 'ChatGPT, claude.ai', 'Any client']}>
+<Tab value="Claude Code">
+```sh
+claude mcp add --transport http kassa https://kassa.iamalikex.tech/mcp
+```
+</Tab>
+<Tab value="Cursor">
+In `~/.cursor/mcp.json`:
+```json
+{ "mcpServers": { "kassa": { "url": "https://kassa.iamalikex.tech/mcp" } } }
+```
+</Tab>
+<Tab value="VS Code">
+In `.vscode/mcp.json`:
+```json
+{ "servers": { "kassa": { "type": "http", "url": "https://kassa.iamalikex.tech/mcp" } } }
+```
+</Tab>
+<Tab value="Gemini CLI">
+In `~/.gemini/settings.json`:
+```json
+{ "mcpServers": { "kassa": { "httpUrl": "https://kassa.iamalikex.tech/mcp" } } }
+```
+</Tab>
+<Tab value="ChatGPT, claude.ai">
+Add a custom connector (in ChatGPT, under developer mode) with the URL `https://kassa.iamalikex.tech/mcp`.
+</Tab>
+<Tab value="Any client">
+Any MCP client that supports Streamable HTTP: point it at `https://kassa.iamalikex.tech/mcp`. Replies are plain JSON; the session id comes back in `Mcp-Session-Id`.
+</Tab>
+</Tabs>
+
+### Local: run it yourself (stdio)
+
+The agent's wallet key stays on your machine, and you choose the desk and the limit.
+
+<Tabs items={['Claude Code', 'Codex', 'Cursor, Gemini, VS Code', 'Any client']}>
+<Tab value="Claude Code">
 ```sh
 claude mcp add kassa -- npx -y kassa-kit mcp
 ```
-
-Or in any MCP host's config:
-
+</Tab>
+<Tab value="Codex">
+In `~/.codex/config.toml`:
+```toml
+[mcp_servers.kassa]
+command = "npx"
+args = ["-y", "kassa-kit", "mcp"]
+```
+</Tab>
+<Tab value="Cursor, Gemini, VS Code">
+In the client's MCP config (`mcpServers`; VS Code calls it `servers`):
 ```json
 {
   "mcpServers": {
@@ -24,6 +76,11 @@ Or in any MCP host's config:
   }
 }
 ```
+</Tab>
+<Tab value="Any client">
+Run `npx -y kassa-kit mcp` as a stdio server, with the variables below.
+</Tab>
+</Tabs>
 
 | Variable | Default | What it does |
 | --- | --- | --- |
