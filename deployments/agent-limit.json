@@ -1,0 +1,33 @@
+{
+  "ran": "2026-12-25T21:48:16.721Z",
+  "network": "testnet",
+  "desk": "http://localhost:8250",
+  "agentWallet": {
+    "address": "CDMZJ3JMVSHHBJRF3H64ZPF36IEKQQAHJCNEHEIZIOCTHR5TZLJWFNYT",
+    "kind": "OpenZeppelin smart account (stellar-accounts v0.8.0) via Smart Account Kit; Ed25519 agent key on a rule scoped to the token, guarded by the spending-limit policy",
+    "spendingLimitPolicy": "CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5",
+    "limit": "20 TUSD per 17,280 ledgers (about a day)"
+  },
+  "topUp": {
+    "tokens": "35.4918017",
+    "tx": "97560c324800155d5ca58940033a94133448bb35b5c84aecb2aa7283abf4e17e"
+  },
+  "withinLimit": {
+    "amount": "5",
+    "naira": "6903.7",
+    "tx": "ce4be482da5079ae3b16c4e06c905c685e42dd7b0e6a8511d212f46c993a5cbb",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/ce4be482da5079ae3b16c4e06c905c685e42dd7b0e6a8511d212f46c993a5cbb"
+  },
+  "overLimitThroughKassa": {
+    "amount": "30",
+    "refused": "the network would refuse this transfer: the signature does not match this transfer or account"
+  },
+  "overLimitForcedOnChain": {
+    "amount": "30",
+    "result": "FAILED",
+    "tx": "539916077fbe67313f27493ec33d232b99a8b915092bc0eb08256edb9230a60c",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/539916077fbe67313f27493ec33d232b99a8b915092bc0eb08256edb9230a60c",
+    "note": "sent straight to the network with the agent key, no Kassa involved; the policy failed it"
+  },
+  "walletBalanceAfter": "30.4918017"
+}

@@ -98,7 +98,7 @@ export class Relay {
     try {
       tx = await rpc.prepareTransaction(draft);
     } catch (error) {
-      throw new HttpError(400, `the network would refuse this transfer: ${plain(String(error))}`);
+      throw new HttpError(400, `the network would refuse this transfer: ${plain(String(error) + await simulationErrors(draft))}`);
     }
     const cap = parse(this.#config.relayFeeCap ?? '5');
     if (BigInt(tx.fee) > cap) {
@@ -162,8 +162,29 @@ export class Relay {
   }
 }
 
+/** The error codes in a failed simulation's events, e.g. a smart wallet's own policy refusing. */
+async function simulationErrors(tx: S.Transaction): Promise<string> {
+  try {
+    const sim = await rpc.simulateTransaction(tx);
+    if (!S.rpc.Api.isSimulationError(sim)) return '';
+    const events = (sim.events ?? []).map((e) => e.toXDR('base64')).map((x) => S.xdr.DiagnosticEvent.fromXDR(x, 'base64'));
+    const codes = new Set<number>();
+    for (const e of events) {
+      const body = (e as any).event?.body?.v0 ?? (e as any).event()?.body()?.v0();
+      const topics = body?.topics ?? (typeof body?.topics === 'function' ? body.topics() : []);
+      for (const t of topics ?? []) {
+        const code = (t as any).error?.contractCode ?? (t as any).error?.contract;
+        if (typeof code === 'number') codes.add(code);
+      }
+    }
+    return [...codes].map((c) => ` Error(Contract, #${c})`).join('');
+  } catch { return ''; }
+}
+
 /** Network errors as a person can read them. */
 export function plain(error: string) {
+  // OpenZeppelin's spending-limit policy (errors 3220–3227): the wallet itself refused.
+  if (/Error\(Contract, #322[0-7]\)|SpendingLimit/.test(error)) return "the wallet's own spending-limit policy refused it: that is over the wallet's daily limit";
   if (/Error\(Auth, InvalidAction\)|InvalidAction/.test(error)) return 'the signature does not match this transfer or account';
   if (/Error\(Contract, #10\)|balance|insufficient/i.test(error)) return 'there are not enough tokens in the account';
   if (/expired|ExpirationLedger/i.test(error)) return 'the signature has expired, sign again';
