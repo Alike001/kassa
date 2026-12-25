@@ -1,0 +1,41 @@
+# Kassa: notes for agents
+
+Kassa is a self-hosted Stellar anchor server (bank money ↔ Stellar tokens) plus a client (`kassa-kit/client`) and MCP tools (`kassa-kit mcp`). Testnet only; the bank and KYC are simulated.
+
+## Run
+
+Node 22.18+ (Node 24 recommended: it runs the TypeScript directly). No env vars, no keys needed.
+
+```sh
+npm install
+npm start            # first start ~30 s: makes a testnet token, vault, till; opens :8100 and a practice bank on :8101
+```
+
+## Check
+
+```sh
+npm test             # offline, ~5 s, 58 tests
+npm run typecheck
+npm run test:client  # live, against https://kassa.iamalikex.tech
+npm run test:mcp     # live, MCP tools including the daily-limit refusal
+```
+
+Each live script writes its result with transaction hashes to `deployments/`.
+
+## Use from an agent
+
+- Hosted MCP (Streamable HTTP): `https://kassa.iamalikex.tech/mcp`. Each session gets its own testnet wallet, limit 20 tokens a day.
+- Local (stdio): `npx -y kassa-kit mcp`. Env: `KASSA_DESK`, `KASSA_AGENT_LIMIT` (default 20), `KASSA_AGENT_SECRET`.
+- Tools: `kassa_rate`, `kassa_quote`, `kassa_wallet`, `kassa_practice_top_up` (1–500 tokens of practice naira), `kassa_cash_out` (1–500 tokens), `kassa_transfer`, `kassa_transfers`.
+
+## Layout
+
+- `src/` server; `src/client.ts` the client; `src/mcp.ts` the tools; `src/demo/` the practice pages and `/demo/run`, `/demo/agent`, `/mcp`
+- `contracts/` Soroban vault and the ML-DSA-65 + Ed25519 guard (`cargo test`)
+- `site/` front page and docs (Fumadocs, `npx next build` → `site/out`, served by the server); see `site/AGENTS.md`
+- `scripts/` live tests; `deployments/` their last results
+
+## Rules
+
+- Every claim on the site or in the README must link to a record in `deployments/` or a testnet transaction.
+- Never commit `.kassa/`, `.kassa-agent.json` or any key.

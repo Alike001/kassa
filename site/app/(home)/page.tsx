@@ -6,12 +6,12 @@ import { account, contract, npm, repo, short, tx, usdcDesk } from '@/lib/shared'
 
 // Every hash and address below is a real Stellar testnet record from deployments/ in the repo.
 const RUNS = {
-  kill: 'ff96fce734a555b428a967525823df84648d28d3f939bf5c316e223f1ce6c0e8',
+  kill: '63a3287c9298d8e84931a29be9dd04d1b157afbda778309d38aa3c1ef1dbc63f',
   mint: '06916ce530a4e16a64e94d9537c558711a237c7cd2391b3985573d2831494751',
-  returned: 'f8e97936836eb0db7d26c059f41db6af78dd5dd43ceb697d52de068eab5a2a61',
-  refused: '5c2bbdbcdee7560ca6d2fba72b095a8004899eefbe4e10168313611314a57ed2',
-  freeze: '7e348297f360a2e9e0726dab5a97eedfc3d3de7e1dd96e5d61437055a4f0e97f',
-  lie: 'af2523dbccf200b7f983675ce6ae2e664e16c9efa9171000d99a48cdbb1e26ad',
+  returned: '805957d97f48126302257cfc730a9eac133e02bb7703977ec56f6525641dd6ff',
+  refused: 'fc3a90b89acf0923bd22468272e968a8e108ea62dab307299aaea6d49995777c',
+  freeze: '199b95bca68eff166bdfee54e11f39fcfa91171b39ca014d6daad26222205a77',
+  lie: '223f254e6af4ed8ab201be66e79b76d7ff7e2e0810c36da1b53567d0d9591b26',
   relay: '92452b9c14600b9d0e1c63ce4a0227c965111e8efdb10be15735fc66cd9437b2',
   agent: 'dc1fe7eed9fde40a2383a17630a90c42b2dfdd0af16315b834fc225d0fba8ea8',
   guardRefused: 'efe520a9da7bc311df4d40f12a9eb1db0dfba00b3620ad589f4581e8ea8189f0',
@@ -73,7 +73,7 @@ const FEATURES: Feature[] = [
   { name: 'No seed phrase', badge: 'tested', problem: <>A seed phrase is one more thing a new user can lose. Stellar&apos;s answer is smart wallets with passkeys. {ext('https://developers.stellar.org/docs/build/apps/smart-wallets', 'Stellar docs')}</>, fix: 'Passkey wallets sign in with SEP-45: fingerprint, face or screen lock. OpenZeppelin smart accounts work too.', proof: <>{ext(contract(ADDR.passkey), `wallet ${short(ADDR.passkey)}`)} · {ext(file('smart-wallet.json'), 'smart-wallet.json')}</> },
   { name: 'No XLM for fees', badge: 'tested', problem: <>Every Stellar transaction pays its fee in XLM, which a new wallet does not have. {ext('https://developers.stellar.org/docs/learn/fundamentals/fees-resource-limits-metering', 'Stellar docs')}</>, fix: 'The wallet signs one transfer that Kassa wrote. Kassa checks it byte for byte and pays the fee.', proof: <>{ext(tx(RUNS.relay), `tx ${short(RUNS.relay)}`)} · {ext(file('client.json'), '0 XLM spent')}</> },
   { name: 'USDC from other chains', badge: 'tested', problem: <>USDC can now cross into Stellar by Circle&apos;s CCTP, and a draft standard asks anchors to take it. {ext('https://github.com/stellar/stellar-protocol/discussions/2032', '#2032')}</>, fix: 'Burn on Arc, Base or Ethereum; Kassa mints on Stellar and pays the bank. Arc is run end to end.', proof: <>{ext(tx(RUNS.mint), `mint ${short(RUNS.mint)}`)} · {ext(`${usdcDesk}/demo/cctp`, 'USDC desk')}</> },
-  { name: 'A capped vault', badge: 'tested', problem: <>A server&apos;s hot key is the usual way a desk gets emptied: one stolen key, and the thief takes everything.</>, fix: 'A Soroban vault pays at most a daily cap, never the same id twice, and freezes itself on a payout the books did not ask for.', proof: <>{ext(tx(RUNS.refused), 'thief stopped at the cap')} · {ext(tx(RUNS.freeze), 'frozen in 9.6 s')}</> },
+  { name: 'A capped vault', badge: 'tested', problem: <>A server&apos;s hot key is the usual way a desk gets emptied: one stolen key, and the thief takes everything.</>, fix: 'A Soroban vault pays at most a daily cap, never the same id twice, and freezes itself on a payout the books did not ask for.', proof: <>{ext(tx(RUNS.refused), 'thief stopped at the cap')} · {ext(tx(RUNS.freeze), 'frozen in 14 s')}</> },
   { name: 'Quantum-safe admin', badge: 'tested', problem: <>SDF moved post-quantum account signers to Q1 2027. Keys that guard money for years need them first. {ext('https://stellar.org/blog/foundation-news/stellars-quantum-preparedness-update', 'stellar.org')}</>, fix: 'Changing the vault needs an ML-DSA-65 signature and an Ed25519 signature together (Protocol 30).', proof: <>{ext(contract(ADDR.guard), `guard ${short(ADDR.guard)}`)} · {ext(tx(RUNS.guardRefused), 'stolen key refused')}</> },
   { name: 'A price guard', badge: 'live', problem: <>A desk that quotes a stale or wrong rate pays out too much, and nobody notices until the money is gone.</>, fix: 'Every quote is checked against Reflector\'s oracle and a second source. Kassa stops quoting if they disagree or go stale.', proof: <><a href="/prices">/prices · what it sees right now</a></> },
   { name: 'An address per payment', badge: 'tested', problem: <>Payments sent without the right memo get stuck at exchanges and anchors. {ext('https://developers.stellar.org/docs/learn/encyclopedia/transactions-specialized/pooled-accounts-muxed-accounts-memos', 'Stellar docs')}</>, fix: 'Each cash-out gets its own muxed address, so there is no memo to forget.', proof: <>{ext(file('cctp.json'), 'muxed recipient in cctp.json')}</> },
@@ -328,7 +328,7 @@ export default function HomePage() {
             <div className="stat"><b>86<small>/ 86</small></b><span>Stellar&apos;s official anchor tests, SEP-1, 10, 12, 24 and 38</span></div>
             <div className="stat"><b>115<small>MiB</small></b><span>one process, against about 1.2 GB in 3 containers for Anchor Platform</span></div>
             <div className="stat"><b>0<small>XLM</small></b><span>a customer needs to cash out: Kassa&apos;s relay pays the fee</span></div>
-            <div className="stat"><b>9.6<small>s</small></b><span>from a stolen-key theft to the vault frozen</span></div>
+            <div className="stat"><b>14<small>s</small></b><span>from a stolen-key theft to the vault frozen</span></div>
           </div>
           <div className="ptable">
             <div className="tr th"><span>What we did</span><span>Result</span><span>Transaction</span></div>

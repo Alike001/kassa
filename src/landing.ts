@@ -10,13 +10,13 @@ const naira = (n: number) => '₦' + n.toLocaleString('en-NG', { minimumFraction
 
 // Real runs on testnet: deployments/robbery.json (25 Dec 2026) and deployments/cctp.json.
 const RUNS = {
-  kill: 'ff96fce734a555b428a967525823df84648d28d3f939bf5c316e223f1ce6c0e8',
+  kill: '63a3287c9298d8e84931a29be9dd04d1b157afbda778309d38aa3c1ef1dbc63f',
   mint: '06916ce530a4e16a64e94d9537c558711a237c7cd2391b3985573d2831494751',
   burn: '0x0794617abac74c60c3ead76013cf0bbad80687e3b1a862b9f20c76850ce102b2',
-  returned: 'f8e97936836eb0db7d26c059f41db6af78dd5dd43ceb697d52de068eab5a2a61',
-  refused: '5c2bbdbcdee7560ca6d2fba72b095a8004899eefbe4e10168313611314a57ed2',
-  freeze: '7e348297f360a2e9e0726dab5a97eedfc3d3de7e1dd96e5d61437055a4f0e97f',
-  lie: 'af2523dbccf200b7f983675ce6ae2e664e16c9efa9171000d99a48cdbb1e26ad',
+  returned: '805957d97f48126302257cfc730a9eac133e02bb7703977ec56f6525641dd6ff',
+  refused: 'fc3a90b89acf0923bd22468272e968a8e108ea62dab307299aaea6d49995777c',
+  freeze: '199b95bca68eff166bdfee54e11f39fcfa91171b39ca014d6daad26222205a77',
+  lie: '223f254e6af4ed8ab201be66e79b76d7ff7e2e0810c36da1b53567d0d9591b26',
 };
 
 export function landingPage(config: Config, rate: string): string {
@@ -196,7 +196,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;padding-top:22px;p
 <div class="tile reveal"><div class="top"><h4>Cash-out KASSA-9</h4>${pill('ok', 'Paid once')}</div><p>Server killed in the middle of the bank payout, then restarted. The bank paid one time.</p>${link(RUNS.kill)}</div>
 <div class="tile reveal"><div class="top"><h4>1 USDC from Arc</h4>${pill('ok', 'Paid ₦1,485')}</div><p>Burned on Arc, minted on Stellar by Circle, paid to the bank. No Stellar wallet used.</p>${link(RUNS.mint)}</div>
 <div class="tile reveal"><div class="top"><h4>9.99 sent for 10.00</h4>${pill('ok', 'Returned')}</div><p>The wrong amount matched no request, so Kassa held it and sent it back by itself.</p>${link(RUNS.returned)}</div>
-<div class="tile reveal"><div class="top"><h4>Stolen key asks for 10,000</h4>${pill('no', 'Capped')}</div><p>The vault let 1,000 out, refused the rest, and was frozen 9.6 seconds later.</p>${link(RUNS.refused)}</div>
+<div class="tile reveal"><div class="top"><h4>Stolen key asks for 10,000</h4>${pill('no', 'Capped')}</div><p>The vault let 1,000 out, refused the rest, and was frozen 14 seconds later.</p>${link(RUNS.refused)}</div>
 <div class="tile reveal"><div class="top"><h4>Paid 1, claimed 30</h4>${pill('no', 'Refused')}</div><p>Kassa reads the real payment on chain. A wallet's claim is never trusted.</p>${link(RUNS.lie)}</div>
 <div class="tile reveal"><div class="top"><h4>Replayed sign-in</h4>${pill('no', 'Refused')}</div><p>A used login challenge was sent again: "this challenge was already used".</p><span class="hash">no transaction · refused at login</span></div>
 </div>
@@ -206,7 +206,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;padding-top:22px;p
 <div class="figs">
 <div><span class="lab">Memory</span><b>115 MiB</b><small>one process, against about 1,167 MiB in 3 containers for the Anchor Platform setup it replaces</small></div>
 <div><span class="lab">Official tests</span><b>86 / 86</b><small>SDF's own anchor test suite, passed on this server</small></div>
-<div><span class="lab">To freeze a thief</span><b>9.6 s</b><small>from the first refused withdrawal to the vault being paused</small></div>
+<div><span class="lab">To freeze a thief</span><b>14 s</b><small>from the first refused withdrawal to the vault being paused</small></div>
 <div><span class="lab">XLM the customer needs</span><b>0</b><small>Kassa pays the network fee and opens new accounts</small></div>
 </div>
 </div></section>

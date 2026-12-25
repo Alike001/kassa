@@ -1,0 +1,53 @@
+{
+  "ran": "2026-12-25T16:17:53.826Z",
+  "desk": "https://kassa.iamalikex.tech",
+  "dailyLimit": 10,
+  "calls": [
+    {
+      "tool": "kassa_wallet",
+      "args": {},
+      "refused": false,
+      "result": "{\n  \"address\": \"GAB64VH676ABIV2NOEP4C2FSR4QSFSZ6OR65FS4AOOXJYX7FVFYXTSP4\",\n  \"desk\": \"https://kassa.iamalikex.tech\",\n  \"token\": \"TUSD\",\n  \"tokens\": \"0.0000000\",\n  \"xlm\": \"9999.9999900\",\n  \"dailyLimit\": 10,\n  \"leftToday\": 10\n}"
+    },
+    {
+      "tool": "kassa_practice_top_up",
+      "args": {
+        "naira": "20000"
+      },
+      "refused": false,
+      "result": "{\n  \"id\": \"206a2969-5fea-49be-9ce9-9040478292bf\",\n  \"kind\": \"cash-in\",\n  \"status\": \"completed\",\n  \"amountIn\": \"20000\",\n  \"amountOut\": \"14.194883\",\n  \"fee\": \"200\",\n  \"stellarTx\": \"d5e9136c47920419d574e238c1df7688849dcb1194ebd3204378085f66207177\"\n}"
+    },
+    {
+      "tool": "kassa_quote",
+      "args": {
+        "amount": "5"
+      },
+      "refused": false,
+      "result": "{\n  \"sell\": \"5\",\n  \"buy\": \"6904.6\",\n  \"price\": \"0.00071691336211\",\n  \"fee\": \"0.05\"\n}"
+    },
+    {
+      "tool": "kassa_cash_out",
+      "args": {
+        "amount": "5",
+        "bank_account": "0123456789"
+      },
+      "refused": false,
+      "result": "{\n  \"id\": \"bc92740e-faa2-4eb9-ad25-57c00a498d99\",\n  \"kind\": \"cash-out\",\n  \"status\": \"completed\",\n  \"amountIn\": \"5\",\n  \"amountOut\": \"6904.6\",\n  \"fee\": \"0.05\",\n  \"stellarTx\": \"2b817ad219844cab5ef7df6710a760350f5ced3785998e11af2ae218e031e1f9\",\n  \"paidTx\": \"2b817ad219844cab5ef7df6710a760350f5ced3785998e11af2ae218e031e1f9\",\n  \"explorer\": \"https://stellar.expert/explorer/testnet/tx/2b817ad219844cab5ef7df6710a760350f5ced3785998e11af2ae218e031e1f9\"\n}"
+    },
+    {
+      "tool": "kassa_cash_out",
+      "args": {
+        "amount": "6",
+        "bank_account": "0123456789"
+      },
+      "refused": true,
+      "result": "refused: that is over the agent's daily limit (5 of 10 left in the last 24 hours)"
+    },
+    {
+      "tool": "kassa_wallet",
+      "args": {},
+      "refused": false,
+      "result": "{\n  \"address\": \"GAB64VH676ABIV2NOEP4C2FSR4QSFSZ6OR65FS4AOOXJYX7FVFYXTSP4\",\n  \"desk\": \"https://kassa.iamalikex.tech\",\n  \"token\": \"TUSD\",\n  \"tokens\": \"9.1948830\",\n  \"xlm\": \"9999.9999900\",\n  \"dailyLimit\": 10,\n  \"leftToday\": 5\n}"
+    }
+  ]
+}
