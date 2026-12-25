@@ -4,7 +4,7 @@
 // a real wallet would write itself.
 import type { Config } from '../config.ts';
 import { parse, format } from '../money.ts';
-import { FONTS, NAV, PAPER } from '../paper.ts';
+import { CHIP_JS, FONTS, NAV, PAPER } from '../paper.ts';
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const naira = (amount: string) => Number(amount).toLocaleString('en-NG');
@@ -137,7 +137,8 @@ ${steps.map(([id, title, text, label, solves], i) => `<section class="entry${i ?
 const $ = (id) => document.getElementById(id);
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
 const bytes = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
-const tx = (hash) => '<a href="https://stellar.expert/explorer/testnet/tx/' + hash + '" target="_blank" rel="noopener">' + hash.slice(0, 10) + '…</a>';
+${CHIP_JS}
+const tx = (hash) => chip(hash);
 const saved = JSON.parse(localStorage.getItem('kassa-wallet') || 'null');
 let wallet = saved, session = sessionStorage.getItem('kassa-session');
 
@@ -170,7 +171,7 @@ async function until(id, wanted) {
 }
 async function refresh() {
   if (!wallet) return;
-  $('address').innerHTML = '<a href="https://stellar.expert/explorer/testnet/contract/' + wallet.address + '" target="_blank" rel="noopener">' + wallet.address + '</a>';
+  $('address').innerHTML = 'Wallet ' + chip(wallet.address, 'contract');
   const held = await call('/demo/wallet/balances?address=' + wallet.address).catch(() => null);
   if (held) { $('tokens').textContent = held['${token}']; $('xlm').textContent = held.XLM; }
 }
@@ -271,7 +272,7 @@ step('out', async (say) => {
 });
 
 // "Run it for me": the desk runs a cash-in and cash-out on itself with kassa-kit/client.
-const txLink = (hash) => '<a href="https://stellar.expert/explorer/testnet/tx/' + hash + '" target="_blank" rel="noopener">' + hash.slice(0, 8) + '… ↗</a>';
+const txLink = tx;
 async function watch(id) {
   $('feed').hidden = false;
   $('feed').scrollIntoView({ behavior: 'smooth', block: 'start' });

@@ -10,6 +10,8 @@ primary_region = "lhr"
   KASSA_URL = "https://usdc.kassa.iamalikex.tech"
   KASSA_TOKEN = "usdc"
   KASSA_RATE = "market"
+  # Header links go to the main site: docs and the practice pages live there.
+  KASSA_SITE_URL = "https://kassa.iamalikex.tech"
 
 # No robbery practice here: that lives on the main desk.
 [processes]

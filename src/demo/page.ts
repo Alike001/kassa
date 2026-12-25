@@ -1,7 +1,7 @@
 // The "try to rob this desk" page. Plain HTML, CSS and a little script that
 // reads /demo/state. Design: a ruled cash book with red rubber stamps.
 import type { Config } from '../config.ts';
-import { FONTS, NAV, PAPER } from '../paper.ts';
+import { CHIP_JS, FONTS, NAV, PAPER } from '../paper.ts';
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -21,37 +21,39 @@ export function robberyPage(config: Config, deskKey: string): string {
 ${FONTS}
 <style>
 ${PAPER}
-.page{max-width:1040px;margin:0 auto;padding:48px 40px 80px}
-.in{padding-left:112px}
+.page{max-width:1040px;margin:0 auto;padding:56px 32px 88px}
+.in{padding-left:0}
 .mono{font-family:'Geist Mono',monospace}
 h1{font-weight:700;font-size:clamp(40px,6vw,68px);line-height:1;margin:14px 0 18px}
-.lede{font-size:22px;max-width:660px;margin:0}
-.key{margin:28px 0 0;border:2px solid var(--ink);padding:14px 18px;font:14px/1.5 'Geist Mono',monospace;background:var(--card);max-width:720px}
-.key b{display:block;font-size:12px;letter-spacing:.1em;color:var(--faint);font-weight:600}
-.key code{display:block;font-size:15px;overflow-wrap:anywhere;margin:2px 0 10px;user-select:all}
+.lede{font-size:19px;line-height:1.6;color:var(--ink-2);max-width:660px;margin:0}
+.key{margin:28px 0 0;border:1px solid var(--line);border-left:3px solid #e9be00;border-radius:14px;padding:18px 20px;font:14px/1.5 'Geist Mono',monospace;background:var(--card);max-width:760px;box-shadow:0 18px 40px -30px rgba(40,30,20,.35)}
+.key b{display:block;font-size:11px;letter-spacing:.09em;color:var(--muted);font-weight:500;text-transform:uppercase}
+.key code{display:block;font-size:14.5px;overflow-wrap:anywhere;margin:4px 0 14px;padding:8px 10px;background:var(--paper-2);border-radius:8px;user-select:all}
 .key details{margin-top:4px}.key summary{cursor:pointer;color:var(--faint)}
 .key pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;font-size:13px}
-.totals{margin:40px 0 8px;display:grid;grid-template-columns:repeat(4,auto);gap:8px 40px;font-family:'Geist Mono',monospace;justify-content:start}
-.totals dt{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}.totals dd{margin:0;font-size:26px;font-weight:600}
+.totals{margin:36px 0 8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;font-family:'Geist Mono',monospace}
+.totals>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.totals dt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.totals dd{margin:4px 0 0;font-size:24px;font-weight:600}
+.totals>div.note{background:none;border:0;padding:0}
 .totals .note{grid-column:1/-1;font:14px/1.5 Geist,sans-serif;color:var(--faint);margin-top:6px}
-.good::after{content:" ✓";color:var(--red)}.bad{color:var(--red)}.bad::after{content:" ✗"}
-h2{font:600 13px 'Geist Mono',monospace;letter-spacing:.12em;text-transform:uppercase;margin:52px 0 0;color:var(--faint)}
-.entry{display:grid;grid-template-columns:88px 1fr 210px;align-items:start;padding:22px 0;border-bottom:1px solid var(--ink)}
-.entry .no{font:600 30px 'Geist Mono',monospace;text-align:center;padding-top:4px}
-.entry h3{margin:0 0 6px;font-size:28px;font-weight:600;line-height:1.15}
-.entry p{margin:0;max-width:580px}
+.good::after{content:" ✓";color:var(--paid)}.bad{color:var(--red)}.bad::after{content:" ✗"}
+h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:uppercase;margin:48px 0 14px;color:var(--muted)}
+.entry{display:grid;grid-template-columns:56px 1fr 200px;gap:0 8px;align-items:start;padding:20px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.entry .no{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;border:1px solid var(--line-2);font:600 14px 'Geist Mono',monospace}
+.entry h3{margin:4px 0 6px;font-size:20px;font-weight:650;letter-spacing:-.015em;line-height:1.2}
+.entry p{margin:0;max-width:580px;font-size:15px;line-height:1.55;color:var(--ink-2)}
 .result{font:13px/1.6 'Geist Mono',monospace;color:var(--faint);margin-top:10px;max-width:600px}
 .result.live{color:var(--ink)}
 .act{display:flex;flex-direction:column;align-items:flex-end;gap:14px}
 .stamp{min-height:1em}
 .stamp:empty{visibility:hidden}
-.foot{margin-top:48px;font-size:20px}.foot strong{font:400 56px/1 Anton,sans-serif;display:block}
+.foot{margin-top:48px;font-size:18px}.foot strong{font:700 44px/1.05 Geist,sans-serif;letter-spacing:-.03em;display:block}
 .foot p{max-width:640px;color:var(--faint);font-size:16px}
 .down{position:fixed;left:0;right:0;top:0;background:var(--red);color:#fff;font:600 14px 'Geist Mono',monospace;padding:8px;text-align:center;display:none}
 @media(max-width:700px){body{font-size:17px}.page{padding:28px 18px 60px}
-.in{padding-left:0}.totals{grid-template-columns:1fr 1fr;gap:12px 20px}.totals dd{font-size:21px}
-.entry{grid-template-columns:40px 1fr}.entry .no{font-size:22px;text-align:left}
-.act{grid-column:2;flex-direction:row-reverse;justify-content:flex-end;align-items:center;margin-top:14px}.stamp{font-size:15px}.entry h3{font-size:23px}}
+.in{padding-left:0}.totals{grid-template-columns:1fr 1fr;gap:10px}.totals dd{font-size:20px}
+.entry{grid-template-columns:44px 1fr;padding:16px}
+.act{grid-column:2;flex-direction:row-reverse;justify-content:flex-end;align-items:center;margin-top:14px}.entry h3{font-size:18px}}
 </style></head><body>${NAV}
 <div class="down" id="down">The server is down. It should be back in a few seconds…</div>
 <main class="page">
@@ -81,7 +83,8 @@ ${ENTRIES.map(([method, title, text, label], i) => `<div class="entry" id="e-${m
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-const tx = (hash, text) => hash ? '<a href="https://stellar.expert/explorer/testnet/tx/' + hash + '" target="_blank" rel="noopener">' + (text || 'tx ' + hash.slice(0, 8) + '…') + '</a>' : '';
+${CHIP_JS}
+const tx = (hash, text) => chip(hash, 'tx', text);
 const money = (t) => Number(t).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const short = (t) => String(t ?? '').replace(/([0-9a-f]{8})[0-9a-f]{56}/g, '$1…').replace(/([GC][A-Z2-7]{5})[A-Z2-7]{50}/g, '$1…');
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');

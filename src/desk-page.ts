@@ -2,7 +2,7 @@
 // automatic limit, money that arrived wrong, payouts that are stuck) and
 // whether the money held matches the books. It reads /desk/api with the desk key.
 import type { Config } from './config.ts';
-import { FONTS, NAV, PAPER } from './paper.ts';
+import { CHIP_JS, FONTS, NAV, PAPER } from './paper.ts';
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -14,24 +14,27 @@ ${FONTS}
 <style>
 ${PAPER}
 [hidden]{display:none!important}
-.page{max-width:1040px;margin:0 auto;padding:44px 40px 80px}
+.page{max-width:1040px;margin:0 auto;padding:56px 32px 88px}
 h1{font-weight:700;font-size:clamp(40px,6vw,60px);line-height:1;margin:12px 0 6px}
-h2{font:600 13px 'Geist Mono',monospace;letter-spacing:.12em;text-transform:uppercase;margin:44px 0 6px;color:var(--faint)}
+h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:uppercase;margin:44px 0 6px;color:var(--muted)}
 .hint{color:var(--faint);font-size:16px;margin:0 0 6px}
-.books{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;margin-top:22px;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:16px 0}
+.books{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;margin-top:24px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px;box-shadow:0 18px 40px -30px rgba(40,30,20,.35)}
 .books .sum{font:600 22px 'Geist Mono',monospace}.books .sum span{color:var(--faint);font-weight:400}
-.alarm{border:3px solid var(--red);color:var(--red);padding:12px 16px;margin:10px 0;font-weight:600}
+.alarm{background:var(--refused-bg);border:1px solid var(--refused);border-radius:12px;color:var(--refused);padding:12px 16px;margin:10px 0;font-weight:600}
 .alarm b{font:600 13px 'Geist Mono',monospace;letter-spacing:.1em;display:block}
-.row{display:grid;grid-template-columns:150px 1fr auto;gap:6px 24px;align-items:center;padding:14px 0;border-bottom:1px solid var(--ink)}
+.row{display:grid;grid-template-columns:150px 1fr auto;gap:6px 24px;align-items:center;padding:14px 18px;margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .row .amt{font:600 22px 'Geist Mono',monospace}
 .row .what{font-size:17px}.row .what small{display:block;font:13px 'Geist Mono',monospace;color:var(--faint);overflow-wrap:anywhere}
-.empty{color:var(--faint);font-style:italic;padding:10px 0;border-bottom:1px solid var(--rule)}
+.empty{color:var(--muted);padding:14px 18px;margin-top:8px;border:1px dashed var(--line-2);border-radius:12px;font-size:15px}
+.tablebox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 18px;margin-top:10px;overflow-x:auto}
 table{width:100%;border-collapse:collapse;font:14px 'Geist Mono',monospace}
-td,th{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}th{font-weight:600;color:var(--faint);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
-td.n{text-align:right}.st{color:var(--red);font-weight:600}.st.ok{color:var(--ink)}
-.login{margin-top:28px;display:flex;gap:10px;flex-wrap:wrap}.login input{font:16px 'Geist Mono',monospace;padding:11px 12px;border:2px solid var(--ink);background:var(--card);min-width:280px}
-#say{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);font:14px 'Geist Mono',monospace;padding:10px 16px;display:none;max-width:90vw}
-.practice{margin-top:14px;border:2px dashed var(--ink);padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:16px}
+tr:last-child td{border-bottom:0}
+td,th{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule);vertical-align:middle}th{font-weight:600;color:var(--faint);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+td.n{text-align:right}.st{color:var(--refused);font-weight:600}.st.ok{color:var(--paid)}
+.login{margin-top:28px;display:flex;gap:10px;flex-wrap:wrap}.login input{font:16px 'Geist Mono',monospace;padding:11px 14px;border:1px solid var(--line-2);border-radius:10px;background:var(--card);color:var(--ink);min-width:280px}
+#say{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);font:14px 'Geist Mono',monospace;padding:10px 16px;border-radius:10px;display:none;max-width:90vw}
+.practice{margin-top:14px;background:color-mix(in srgb,var(--stellar) 10%,var(--card));border:1px solid color-mix(in srgb,#e9be00 45%,var(--line));border-radius:12px;padding:14px 18px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:15px}
+.practice button{background:var(--stellar);border-color:var(--stellar);color:#1d1915}
 @media(max-width:700px){.page{padding:26px 18px 60px}.row{grid-template-columns:1fr auto}.row .what{grid-column:1/-1;grid-row:2}
 table .hide{display:none}table{font-size:12.5px}td{white-space:nowrap;padding-right:8px}td.st{white-space:normal}.books .sum{font-size:18px}.login input{min-width:0;flex:1}}
 </style></head><body>${NAV}<main class="page">
@@ -50,7 +53,7 @@ table .hide{display:none}table{font-size:12.5px}td{white-space:nowrap;padding-ri
  <h2>Payouts not through yet</h2><p class="hint">Kassa keeps retrying these. A bank payout it cannot confirm waits for you, so it is never paid twice.</p>
  <div id="stuck"></div>
  <h2>Latest transfers</h2>
- <table><thead><tr><th>When</th><th>Kind</th><th class="n">Amount</th><th>Status</th><th class="hide">Stellar</th></tr></thead><tbody id="recent"></tbody></table>
+<div class="tablebox"><table><thead><tr><th>When</th><th>Kind</th><th class="n">Amount</th><th>Status</th><th class="hide">Stellar</th></tr></thead><tbody id="recent"></tbody></table></div>
 </div>
 </main><div id="say"></div>
 <script>
@@ -59,7 +62,8 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt
 const money = (t) => Number(t).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const short = (a) => a && a.length > 20 ? a.slice(0, 6) + '…' + a.slice(-4) : (a ?? '');
 const when = (iso) => iso ? new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-const tx = (h) => h ? '<a href="https://stellar.expert/explorer/testnet/tx/' + esc(h) + '" target="_blank" rel="noopener">' + esc(h.slice(0, 8)) + '…</a>' : '';
+${CHIP_JS}
+const tx = (h) => chip(esc(h ?? ''));
 const KIND = { deposit: 'Cash-in', withdrawal: 'Cash-out' };
 const STATUS = { completed: 'paid', pending_anchor: 'waiting for you', pending_user_transfer_start: 'waiting for the customer', pending_stellar: 'sending on Stellar', pending_external: 'sending to the bank', pending_trust: 'waiting for a trustline', refunded: 'sent back', expired: 'expired', error: 'error' };
 let key = '';
