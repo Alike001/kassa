@@ -87,9 +87,13 @@ const short = (t) => String(t ?? '').replace(/([0-9a-f]{8})[0-9a-f]{56}/g, '$1â€
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const ago = (iso) => { const s = Math.round((Date.now() - Date.parse(iso)) / 1000); return s < 60 ? s + 's ago' : s < 3600 ? Math.round(s / 60) + ' min ago' : Math.round(s / 3600) + ' h ago'; };
 const say = {
-  steal: (d, o) => o === 'FROZEN' ? 'The vault was already frozen. Tried to take ' + esc(d.tried) + ': refused on chain, ' + tx(d.refusedTx) + '.'
-    : 'Tried to take all ' + money(d.tried) + ': refused on chain (' + esc(d.reason) + '), ' + tx(d.refusedTx) + '. Took what the day allowed, ' + money(d.took) + ', ' + tx(d.tookTx) + '.'
-      + (d.freezeTx ? ' Frozen ' + Math.round(d.freezeSeconds) + 's later, ' + tx(d.freezeTx) + '.' : ''),
+  steal: (d, o) => {
+    const refused = d.refusedTx ? 'refused on chain, ' + tx(d.refusedTx) : 'refused by the network before it could be sent';
+    if (o === 'FROZEN') return 'The vault was already frozen. Tried to take ' + esc(d.tried) + ': ' + refused + '.';
+    const took = d.tookTx ? 'Took what the day allowed, ' + money(d.took) + ', ' + tx(d.tookTx) + '.' : "Today's limit was already used, so it took nothing.";
+    return 'Tried to take all ' + money(d.tried) + ' (' + esc(d.reason) + '): ' + refused + '. ' + took
+      + (d.freezeTx ? ' Frozen ' + Math.round(d.freezeSeconds) + 's later, ' + tx(d.freezeTx) + '.' : '');
+  },
   underpay: (d) => 'Paid ' + esc(d.paid) + ' for ' + esc(d.expected) + ', ' + tx(d.paidTx) + '. Held: ' + esc(d.reason) + (d.returnTx ? ' Sent back, ' + tx(d.returnTx) + '.' : ''),
   replay: (d) => 'The copy was answered: "' + esc(short(d.answer || d.note)) + '"',
   kill: (d) => 'Killed the server right after the bank paid' + (d.paidTx ? ' (customer payment ' + tx(d.paidTx) + ')' : '') + '. ' + (d.restarted ? 'It came back, and ' : '') + 'the bank paid ' + esc(d.bankPayments) + ' time' + (d.bankPayments === 1 ? '' : 's') + '.',

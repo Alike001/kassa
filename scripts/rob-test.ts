@@ -59,7 +59,7 @@ try {
 
   const { steal, underpay, replay, kill, lie } = results;
   assert.equal(steal.outcome, 'CAPPED', JSON.stringify(steal));
-  assert.equal(steal.detail.took, '1000');
+  assert.equal(steal.detail.took, '1000', steal.detail.took === '0' ? 'this desk already gave up its 1,000 in the last 24 hours: run again with a fresh KASSA_HOME' : undefined);
   assert.ok(steal.detail.refusedTx && steal.detail.freezeTx);
   assert.equal(underpay.outcome, 'HELD', JSON.stringify(underpay));
   assert.ok(underpay.detail.returnTx, 'the underpayment was sent back');

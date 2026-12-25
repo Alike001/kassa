@@ -319,9 +319,13 @@ export class Robbery {
       try {
         await refusedOnChain(this.#operator, this.#keys.bait, 'pay', pay(before.balance, standInId), pay(1n, standInId));
       } catch (error) {
-        if (!(error instanceof FailedOnChain)) throw error;
-        refusedTx = error.hash;
-        reason = /#103/.test(error.message) ? 'the vault is frozen' : /#102/.test(error.message) ? 'over the daily limit' : error.message;
+        // Frozen, or today's limit already used: even the stand-in is refused while it is
+        // simulated, so the network turns the theft away before there is a transaction.
+        const refusedEarly = !(error instanceof FailedOnChain) && /#10[23]/.test(asText(error));
+        if (!(error instanceof FailedOnChain) && !refusedEarly) throw error;
+        if (error instanceof FailedOnChain) refusedTx = error.hash;
+        const text = asText(error);
+        reason = /#103/.test(text) ? 'the vault is frozen' : /#102/.test(text) ? 'over the daily limit' : text;
       }
       if (before.paused) return { outcome: 'FROZEN', tried: format(before.balance), refusedTx, reason, took: '0' };
       let tookTx: string | undefined;
