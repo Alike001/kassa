@@ -374,7 +374,8 @@ DUST_HANDLING = "credit_destination"
 
   const routes: [string, RegExp, (request: Request, id: string) => Promise<Reply> | Reply][] = [
     // The public practice desk gets the front page; a business's own desk answers in plain text.
-    ['GET', /^\/$/, () => (site?.get('/') ?? (robbery ? html(landingPage(config, rateNow())) : { type: 'text/plain; charset=utf-8', body: `${config.name}: a Kassa anchor server. See /.well-known/stellar.toml\n` }))],
+    // KASSA_HOME_URL: a desk with no front page of its own sends visitors to one (the Kenya desk → the site, Kenya selected).
+    ['GET', /^\/$/, () => (site?.get('/') ?? (process.env.KASSA_HOME_URL ? { status: 302, type: 'text/plain', headers: { location: process.env.KASSA_HOME_URL }, body: '' } : robbery ? html(landingPage(config, rateNow())) : { type: 'text/plain; charset=utf-8', body: `${config.name}: a Kassa anchor server. See /.well-known/stellar.toml\n` }))],
     // On the practice desk the operator key is public, so this opens the operator screen with it.
     ['GET', /^\/desk\/practice$/, () => {
       if (!robbery) throw new HttpError(404, 'this desk has no practice');
