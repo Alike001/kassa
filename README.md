@@ -22,6 +22,12 @@ npx kassa-kit start
 | Circle USDC desk (CCTP) | https://usdc.kassa.iamalikex.tech/demo/cctp |
 | npm | [`kassa-kit`](https://www.npmjs.com/package/kassa-kit) |
 
+| The front page replays real testnet transfers | Try to rob a vault whose key is public |
+| --- | --- |
+| ![Kassa front page](docs/screens/home.png) | ![The rob page](docs/screens/rob.png) |
+| **Cash out with a passkey, a classic wallet or your own** | **The operator's screen: books, vault and till** |
+| ![The wallet page](docs/screens/wallet.png) | ![The desk page](docs/screens/desk.png) |
+
 ## Why
 
 - **Cash-out is the gap.** Exchanges such as Kraken and Coinbase take USDC on Stellar, but turning it into naira in a Nigerian bank still runs through an exchange, an app or a vendor. Turning stablecoins back into local money costs 8% or more in African payment pilots ([TechCabal, Oct 2026](https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/)).
