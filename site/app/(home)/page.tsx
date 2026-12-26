@@ -1,3 +1,4 @@
+import { DeskWord } from '@/components/landing/desk-words';
 import Link from 'next/link';
 import { Copy, Receipt, Tabs } from '@/components/landing/live';
 import { MoneyFlow } from '@/components/landing/flow';
@@ -106,9 +107,9 @@ export default function HomePage() {
               <a className="pill" href={npm}>npm · kassa-kit</a>
               <span className="pill">Open source</span>
             </div>
-            <h1>USDC in.<br />Naira out.</h1>
+            <h1>USDC in.<br /><DeskWord kind="money" /> out.</h1>
             <p className="lead">
-              Getting paid in dollars on Stellar takes seconds. Getting that money into a Nigerian bank still goes through middlemen, at 8% or more.
+              Getting paid in dollars on Stellar takes seconds. Getting that money into <DeskWord kind="place" /> still goes through middlemen, at 8% or more.
               Kassa is the open-source kit that lets any business run the desk that does it, and lets any app or AI agent add <b>cash out to my bank</b>.
             </p>
             <div className="actions">

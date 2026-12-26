@@ -553,7 +553,7 @@ html > body[data-scroll-locked] { margin-right: 0px !important; --removed-body-s
 .lp .hero3-facts b { color: var(--ink); font-weight: 650; }
 .lp .hero3-demo { position: relative; display: grid; justify-items: center; }
 .lp .hero3-demo::before { content: ""; position: absolute; inset: 6% -12% 12%; background: radial-gradient(closest-side, color-mix(in srgb, var(--marker) 38%, transparent), transparent); filter: blur(24px); z-index: 0; }
-.lp .hero3-demo > .kw { position: relative; z-index: 1; }
+.lp .hero3-demo > .kw, .lp .hero3-demo > .herowidget { position: relative; z-index: 1; }
 .lp .hero3-cap { position: relative; z-index: 1; max-width: 400px; margin: 14px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); text-align: center; }
 @media (max-width: 900px) { .lp .hero3 .w { grid-template-columns: 1fr; gap: 36px; } }
 
@@ -647,3 +647,7 @@ html > body[data-scroll-locked] { margin-right: 0px !important; --removed-body-s
 .lp .deskswitch button img { border-radius: 2px; box-shadow: 0 0 0 1px rgb(0 0 0 / .12); }
 .lp .deskswitch button[aria-checked='true'] { background: var(--ink); color: var(--paper); }
 .lp .deskswitch button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.lp .deskword { display: inline-block; animation: deskword .35s ease-out; }
+@keyframes deskword { from { opacity: 0; transform: translateY(.18em); } }
+@media (prefers-reduced-motion: reduce) { .lp .deskword { animation: none; } }

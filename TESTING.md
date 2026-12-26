@@ -77,7 +77,7 @@ Open https://kassa.iamalikex.tech/desk/practice: the books, approvals, the vault
 ### 8. The price guard (1 min)
 
 - https://kassa.iamalikex.tech/prices: the naira rate from the Reflector oracle on mainnet, checked against a second source. `problems: []` means it is quoting.
-- https://kassa-kes.fly.dev/prices: the same for the Kenyan shilling.
+- https://kes.kassa.iamalikex.tech/prices: the same for the Kenyan shilling.
 
 When the sources disagree by more than 2% or go stale, `quoting` turns `null` and `refusing` says why, in plain words.
 
@@ -127,7 +127,7 @@ export default function App() {
 }
 ```
 
-Run `npm run dev` and press **Cash out**, then **Cash in**. Change `desk` to `https://kassa-kes.fly.dev` for shillings.
+Run `npm run dev` and press **Cash out**, then **Cash in**. Change `desk` to `https://kes.kassa.iamalikex.tech` for shillings.
 
 ## What is simulated
 

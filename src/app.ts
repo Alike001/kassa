@@ -17,6 +17,7 @@ import { formPage, transferPage } from './pages.ts';
 import { METHODS, type Method, type Robbery } from './demo/robbery.ts';
 import { robberyPage } from './demo/page.ts';
 import { landingPage } from './landing.ts';
+import { deskHomePage } from './desk-home.ts';
 import { Site } from './site.ts';
 import { Live } from './demo/live.ts';
 import { WalletDemo } from './demo/wallet.ts';
@@ -374,8 +375,8 @@ DUST_HANDLING = "credit_destination"
 
   const routes: [string, RegExp, (request: Request, id: string) => Promise<Reply> | Reply][] = [
     // The public practice desk gets the front page; a business's own desk answers in plain text.
-    // KASSA_HOME_URL: a desk with no front page of its own sends visitors to one (the Kenya desk → the site, Kenya selected).
-    ['GET', /^\/$/, () => (site?.get('/') ?? (process.env.KASSA_HOME_URL ? { status: 302, type: 'text/plain', headers: { location: process.env.KASSA_HOME_URL }, body: '' } : robbery ? html(landingPage(config, rateNow())) : { type: 'text/plain; charset=utf-8', body: `${config.name}: a Kassa anchor server. See /.well-known/stellar.toml\n` }))],
+    // A testnet desk with no site of its own says what it is (the Kenya desk); KASSA_TRY_URL adds a "try it" link.
+    ['GET', /^\/$/, () => (site?.get('/') ?? (!robbery && PASSPHRASE === S.Networks.TESTNET ? html(deskHomePage(config, rateNow(), process.env.KASSA_TRY_URL)) : robbery ? html(landingPage(config, rateNow())) : { type: 'text/plain; charset=utf-8', body: `${config.name}: a Kassa anchor server. See /.well-known/stellar.toml\n` }))],
     // On the practice desk the operator key is public, so this opens the operator screen with it.
     ['GET', /^\/desk\/practice$/, () => {
       if (!robbery) throw new HttpError(404, 'this desk has no practice');

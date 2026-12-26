@@ -7,14 +7,14 @@ primary_region = "lhr"
 [build]
 
 [env]
-  KASSA_URL = "https://kassa-kes.fly.dev"
+  KASSA_URL = "https://kes.kassa.iamalikex.tech"
   KASSA_FIAT = "KES"
   KASSA_NAME = "Kassa Kenya practice desk"
   KASSA_RATE = "market"
   # Header links go to the main site: docs and the practice pages live there.
   KASSA_SITE_URL = "https://kassa.iamalikex.tech"
-  # Its own address shows the main site with this desk selected.
-  KASSA_HOME_URL = "https://kassa.iamalikex.tech/?desk=ke"
+  # Its own page links to the site's widget with this desk selected.
+  KASSA_TRY_URL = "https://kassa.iamalikex.tech/?desk=ke"
 
 [processes]
   app = "sh -c 'node --no-warnings src/cli.ts init && exec node --no-warnings src/cli.ts up'"

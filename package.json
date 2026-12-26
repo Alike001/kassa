@@ -25,7 +25,7 @@
     "test:guard": "node scripts/guard-test.ts",
     "test:cctp": "node scripts/cctp-test.ts",
     "test:client": "node scripts/client-test.ts",
-    "test:kenya": "node scripts/client-test.ts https://kassa-kes.fly.dev",
+    "test:kenya": "node scripts/client-test.ts https://kes.kassa.iamalikex.tech",
     "test:mcp": "node scripts/mcp-test.ts",
     "test:agent-limit": "node scripts/agent-limit.ts"
   },

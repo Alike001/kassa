@@ -18,7 +18,7 @@ npx kassa-kit start
 | --- | --- |
 | Live site and docs | https://kassa.iamalikex.tech |
 | Press the live widget: cash out or cash in | https://kassa.iamalikex.tech (the hero) |
-| Kenya desk: shillings to an M-Pesa number | https://kassa.iamalikex.tech/?desk=ke (desk: https://kassa-kes.fly.dev) |
+| Kenya desk: shillings to an M-Pesa number | https://kassa.iamalikex.tech/?desk=ke (desk: https://kes.kassa.iamalikex.tech) |
 | Try a cash-out, nothing to install | https://kassa.iamalikex.tech/demo/wallet |
 | Agent tools for any MCP host | `https://kassa.iamalikex.tech/mcp` |
 | Circle USDC desk (CCTP) | https://usdc.kassa.iamalikex.tech/demo/cctp |

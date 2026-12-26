@@ -17,7 +17,7 @@ npm start            # first start ~30 s: makes a testnet token, vault, till; op
 npm test             # offline, ~5 s, 59 tests
 npm run typecheck
 npm run test:client  # live, against https://kassa.iamalikex.tech
-npm run test:kenya   # live, the Kenya desk (KES to an M-Pesa number), https://kassa-kes.fly.dev
+npm run test:kenya   # live, the Kenya desk (KES to an M-Pesa number), https://kes.kassa.iamalikex.tech
 npm run test:mcp     # live, MCP tools including the daily-limit refusal
 npm run test:agent-limit  # live, an agent smart account whose daily limit the chain enforces
 ```
