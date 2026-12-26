@@ -49,6 +49,10 @@ export async function refill(key: S.Keypair, belowXlm = 500) {
  * which also opens cash-outs from other chains over CCTP; fill its vault with
  * USDC from faucet.circle.com (see `kassa fund`).
  */
+/** The bank money this desk pays out: NGN by default, KES for the Kenya desk. Reflector carries both. */
+const FIAT = (process.env.KASSA_FIAT ?? 'NGN').toUpperCase();
+const COUNTRY: Record<string, string> = { NGN: 'NG', KES: 'KE', GHS: 'GH', ZAR: 'ZA' };
+
 export async function setup(log: (line: string) => void, { dailyCap = 1_000, float = 10_000, usdc = process.env.KASSA_TOKEN === 'usdc' } = {}): Promise<Config> {
   const port = Number(process.env.PORT ?? 8100);
   const [issuer, owner, operator, signing, till, relayer] = Array.from({ length: 6 }, () => S.Keypair.random()) as
@@ -81,11 +85,11 @@ export async function setup(log: (line: string) => void, { dailyCap = 1_000, flo
   ]);
 
   const config: Config = {
-    name: 'Kassa practice desk',
+    name: process.env.KASSA_NAME ?? 'Kassa practice desk',
     url: `http://localhost:${port}`,
     bankUrl: `http://localhost:${port + 1}`,
     token: { code: asset.code, issuer: usdc ? USDC_ISSUER : issuer.publicKey(), contract: token },
-    fiat: { code: 'NGN', country: 'NG' },
+    fiat: { code: FIAT, country: COUNTRY[FIAT] ?? 'NG' },
     rate: 'market',
     feePercent: '1',
     minAmount: '1',

@@ -117,13 +117,13 @@ export default function HomePage() {
             </div>
             <ul className="hero3-facts">
               <li><b>1 command</b> to run an anchor desk</li>
-              <li><b>1 component</b> to add cash-out to an app</li>
+              <li><b>1 component</b> for cash-out and cash-in in any app</li>
               <li><b>0 XLM</b> needed by the customer</li>
             </ul>
           </div>
           <div className="hero3-demo">
             <HeroWidget />
-            <p className="hero3-cap">This is the real widget on Stellar testnet. Press it: a practice wallet cashes out to a simulated bank, and every step links to its transaction. TUSD is this desk's test dollar.</p>
+            <p className="hero3-cap">This is the real widget on Stellar testnet. Press it: a practice wallet cashes out to a simulated bank, or cashes in from one, and every step links to its transaction. TUSD is this desk's test dollar.</p>
           </div>
         </div>
       </section>
@@ -248,16 +248,24 @@ export default function HomePage() {
         <div className="w">
           <Reveal className="head">
             <Kicker>For app developers · kassa-kit/widget</Kicker>
-            <h2>Cash-out for your app, in one component.</h2>
+            <h2>Cash-out and cash-in for your app, in one component.</h2>
             <p className="sub">Pick a look, press the button, copy the code. It runs against the real testnet desk, on top of Stellar Wallets Kit.</p>
           </Reveal>
           <Builder />
           <div className="works">
             <span className="lab">Works with</span>
-            {[['varial', 'Varial'], ['xbull', 'xBull'], ['lobstr', 'Lobstr'], ['albedo', 'Albedo'], ['hana', 'Hana'], ['rabet', 'Rabet']].map(([f, n]) => <span className="wk" key={f}><img src={`/marks/${f}.png`} alt="" width={22} height={22} />{n}</span>)}
-            <span className="sep" />
-            {[['claude', 'Claude'], ['cursor', 'Cursor'], ['gemini', 'Gemini']].map(([f, n]) => <span className="wk" key={f}><img className="mono" src={`/marks/${f}.svg`} alt="" width={18} height={18} />{n}</span>)}
-            <span className="wk">ChatGPT</span><span className="wk">VS Code</span><span className="wk">any MCP client</span>
+            <div className="works-view">
+              {/* The row twice, so the loop has no seam; the copy is hidden from screen readers. */}
+              {[0, 1].map((copy) => (
+                <div className="works-track" key={copy} aria-hidden={copy === 1 || undefined}>
+                  {[['varial', 'Varial'], ['xbull', 'xBull'], ['lobstr', 'Lobstr'], ['albedo', 'Albedo'], ['hana', 'Hana'], ['rabet', 'Rabet']].map(([f, n]) => <span className="wk" key={f}><img src={`/marks/${f}.png`} alt="" width={22} height={22} />{n}</span>)}
+                  <span className="sep" />
+                  {[['claude', 'Claude'], ['cursor', 'Cursor'], ['gemini', 'Gemini']].map(([f, n]) => <span className="wk" key={f}><img className="mono" src={`/marks/${f}.svg`} alt="" width={18} height={18} />{n}</span>)}
+                  <span className="wk">ChatGPT</span><span className="wk">VS Code</span><span className="wk">any MCP client</span>
+                  <span className="sep" />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>

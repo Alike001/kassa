@@ -6,6 +6,7 @@ import type { Config } from './config.ts';
 import { FONTS, NAV, PAPER, txLink } from './paper.ts';
 import { bankReference } from './engine.ts';
 import { format } from './money.ts';
+import { fiatOf } from './money-marks.ts';
 import type { Transfer } from './store.ts';
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -37,7 +38,7 @@ form.cf .swap{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0 0 
 .pane output{flex:1;min-width:0;font:600 30px/1.2 Geist,system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pane:focus-within{box-shadow:0 0 0 2px var(--stellar)}
 .pill{display:flex;align-items:center;gap:7px;flex:none;padding:5px 12px 5px 6px;border-radius:99px;background:var(--card);border:1px solid var(--line);font:600 14px Geist,sans-serif}
-.pill svg,.pill .tcoin{width:22px;height:22px}.pill svg[aria-label="Nigerian naira"]{width:26px;height:18px}
+.pill svg,.pill .tcoin{width:22px;height:22px}.pill svg[viewBox="0 0 3 2"]{width:26px;height:18px}
 .mid{justify-self:center;display:grid;place-items:center;width:32px;height:32px;margin:-10px 0;position:relative;z-index:1;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
 .terms span:last-child{white-space:nowrap}.terms{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--muted);margin:0 2px 18px}
 fieldset.who{border:1px dashed var(--line-2);border-radius:12px;padding:12px 14px 0;margin:0 0 16px}fieldset.who legend{font:500 11px 'Geist Mono',monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:0 6px}
@@ -103,10 +104,10 @@ ${problem ? `<p role="alert"><strong>${escape(problem)}</strong></p>` : ''}
 <div class="pane"><span class="lab">You get, about</span><div class="row"><output id="get" for="amount">—</output><span class="pill">${coin(getCode)}${getCode}</span></div></div>
 </div>
 <div class="terms"><span>1 ${config.token.code} = ${escape(twoPlaces(rate))} ${config.fiat.code}${config.rate === 'market' ? ' · checked against two oracles' : ''}</span><span>fee ${config.feePercent}%</span></div>
-${cashOut ? `<label for="bank_account">Bank account number</label><input id="bank_account" name="bank_account" inputmode="numeric" autocomplete="off" placeholder="10 digits" required>` : ''}
+${cashOut ? `<label for="bank_account">${fiatOf(config.fiat.code).payee.label}</label><input id="bank_account" name="bank_account" inputmode="numeric" autocomplete="off" placeholder="${fiatOf(config.fiat.code).payee.placeholder}" required>` : ''}
 ${needsDetails ? `<fieldset class="who"><legend>Your details, once</legend>${field('first_name', 'First name') + field('last_name', 'Last name') + field('email_address', 'Email', 'email')}</fieldset>` : ''}
 <button>Continue</button>
-<ol class="next"><li><b>1</b>${cashOut ? `Send the ${payCode} from your wallet` : 'Pay by bank transfer'}</li><li><b>2</b>The desk checks it on Stellar</li><li><b>3</b>${cashOut ? 'Your bank is paid once' : `${getCode} arrive in your wallet`}</li></ol>
+<ol class="next"><li><b>1</b>${cashOut ? `Send the ${payCode} from your wallet` : 'Pay by bank transfer'}</li><li><b>2</b>The desk checks it on Stellar</li><li><b>3</b>${cashOut ? (config.fiat.code === 'KES' ? 'Your M-Pesa is paid once' : 'Your bank is paid once') : `${getCode} arrive in your wallet`}</li></ol>
 </form>
 <script>${estimate}</script>`);
 }
@@ -118,9 +119,8 @@ const STEPS = {
 } as const;
 const DONE = ['completed', 'refunded', 'expired', 'error'];
 const USDC_MARK = '<svg width="26" height="26" viewBox="0 0 32 32" aria-label="USDC"><circle cx="16" cy="16" r="16" fill="#2775CA"/><path fill="#fff" d="M20.4 18.3c0-2.3-1.4-3.1-4.2-3.5-2-.3-2.4-.8-2.4-1.7s.7-1.5 2-1.5c1.2 0 1.9.4 2.2 1.4.1.2.3.3.5.3h1.1c.3 0 .5-.2.5-.5-.3-1.5-1.5-2.6-3-2.8V8.5c0-.3-.2-.5-.6-.5h-1c-.3 0-.5.2-.6.5V10c-2 .3-3.3 1.6-3.3 3.3 0 2.2 1.3 3 4.1 3.4 1.9.3 2.5.7 2.5 1.8 0 1-.9 1.7-2.2 1.7-1.7 0-2.3-.7-2.5-1.7 0-.3-.3-.4-.5-.4h-1.2c-.3 0-.5.2-.5.5.3 1.7 1.3 2.8 3.4 3.1v1.5c0 .3.2.5.6.5h1c.3 0 .5-.2.6-.5v-1.5c2-.3 3.4-1.7 3.4-3.4z"/><path fill="#fff" d="M12.8 25.2c-5.2-1.9-7.9-7.7-6-12.8 1-2.8 3.2-5 6-6 .3-.1.4-.4.4-.7v-.9c0-.3-.1-.5-.4-.5h-.2C6.4 6.3 2.9 13.2 4.9 19.4c1.2 3.7 4.1 6.6 7.8 7.8.3.1.6 0 .6-.3.1-.1.1-.2.1-.4v-.9c0-.2-.2-.4-.6-.4zm6.4-20.9c-.3-.1-.6 0-.6.3-.1.1-.1.2-.1.4v.9c0 .3.2.5.4.7 5.2 1.9 7.9 7.7 6 12.8-1 2.8-3.2 5-6 6-.3.1-.4.4-.4.7v.9c0 .3.1.5.4.5h.2c6.2-2 9.7-8.9 7.7-15.1-1.2-3.8-4.1-6.6-7.6-7.6z"/></svg>';
-const NGN_MARK = '<svg width="30" height="20" viewBox="0 0 3 2" aria-label="Nigerian naira" style="border-radius:3px"><rect width="3" height="2" fill="#008751"/><rect x="1" width="1" height="2" fill="#fff"/></svg>';
 const big = (units: string | null) => (units ? Number(format(BigInt(units))).toLocaleString('en-US', { maximumFractionDigits: 7 }) : '-');
-const coin = (code: string) => (code === 'USDC' ? USDC_MARK : code === 'NGN' ? NGN_MARK : `<span class="tcoin">$</span>`);
+const coin = (code: string) => (code === 'USDC' ? USDC_MARK : fiatOf(code).flag || `<span class="tcoin">$</span>`);
 
 export function transferPage(config: Config, t: Transfer) {
   const waiting = t.status === 'pending_user_transfer_start';

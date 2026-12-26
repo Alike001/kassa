@@ -35,6 +35,14 @@ test('sources that disagree are refused', () => {
   assert.match(judge(r, NOW).problems.join(), /naira sources disagree by 7\.\d+%/);
 });
 
+test('a Kenya desk names the shilling when it refuses', () => {
+  const r = real();
+  r.publicNgn.rate = 1500;
+  const v = judge(r, NOW, 'KES');
+  assert.match(v.problems.join(), /shilling sources disagree/);
+  assert.ok('kes_per_dollar' in v.evidence);
+});
+
 test('a sudden naira jump is refused, even if the sources then agree', () => {
   const r = real();
   r.ngn[0]!.price = (r.ngn[0]!.price * 95n) / 100n;

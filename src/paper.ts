@@ -37,6 +37,7 @@ export const NAV = `<nav class="knav" aria-label="Kassa">
 ${item(`${SITE}/demo/wallet`, 'bank', 'Cash out to a bank', 'Watch the desk do it in 40 s, or use a passkey. Nothing to install.', true)}
 ${item(`${SITE}/#agent`, 'bot', 'Agent playground', 'Type a sentence; an AI agent pays a bank account within its limit.')}
 ${item(`${SITE}/rob`, 'lock', 'Rob the desk', 'A practice vault with its real key published. Try to empty it.')}
+${item(`${SITE}/?desk=ke`, 'bank', 'Kenya desk', 'The same kit paying shillings to an M-Pesa number.')}
 ${item(`${SITE}/desk/practice`, 'desk', 'Operator desk', 'What an anchor’s staff sees: books, approvals, alarms.')}
 ${item('https://usdc.kassa.iamalikex.tech/demo/cctp', 'chain', 'USDC from another chain', 'Circle CCTP from Arc, Base or Ethereum to a bank.')}
 </div></div>

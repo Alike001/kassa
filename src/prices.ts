@@ -55,19 +55,23 @@ export interface Verdict {
   evidence: Record<string, unknown>;
 }
 
+/** The word a refusal uses for each bank currency. */
+const NAMES: Record<string, string> = { NGN: 'naira', KES: 'shilling', GHS: 'cedi', ZAR: 'rand' };
+
 const E14 = 10n ** 14n;
 const bpsApart = (a: bigint, b: bigint) => ((a > b ? a - b : b - a) * 10_000n) / (a < b ? a : b);
 const pct = (bps: bigint) => `${Number(bps) / 100}%`;
 const ago = (now: number, t: number) => `${Math.round((now - t) / 60)} min ago`;
 
 /** The guard's rules, with no network: easy to test. */
-export function judge(r: Readings, now: number): Verdict {
+export function judge(r: Readings, now: number, fiat = 'NGN'): Verdict {
   const problems: string[] = [];
+  const name = NAMES[fiat] ?? fiat;
   const [last] = r.ngn;
-  if (!last || last.price <= 0n) return { problems: ['the naira oracle has no price'], evidence: {} };
+  if (!last || last.price <= 0n) return { problems: [`the ${name} oracle has no price`], evidence: {} };
 
-  if (now - last.timestamp > LIMITS.reflectorAge) problems.push(`the naira price is stale (Reflector, ${ago(now, last.timestamp)})`);
-  if (now - r.publicNgn.timestamp > LIMITS.publicAge) problems.push(`the second naira source is stale (${ago(now, r.publicNgn.timestamp)})`);
+  if (now - last.timestamp > LIMITS.reflectorAge) problems.push(`the ${name} price is stale (Reflector, ${ago(now, last.timestamp)})`);
+  if (now - r.publicNgn.timestamp > LIMITS.publicAge) problems.push(`the second ${name} source is stale (${ago(now, r.publicNgn.timestamp)})`);
   if (now - r.usdcReflector.timestamp > LIMITS.reflectorAge) problems.push(`the USDC price is stale (Reflector, ${ago(now, r.usdcReflector.timestamp)})`);
   if (now - r.usdcRedstone.timestamp > LIMITS.redstoneAge) problems.push(`the USDC price is stale (RedStone, ${ago(now, r.usdcRedstone.timestamp)})`);
 
@@ -75,11 +79,11 @@ export function judge(r: Readings, now: number): Verdict {
   const ngnPerUsd = (ONE * E14) / last.price;
   const publicRate = BigInt(Math.round(r.publicNgn.rate * 1e7));
   const apart = bpsApart(ngnPerUsd, publicRate);
-  if (apart > LIMITS.sourcesApartBps) problems.push(`the naira sources disagree by ${pct(apart)} (Reflector ${format(ngnPerUsd)}, public ${format(publicRate)})`);
+  if (apart > LIMITS.sourcesApartBps) problems.push(`the ${name} sources disagree by ${pct(apart)} (Reflector ${format(ngnPerUsd)}, public ${format(publicRate)})`);
   for (const older of r.ngn.slice(1)) {
     const jump = bpsApart(last.price, older.price);
     if (jump > LIMITS.jumpBps) {
-      problems.push(`the naira moved ${pct(jump)} in ${Math.round((last.timestamp - older.timestamp) / 60)} minutes`);
+      problems.push(`the ${name} moved ${pct(jump)} in ${Math.round((last.timestamp - older.timestamp) / 60)} minutes`);
       break;
     }
   }
@@ -96,7 +100,7 @@ export function judge(r: Readings, now: number): Verdict {
     rate: problems.length ? undefined : rate,
     problems,
     evidence: {
-      naira_per_dollar: { reflector: format(ngnPerUsd), public: format(publicRate), apart: pct(apart), reflector_updated: new Date(last.timestamp * 1000).toISOString() },
+      [`${fiat.toLowerCase()}_per_dollar`]: { reflector: format(ngnPerUsd), public: format(publicRate), apart: pct(apart), reflector_updated: new Date(last.timestamp * 1000).toISOString() },
       usdc_in_dollars: { reflector: format(r.usdcReflector.price / 10_000_000n), redstone: format(r.usdcRedstone.price / 10_000_000n), apart: pct(usdApart) },
       market_rate: format(rate),
     },
@@ -150,7 +154,7 @@ export class PriceGuard {
 
   async refresh(now = () => Math.floor(Date.now() / 1000)) {
     try {
-      const verdict = judge(await readAll(this.#fiat), now());
+      const verdict = judge(await readAll(this.#fiat), now(), this.#fiat);
       if (verdict.rate !== undefined && this.#fixed !== undefined) {
         const drift = bpsApart(this.#fixed, verdict.rate);
         if (drift > LIMITS.driftBps) {
@@ -197,7 +201,7 @@ export class PriceGuard {
       problems: v?.problems ?? [],
       evidence: v?.evidence ?? {},
       sources: {
-        naira: `Reflector fiat oracle ${ORACLES.reflectorFiat} (Stellar mainnet), checked against ${ORACLES.publicRates}`,
+        [this.#fiat.toLowerCase()]: `Reflector fiat oracle ${ORACLES.reflectorFiat} (Stellar mainnet), checked against ${ORACLES.publicRates}`,
         usdc: `Reflector ${ORACLES.reflectorMarkets} and RedStone ${ORACLES.redstoneUsdc} (Stellar mainnet)`,
       },
       limits: {

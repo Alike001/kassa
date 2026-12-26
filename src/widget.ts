@@ -8,6 +8,7 @@ import { createElement as h, useEffect, useState, type ReactElement } from 'reac
 import * as S from '@stellar/stellar-sdk';
 import { fromKeypair, Kassa, type Transfer, type Wallet } from './client.ts';
 import { useKassa, useQuote, useRate } from './react.ts';
+import { fiatOf } from './money-marks.ts';
 
 export { fromKeypair, fromWalletsKit, type Wallet } from './client.ts';
 
@@ -31,6 +32,10 @@ export interface CashOutProps {
   relay?: boolean;
   onPaid?: (t: Transfer) => void;
   className?: string;
+  /** Which way it starts: 'out' (tokens to the bank, the default) or 'in' (the bank to tokens). */
+  direction?: 'out' | 'in';
+  /** Show the Cash out / Cash in switch. Default true. */
+  toggle?: boolean;
 }
 
 type Stage = 'form' | 'run' | 'done' | 'failed';
@@ -82,24 +87,34 @@ const CSS = `
 .kw-foot{border-top:1px solid var(--kw-line);padding:10px 18px;font-size:11px;color:var(--kw-mute);display:flex;justify-content:space-between}
 @keyframes kwp{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--kw-accent) 30%,transparent)}}
 @keyframes kwin{from{transform:scale(.6);opacity:0}}
+.kw-seg{display:inline-flex;background:var(--kw-soft);border-radius:99px;padding:3px;gap:2px}
+.kw-seg button{all:unset;cursor:pointer;font:600 13px/1 ui-sans-serif,system-ui,sans-serif;padding:7px 12px;border-radius:99px;color:var(--kw-mute)}
+.kw-seg button.on{background:var(--kw-bg);color:var(--kw-ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.kw-seg button:focus-visible,.kw-swap button:focus-visible{outline:2px solid var(--kw-accent);outline-offset:2px}
+.kw-swap button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:99px;background:var(--kw-bg);border:1px solid var(--kw-line);display:grid;place-items:center;color:var(--kw-mute);font-size:14px;box-sizing:border-box;transition:transform .2s}
+.kw-swap button:hover:not(:disabled){transform:rotate(180deg);color:var(--kw-ink)}
+.kw-flag svg{width:100%;height:100%;border-radius:0!important}
+.kw-sk{display:inline-block;height:.9em;border-radius:6px;background:linear-gradient(90deg,var(--kw-soft),var(--kw-line),var(--kw-soft));background-size:200% 100%;animation:kwsk 1.2s linear infinite;vertical-align:middle;max-width:100%}
+.kw-amt+.kw-pill,.kw-sk+.kw-pill{margin-left:auto}
+.kw-net i.wait{background:var(--kw-mute);animation:kwpulse 1s ease-in-out infinite alternate}
+.kw-note{font-size:12.5px;color:var(--kw-mute);margin:0 2px 14px;line-height:1.45}
+@keyframes kwsk{to{background-position:-200% 0}}
+@keyframes kwpulse{to{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.kw *{animation:none!important;transition:none!important}}
 `;
 
-let injected = false;
-function useStyles() {
-  useEffect(() => {
-    if (injected || typeof document === 'undefined') return;
-    injected = true;
-    const el = document.createElement('style');
-    el.dataset.kassaWidget = '';
-    el.textContent = CSS;
-    document.head.appendChild(el);
-  }, []);
-}
+// The styles render with the widget itself, so a server-rendered page never shows it unstyled.
+const Styles = () => h('style', { 'data-kassa-widget': '' }, CSS);
 
-const naira = (v?: string | number) => (v === undefined || v === '' || Number.isNaN(Number(v)) ? '—' : Number(v).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const money = (v: string | number | undefined, locale = 'en-NG') => (v === undefined || v === '' || Number.isNaN(Number(v)) ? '—' : Number(v).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+/** What each transfer status means, in the customer's words. */
+const SAYS: Record<string, string> = {
+  pending_user_transfer_start: 'Waiting for the payment to land…',
+  pending_anchor: 'The desk is checking the payment…',
+  pending_stellar: 'Sending on Stellar…',
+  pending_external: 'Paying out…',
+};
 const short = (s: string) => `${s.slice(0, 6)}…${s.slice(-4)}`;
-const sym = (code: string) => (code === 'NGN' ? '₦' : '');
 
 /** A throwaway testnet wallet, kept in this browser so a second run reuses it. */
 function practiceWallet(): Wallet {
@@ -126,15 +141,15 @@ async function tokenBalance(kassa: Kassa, address: string): Promise<number> {
   return Number(b?.balance ?? 0);
 }
 
-/** Drop-in cash-out: amount → live quote → bank account → sign → tracker → receipt. */
+/** Drop-in cash-out and cash-in: amount → live quote → sign → tracker → receipt. */
 export function CashOut(props: CashOutProps): ReactElement {
-  const { desk, onConnect, practice, theme = 'light', accent = '#FDDA24', radius = 16, relay = true, onPaid, className } = props;
-  useStyles();
+  const { desk, onConnect, practice, theme = 'light', accent = '#FDDA24', radius = 16, relay = true, onPaid, className, toggle = true } = props;
   const { kassa, error: deskError } = useKassa(desk);
   const { rate } = useRate(kassa);
+  const [dir, setDir] = useState<'out' | 'in'>(props.direction ?? 'out');
   const [amount, setAmount] = useState(props.defaultAmount ?? '10');
-  const [bank, setBank] = useState(props.defaultBankAccount ?? '0123456789');
-  const { quote, loading } = useQuote(kassa, amount, { debounceMs: 250 });
+  const [payee, setPayee] = useState<string>();
+  const { quote, loading } = useQuote(kassa, amount, { debounceMs: 250, direction: dir });
   const [stage, setStage] = useState<Stage>('form');
   const [steps, setSteps] = useState<Step[]>([]);
   const [receipt, setReceipt] = useState<Transfer>();
@@ -143,19 +158,30 @@ export function CashOut(props: CashOutProps): ReactElement {
   const [practiceW, setPracticeW] = useState<Wallet>();
   useEffect(() => { if (practice && !practiceW) setPracticeW(practiceWallet()); }, [practice, practiceW]);
   const wallet = props.wallet ?? (practice ? practiceW : undefined);
-  const code = kassa?.desk.token.code ?? '…';
-  const fiat = 'NGN';
+  const code = kassa?.desk.token.code ?? '';
+  const f = fiatOf(kassa?.desk.fiat);
+  const bank = payee ?? props.defaultBankAccount ?? f.payee.example;
+  const cash = (v?: string | number) => `${f.symbol}${money(v, f.locale)}`;
+  const flip = (d: 'out' | 'in') => {
+    if (d === dir) return;
+    // Keep roughly the same value when switching: tokens ↔ bank money.
+    const r = Number(rate);
+    if (r > 0 && Number(amount) > 0) setAmount(String(d === 'in' ? Math.round(Number(amount) * r) : Math.round((Number(amount) / r) * 100) / 100));
+    setDir(d);
+  };
 
   const run = async () => {
     if (!kassa || !wallet) return;
     const plan: Step[] = [
       ...(practice ? [{ label: 'Practice wallet ready', state: 'todo' as const }] : []),
       { label: 'Sign in with the wallet', state: 'todo' },
-      { label: `Send ${amount} ${code} on Stellar`, state: 'todo' },
-      { label: 'The desk checks it and pays the bank', state: 'todo' },
+      ...(dir === 'out'
+        ? [{ label: `Send ${amount} ${code} on Stellar`, state: 'todo' as const }, { label: `The desk checks it and pays ${f.payee.to}`, state: 'todo' as const }]
+        : [{ label: `Pay ${cash(amount)} from ${f.payee.from}`, state: 'todo' as const }, { label: `The desk sends ${code} to the wallet`, state: 'todo' as const }]),
     ];
     let i = 0;
     const set = (k: number, s: Partial<Step>) => setSteps((all) => all.map((x, j) => (j === k ? { ...x, ...s } : x)));
+    const txLink = (hash: string) => h('a', { href: `https://stellar.expert/explorer/${kassa.desk.networkPassphrase === S.Networks.PUBLIC ? 'public' : 'testnet'}/tx/${hash}`, target: '_blank', rel: 'noreferrer' }, `tx ${hash.slice(0, 10)}…`) as unknown as string;
     setSteps(plan); setStage('run'); setError(''); setReceipt(undefined);
     try {
       if (practice) {
@@ -172,6 +198,36 @@ export function CashOut(props: CashOutProps): ReactElement {
       set(i, { state: 'now', detail: 'Approve the sign-in…' });
       await kassa.login(wallet);
       await kassa.customer({ first_name: 'Practice', last_name: 'Customer', email_address: 'practice@example.com' }).catch(() => undefined);
+
+      if (dir === 'in') {
+        set(i, { state: 'done', detail: `Signed in as ${short(wallet.address)}` });
+        i++;
+        set(i, { state: 'now', detail: 'Opening the cash-in…' });
+        const t = await kassa.cashIn({ amount });
+        if (practice) {
+          set(i, { detail: 'The practice bank sends the transfer…' });
+          const { reference } = await post(`${kassa.desk.url}/demo/wallet/pay-in/${t.id}`, {}, kassa.token);
+          set(i, { state: 'done', detail: `Paid with reference ${reference}` });
+        } else {
+          set(i, { detail: h('a', { href: t.moreInfo, target: '_blank', rel: 'noreferrer' }, 'Open the bank details and pay with the reference shown') as unknown as string });
+        }
+        const sending = i + 1;
+        const done = await kassa.wait(t.id, 'completed', {
+          seconds: practice ? 240 : 3600,
+          onChange: (x) => {
+            if (x.status === 'pending_user_transfer_start') return;
+            if (!practice) set(sending - 1, { state: 'done', detail: 'The desk saw the bank transfer' });
+            set(sending, { state: 'now', detail: `Sending ${code} on Stellar…` });
+          },
+        });
+        i = sending;
+        set(i, { state: 'done', detail: done.stellarTx ? txLink(done.stellarTx) : `${done.amountOut} ${code} sent` });
+        setReceipt(done);
+        setStage('done');
+        onPaid?.(done);
+        return;
+      }
+
       if (practice && (await tokenBalance(kassa, wallet.address)) < Number(amount)) {
         set(i, { detail: `Topping up ${code} from the practice bank…` });
         const need = Math.ceil(Number(amount) * Number(rate ?? 1500) * 1.05);
@@ -184,12 +240,11 @@ export function CashOut(props: CashOutProps): ReactElement {
       set(i, { state: 'now', detail: relay ? 'Approve one transfer; Kassa pays the fee' : 'Approve the payment in the wallet' });
       const t = await kassa.cashOut({ amount, bankAccount: bank });
       const { hash } = await kassa.pay(t, { relay });
-      const link = `https://stellar.expert/explorer/${kassa.desk.networkPassphrase === S.Networks.PUBLIC ? 'public' : 'testnet'}/tx/${hash}`;
-      set(i, { state: 'done', detail: h('a', { href: link, target: '_blank', rel: 'noreferrer' }, `tx ${hash.slice(0, 10)}…`) as unknown as string });
+      set(i, { state: 'done', detail: txLink(hash) });
       i++;
       set(i, { state: 'now', detail: 'Watching the transfer…' });
-      const done = await kassa.wait(t.id, 'completed', { seconds: 240, onChange: (x) => set(i, { detail: x.message ?? x.status }) });
-      set(i, { state: 'done', detail: `${sym(fiat)}${naira(done.amountOut)} to account ${bank}` });
+      const done = await kassa.wait(t.id, 'completed', { seconds: 240, onChange: (x) => set(i, { detail: SAYS[x.status] ?? x.message ?? x.status }) });
+      set(i, { state: 'done', detail: `${cash(done.amountOut)} to ${f.payee.short} ${bank}` });
       setReceipt(done);
       setStage('done');
       onPaid?.(done);
@@ -201,47 +256,59 @@ export function CashOut(props: CashOutProps): ReactElement {
   };
 
   const vars = { '--kw-accent': accent, '--kw-r': `${radius}px`, '--kw-on': onColour(accent) } as Record<string, string>;
-  const head = h('div', { className: 'kw-head' }, h('span', { className: 'kw-title' }, stage === 'done' ? 'Paid' : 'Cash out'),
-    h('span', { className: 'kw-net' }, h('i'), kassa ? (kassa.desk.networkPassphrase === S.Networks.PUBLIC ? 'Stellar' : 'Stellar testnet') : 'connecting'));
+  const seg = toggle && stage === 'form'
+    ? h('div', { className: 'kw-seg', role: 'tablist', 'aria-label': 'Direction' },
+      (['out', 'in'] as const).map((d) => h('button', { key: d, role: 'tab', 'aria-selected': dir === d, className: dir === d ? 'on' : '', onClick: () => flip(d) }, d === 'out' ? 'Cash out' : 'Cash in')))
+    : h('span', { className: 'kw-title' }, stage === 'done' ? (dir === 'out' ? 'Paid' : 'Received') : dir === 'out' ? 'Cash out' : 'Cash in');
+  const head = h('div', { className: 'kw-head' }, seg,
+    h('span', { className: 'kw-net' }, h('i', { className: kassa ? '' : 'wait' }), kassa ? (kassa.desk.networkPassphrase === S.Networks.PUBLIC ? 'Stellar' : 'Testnet') : 'connecting'));
   const foot = h('div', { className: 'kw-foot' }, h('span', null, wallet ? `Wallet ${short(wallet.address)}` : 'No wallet connected'), h('span', null, 'kassa-kit'));
+  const tokenPill = h('span', { className: 'kw-pill' }, h('span', { className: 'kw-coin' }, code === 'USDC' ? coinUsdc() : '$'), code || '—');
+  const fiatPill = h('span', { className: 'kw-pill' }, h('span', { className: 'kw-coin kw-flag', dangerouslySetInnerHTML: { __html: f.flag } }), f.code);
+  const sk = (w: number) => h('span', { className: 'kw-sk', style: { width: w } });
 
   let body: ReactElement;
   if (deskError) body = h('p', { className: 'kw-err' }, `Could not reach the desk: ${deskError.message}`);
   else if (stage === 'form') {
-    const ok = Number(amount) > 0 && /^\d{6,20}$/.test(bank) && !!quote;
+    const ready = !!kassa;
+    const ok = Number(amount) > 0 && !!quote && (dir === 'in' || /^\d{6,20}$/.test(bank));
+    const got = dir === 'out' ? cash(quote?.buy) : `${money(quote?.buy)} ${code}`;
+    const input = h('input', { className: 'kw-amt', value: amount, inputMode: 'decimal', 'aria-label': `Amount in ${dir === 'out' ? code || 'tokens' : f.code}`, onChange: (e: { target: { value: string } }) => setAmount(e.target.value.replace(/[^\d.]/g, '')) });
     body = h('div', null,
       h('div', { className: 'kw-box' },
-        h('div', { className: 'kw-lbl' }, h('span', null, 'You send')),
-        h('div', { className: 'kw-row' },
-          h('input', { className: 'kw-amt', value: amount, inputMode: 'decimal', 'aria-label': `Amount in ${code}`, onChange: (e: { target: { value: string } }) => setAmount(e.target.value.replace(/[^\d.]/g, '')) }),
-          h('span', { className: 'kw-pill' }, h('span', { className: 'kw-coin' }, code === 'USDC' ? coinUsdc() : '$'), code))),
-      h('div', { className: 'kw-swap' }, h('span', { 'aria-hidden': true }, '↓')),
+        h('div', { className: 'kw-lbl' }, h('span', null, dir === 'out' ? 'You send' : `You pay from ${f.payee.from}`)),
+        h('div', { className: 'kw-row' }, ready ? input : sk(110), dir === 'out' ? tokenPill : fiatPill)),
+      h('div', { className: 'kw-swap' }, h('button', { type: 'button', 'aria-label': 'Switch direction', disabled: !toggle, onClick: () => flip(dir === 'out' ? 'in' : 'out') }, '↓')),
       h('div', { className: 'kw-gap' }),
       h('div', { className: 'kw-box' },
-        h('div', { className: 'kw-lbl' }, h('span', null, 'The bank gets')),
+        h('div', { className: 'kw-lbl' }, h('span', null, dir === 'out' ? f.payee.gets : 'Your wallet gets')),
         h('div', { className: 'kw-row' },
-          h('span', { className: 'kw-out', 'aria-live': 'polite' }, loading && !quote ? '…' : `${sym(fiat)}${naira(quote?.buy)}`),
-          h('span', { className: 'kw-pill' }, h('span', { className: 'kw-coin' }, coinNgn()), fiat))),
-      h('div', { className: 'kw-meta' }, h('span', null, rate ? `1 ${code} = ${sym(fiat)}${naira(rate)}` : 'Reading the rate…'), h('span', null, quote ? `fee ${quote.fee} ${code}` : '')),
-      h('label', { className: 'kw-field' }, 'Bank account number',
-        h('input', { className: 'kw-in', value: bank, inputMode: 'numeric', onChange: (e: { target: { value: string } }) => setBank(e.target.value.replace(/\D/g, '')) })),
-      wallet
-        ? h('button', { className: 'kw-btn', disabled: !ok, onClick: run }, quote ? `Cash out ${sym(fiat)}${naira(quote.buy)}` : 'Cash out')
-        : h('button', { className: 'kw-btn', onClick: onConnect, disabled: !onConnect }, 'Connect wallet'));
+          h('span', { className: 'kw-out', 'aria-live': 'polite' }, !ready || (loading && !quote) ? sk(150) : got),
+          dir === 'out' ? fiatPill : tokenPill)),
+      h('div', { className: 'kw-meta' }, h('span', null, rate ? `1 ${code} = ${cash(rate)}` : sk(120)), h('span', null, quote ? `fee ${quote.fee} ${dir === 'out' ? code : f.code}` : '')),
+      dir === 'out'
+        ? h('label', { className: 'kw-field' }, f.payee.label,
+          h('input', { className: 'kw-in', value: bank, inputMode: 'numeric', placeholder: f.payee.placeholder, onChange: (e: { target: { value: string } }) => setPayee(e.target.value.replace(/\D/g, '')) }))
+        : h('p', { className: 'kw-note' }, practice ? `The practice bank pays the desk; ${code} lands in the practice wallet.` : `The desk shows its bank details and a reference; ${code} lands in your wallet when the transfer arrives.`),
+      !ready
+        ? h('button', { className: 'kw-btn', disabled: true }, 'Connecting to the desk…')
+        : wallet
+          ? h('button', { className: 'kw-btn', disabled: !ok, onClick: run }, quote ? (dir === 'out' ? `Cash out ${got}` : `Get ${got}`) : dir === 'out' ? 'Cash out' : 'Cash in')
+          : h('button', { className: 'kw-btn', onClick: onConnect, disabled: !onConnect }, 'Connect wallet'));
   } else if (stage === 'done' && receipt) {
     body = h('div', null,
       h('div', { className: 'kw-rc' }, h('div', { className: 'kw-check' }, '✓'),
-        h('div', { className: 'kw-big' }, `${sym(fiat)}${naira(receipt.amountOut)}`),
-        h('div', { style: { color: 'var(--kw-mute)', fontSize: 13 } }, `paid to account ${bank} for ${receipt.amountIn} ${code}`)),
+        h('div', { className: 'kw-big' }, dir === 'out' ? cash(receipt.amountOut) : `${money(receipt.amountOut)} ${code}`),
+        h('div', { style: { color: 'var(--kw-mute)', fontSize: 13 } }, dir === 'out' ? `paid to ${f.payee.short} ${bank} for ${receipt.amountIn} ${code}` : `in the wallet, for ${cash(receipt.amountIn)} from ${f.payee.from}`)),
       h(StepList, { steps }),
-      h('button', { className: 'kw-btn', onClick: () => setStage('form') }, 'Cash out again'));
+      h('button', { className: 'kw-btn', onClick: () => setStage('form') }, dir === 'out' ? 'Cash out again' : 'Cash in again'));
   } else {
     body = h('div', null, h(StepList, { steps }), stage === 'failed' && h('div', null,
       h('p', { className: 'kw-err' }, error),
       h('button', { className: 'kw-btn', onClick: run }, 'Try again'),
       h('button', { className: 'kw-ghost', onClick: () => setStage('form') }, 'Change the amount')));
   }
-  return h('div', { className: `kw ${theme === 'dark' ? 'kw-dark' : ''} ${className ?? ''}`, style: vars }, head, h('div', { className: 'kw-body' }, body), foot);
+  return h('div', { className: `kw ${theme === 'dark' ? 'kw-dark' : ''} ${className ?? ''}`, style: vars, 'aria-busy': !kassa }, h(Styles), head, h('div', { className: 'kw-body' }, body), foot);
 }
 
 function StepList({ steps }: { steps: Step[] }) {
@@ -261,5 +328,3 @@ function onColour(c: string): string {
 const coinUsdc = () => h('svg', { viewBox: '0 0 32 32', width: 20, height: 20, 'aria-hidden': true },
   h('circle', { cx: 16, cy: 16, r: 16, fill: '#2775CA' }),
   h('text', { x: 16, y: 21, textAnchor: 'middle', fontSize: 14, fontWeight: 700, fill: '#fff', fontFamily: 'sans-serif' }, '$'));
-const coinNgn = () => h('svg', { viewBox: '0 0 3 2', width: 20, height: 20, preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': true },
-  h('rect', { width: 1, height: 2, fill: '#008751' }), h('rect', { x: 1, width: 1, height: 2, fill: '#fff' }), h('rect', { x: 2, width: 1, height: 2, fill: '#008751' }));

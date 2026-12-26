@@ -86,6 +86,8 @@ export interface Desk {
   name: string;
   networkPassphrase: string;
   token: { code: string; issuer: string };
+  /** The bank money the desk pays and takes, e.g. NGN or KES, from its SEP-38 info. */
+  fiat?: string;
   signingKey: string;
   endpoints: { auth: string; authContracts?: string; kyc?: string; sep24: string; quotes?: string };
 }
@@ -115,8 +117,11 @@ export class Kassa {
     const need = (key: string) => value(key) ?? fail(`${base} has no ${key} in its stellar.toml`);
     const currency = /\[\[CURRENCIES\]\][^[]*?code\s*=\s*"([^"]+)"[^[]*?issuer\s*=\s*"([^"]+)"/.exec(toml);
     if (!currency) fail(`${base} lists no token in its stellar.toml`);
+    const quotes = value('ANCHOR_QUOTE_SERVER');
+    const fiat = quotes ? await json(`${quotes}/info`).then((i: { assets: { asset: string }[] }) => i.assets.find((a) => a.asset.startsWith('iso4217:'))?.asset.slice(8), () => undefined) : undefined;
     return new Kassa({
       url: base,
+      fiat,
       name: /ORG_NAME\s*=\s*"([^"]*)"/.exec(toml)?.[1] ?? base,
       networkPassphrase: need('NETWORK_PASSPHRASE'),
       token: { code: currency![1]!, issuer: currency![2]! },
@@ -138,11 +143,17 @@ export class Kassa {
   }
 
   /** What a cash-out of `amount` tokens pays after the fee, from the desk's SEP-38 price. */
-  async quote(amount: string): Promise<{ sell: string; buy: string; price: string; fee: string }> {
+  /**
+   * What `amount` buys now. A cash-out ('out', the default) sells `amount` tokens for bank money;
+   * a cash-in ('in') sells `amount` of bank money for tokens. The fee is in what is sold.
+   */
+  async quote(amount: string, direction: 'out' | 'in' = 'out'): Promise<{ sell: string; buy: string; price: string; fee: string }> {
     if (!this.desk.endpoints.quotes) fail('this desk serves no quotes (SEP-38)');
     const info = await json(`${this.desk.endpoints.quotes}/info`);
     const fiat = info.assets.find((a: { asset: string }) => a.asset.startsWith('iso4217:'))?.asset;
-    const q = new URLSearchParams({ context: 'sep24', sell_asset: `stellar:${this.desk.token.code}:${this.desk.token.issuer}`, buy_asset: fiat, sell_amount: amount });
+    const token = `stellar:${this.desk.token.code}:${this.desk.token.issuer}`;
+    const [sell, buy] = direction === 'in' ? [fiat, token] : [token, fiat];
+    const q = new URLSearchParams({ context: 'sep24', sell_asset: sell, buy_asset: buy, sell_amount: amount });
     const p = await json(`${this.desk.endpoints.quotes}/price?${q}`);
     return { sell: p.sell_amount, buy: p.buy_amount, price: p.price, fee: p.fee?.total ?? '0' };
   }

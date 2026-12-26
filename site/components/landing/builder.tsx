@@ -2,6 +2,8 @@
 // The cash-out builder: pick a look, try the real widget against the testnet desk, copy the code.
 import { useEffect, useMemo, useState } from 'react';
 import { CashOut, fromWalletsKit, type Wallet } from '../../../src/widget';
+import { DESKS, deskUrl, type DeskInfo } from '../../lib/desks';
+import { DeskSwitch } from './desk-switch';
 
 const ACCENTS = [
   { name: 'Kassa', value: '#FDDA24' },
@@ -19,7 +21,9 @@ const loadKit = (origin: string) => (kitPromise ??= import(/* webpackIgnore: tru
 }));
 
 export function Builder() {
-  const [desk, setDesk] = useState('https://kassa.iamalikex.tech');
+  const [deskId, setDeskId] = useState<DeskInfo['id']>('ng');
+  const [desk, setDesk] = useState(DESKS[0]!.url);
+  const [direction, setDirection] = useState<'out' | 'in'>('out');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [accent, setAccent] = useState(ACCENTS[0]!.value);
   const [radius, setRadius] = useState(16);
@@ -29,9 +33,10 @@ export function Builder() {
   const [note, setNote] = useState('');
 
   useEffect(() => {
-    if (location.hostname === 'localhost' || location.hostname.endsWith('kassa.iamalikex.tech')) setDesk(location.origin);
     if (document.documentElement.classList.contains('dark')) setTheme('dark');
   }, []);
+
+  useEffect(() => { setDesk(deskUrl(DESKS.find((d) => d.id === deskId)!)); }, [deskId]);
 
   const connect = async () => {
     setNote('Opening the wallet list…');
@@ -45,7 +50,8 @@ export function Builder() {
 
   const code = useMemo(() => {
     const props = [
-      `desk="https://kassa.iamalikex.tech"`,
+      `desk="${DESKS.find((d) => d.id === deskId)!.url}"`,
+      direction === 'in' ? 'direction="in"' : '',
       mode === 'practice' ? 'practice' : 'wallet={wallet}',
       mode === 'own' ? 'onConnect={openWalletModal}' : '',
       theme === 'dark' ? 'theme="dark"' : '',
@@ -55,7 +61,7 @@ export function Builder() {
       'onPaid={(t) => console.log(t.amountOut)}',
     ].filter(Boolean);
     return `import { CashOut } from 'kassa-kit/widget';\n\n<CashOut\n  ${props.join('\n  ')}\n/>`;
-  }, [mode, theme, accent, radius]);
+  }, [mode, theme, accent, radius, deskId, direction]);
 
   return (
     <div className="bld">
@@ -67,6 +73,18 @@ export function Builder() {
             <button type="button" aria-pressed={mode === 'own'} onClick={() => { setMode('own'); setWallet(undefined); }}>Your wallet</button>
           </div>
           <p className="bld-hint">{mode === 'practice' ? 'A throwaway testnet wallet in this browser. The practice bank tops it up first.' : 'Freighter, xBull, Lobstr, Albedo… through Stellar Wallets Kit. Switch it to testnet.'}</p>
+        </fieldset>
+        <fieldset>
+          <legend>Desk</legend>
+          <DeskSwitch value={deskId} onChange={setDeskId} />
+          <p className="bld-hint">{deskId === 'ng' ? 'Naira to a bank account.' : 'Kenyan shillings to an M-Pesa number.'} Both are testnet; the payout is simulated.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Starts on</legend>
+          <div className="seg">
+            <button type="button" aria-pressed={direction === 'out'} onClick={() => setDirection('out')}>Cash out</button>
+            <button type="button" aria-pressed={direction === 'in'} onClick={() => setDirection('in')}>Cash in</button>
+          </div>
         </fieldset>
         <fieldset>
           <legend>Theme</legend>
@@ -89,7 +107,7 @@ export function Builder() {
         </fieldset>
       </div>
       <div className="bld-stage">
-        <CashOut key={mode} desk={desk} practice={mode === 'practice'} wallet={mode === 'own' ? wallet : undefined} onConnect={connect} relay={mode === 'practice'} theme={theme} accent={accent} radius={radius} />
+        <CashOut key={`${mode}-${desk}-${direction}`} desk={desk} direction={direction} practice={mode === 'practice'} wallet={mode === 'own' ? wallet : undefined} onConnect={connect} relay={mode === 'practice'} theme={theme} accent={accent} radius={radius} />
         {note && <p className="bld-note">{note}</p>}
       </div>
       <div className="bld-code">

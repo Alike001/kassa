@@ -40,15 +40,15 @@ export function useRate(kassa: Kassa | undefined, { refreshMs = 30_000 } = {}): 
 }
 
 /** What a cash-out of `amount` tokens pays into a bank, after the fee. Waits `debounceMs` after typing stops. */
-export function useQuote(kassa: Kassa | undefined, amount: string, { debounceMs = 400 } = {}) {
+export function useQuote(kassa: Kassa | undefined, amount: string, { debounceMs = 400, direction = 'out' as 'out' | 'in' } = {}) {
   const [state, setState] = useState<Async<Awaited<ReturnType<Kassa['quote']>>>>({ loading: false });
   useEffect(() => {
     if (!kassa || !(Number(amount) > 0)) { setState({ loading: false }); return; }
     let live = true;
     setState((s) => ({ ...s, loading: true }));
-    const t = setTimeout(() => kassa.quote(amount).then((data) => live && setState({ data, loading: false }), (error: Error) => live && setState({ error, loading: false })), debounceMs);
+    const t = setTimeout(() => kassa.quote(amount, direction).then((data) => live && setState({ data, loading: false }), (error: Error) => live && setState({ error, loading: false })), debounceMs);
     return () => { live = false; clearTimeout(t); };
-  }, [kassa, amount, debounceMs]);
+  }, [kassa, amount, debounceMs, direction]);
   return { quote: state.data, error: state.error, loading: state.loading };
 }
 

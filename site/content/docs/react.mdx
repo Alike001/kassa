@@ -24,21 +24,23 @@ function Quote() {
 }
 ```
 
-## A drop-in cash-out: `<CashOut />`
+## Drop-in cash-out and cash-in: `<CashOut />`
 
-`kassa-kit/widget` is a whole cash-out in one component: the amount, what the bank gets as you type, sign-in with the user's wallet, the payment on Stellar, a live tracker and a receipt. Pick a look below, press the button, and copy the code: it runs against the testnet desk.
+`kassa-kit/widget` is a whole cash-out, and a cash-in, in one component: the amount, what the other side gets as you type, sign-in with the user's wallet, the payment on Stellar, a live tracker and a receipt. A switch at the top flips the direction. The currency comes from the desk: the Nigeria desk pays naira to a bank account, the Kenya desk pays shillings to an M-Pesa number. Pick a look below, press the button, and copy the code: it runs against the testnet desks.
 
 <div className="lp not-prose"><Builder /></div>
 
 | Prop | What it does |
 | --- | --- |
-| `desk` | The desk's URL |
+| `desk` | The desk's URL. Its currency (NGN, KES…) and payout field come from the desk |
 | `wallet` | A connected wallet: `fromWalletsKit(StellarWalletsKit, address)`, `fromKeypair(...)` or your own |
 | `onConnect` | Called when there is no wallet and the user presses **Connect wallet** |
 | `practice` | Testnet only: a throwaway wallet, topped up from the desk's practice bank |
 | `theme`, `accent`, `radius` | `'light'` or `'dark'`, any CSS colour, corner radius in px |
 | `relay` | `true`: Kassa pays the network fee. `false`: a plain payment from the wallet |
-| `onPaid` | Called with the finished transfer |
+| `direction` | `'out'` (the default): tokens to the bank. `'in'`: the bank to tokens |
+| `toggle` | Show the **Cash out / Cash in** switch. Default `true` |
+| `onPaid` | Called with the finished transfer, either way |
 
 ## Install
 
@@ -79,7 +81,7 @@ Or use the ready-made button:
 | --- | --- |
 | `useKassa(deskUrl)` | `{ kassa, error, loading }`: the desk, read from its stellar.toml |
 | `useRate(kassa, { refreshMs })` | `{ rate }`: fiat per token, as the desk's price guard checked it |
-| `useQuote(kassa, amount, { debounceMs })` | `{ quote: { sell, buy, price, fee } }` |
+| `useQuote(kassa, amount, { debounceMs, direction })` | `{ quote: { sell, buy, price, fee } }`; `direction: 'in'` prices a cash-in |
 | `useCashOut(kassa, wallet)` | `{ cashOut({ amount, bankAccount, relay?, customer? }), step, transfer, hash, error, busy }` |
 | `useTransfer(kassa, id)` | `{ transfer }`, followed until it ends |
 
