@@ -23,11 +23,13 @@ npx kassa-kit start
 | Circle USDC desk (CCTP) | https://usdc.kassa.iamalikex.tech/demo/cctp |
 | npm | [`kassa-kit`](https://www.npmjs.com/package/kassa-kit) |
 
-| The front page replays real testnet transfers | Try to rob a vault whose key is public |
+| The front page: press the real cash-out widget | Try to rob a vault whose key is public |
 | --- | --- |
 | ![Kassa front page](docs/screens/home.png) | ![The rob page](docs/screens/rob.png) |
 | **Cash out with a passkey, a classic wallet or your own** | **The operator's screen: books, vault and till** |
 | ![The wallet page](docs/screens/wallet.png) | ![The desk page](docs/screens/desk.png) |
+
+![The <CashOut /> builder: pick a look, press the button, copy the code](docs/screens/builder.png)
 
 ## Why
 

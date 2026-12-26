@@ -1,6 +1,6 @@
 # Kassa: notes for agents
 
-Kassa is a self-hosted Stellar anchor server (bank money ↔ Stellar tokens) plus a client (`kassa-kit/client`) and MCP tools (`kassa-kit mcp`). Testnet only; the bank and KYC are simulated.
+Kassa is a self-hosted Stellar anchor server (bank money ↔ Stellar tokens) plus a client (`kassa-kit/client`), React hooks (`kassa-kit/react`), a drop-in `<CashOut />` widget (`kassa-kit/widget`) and MCP tools (`kassa-kit mcp`). Testnet only; the bank and KYC are simulated.
 
 ## Run
 
@@ -31,7 +31,7 @@ Each live script writes its result with transaction hashes to `deployments/`.
 
 ## Layout
 
-- `src/` server; `src/client.ts` the client; `src/mcp.ts` the tools; `src/demo/` the practice pages and `/demo/run`, `/demo/agent`, `/mcp`
+- `src/` server; `src/client.ts` the client; `src/react.ts` React hooks; `src/widget.ts` the `<CashOut />` widget; `src/mcp.ts` the tools; `src/demo/` the practice pages and `/demo/run`, `/demo/agent`, `/mcp`
 - `contracts/` Soroban vault and the ML-DSA-65 + Ed25519 guard (`cargo test`)
 - `site/` front page and docs (Fumadocs, `npx next build` → `site/out`, served by the server); see `site/AGENTS.md`
 - `scripts/` live tests; `deployments/` their last results
