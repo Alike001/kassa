@@ -1,6 +1,6 @@
 # Kassa: notes for agents
 
-Kassa is a self-hosted Stellar anchor server (bank money ↔ Stellar tokens) plus a client (`kassa-kit/client`), React hooks (`kassa-kit/react`), a drop-in `<CashOut />` widget (`kassa-kit/widget`) and MCP tools (`kassa-kit mcp`). Testnet only; the bank and KYC are simulated.
+Kassa is a self-hosted Stellar anchor server (bank money ↔ Stellar tokens) plus a client (`kassa-kit/client`), React hooks (`kassa-kit/react`), a drop-in `<CashOut />` widget (`kassa-kit/widget`) and MCP tools (`kassa-kit mcp`). Testnet only; the bank, M-Pesa and KYC are simulated. One desk per currency: `KASSA_FIAT=NGN` (default) or `KES`. A full manual test walk-through is in TESTING.md.
 
 ## Run
 
@@ -14,9 +14,10 @@ npm start            # first start ~30 s: makes a testnet token, vault, till; op
 ## Check
 
 ```sh
-npm test             # offline, ~5 s, 58 tests
+npm test             # offline, ~5 s, 59 tests
 npm run typecheck
 npm run test:client  # live, against https://kassa.iamalikex.tech
+npm run test:kenya   # live, the Kenya desk (KES to an M-Pesa number), https://kassa-kes.fly.dev
 npm run test:mcp     # live, MCP tools including the daily-limit refusal
 npm run test:agent-limit  # live, an agent smart account whose daily limit the chain enforces
 ```

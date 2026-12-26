@@ -1,0 +1,21 @@
+{
+  "ran": "2026-12-26T12:06:59.248Z",
+  "desk": "https://kassa-kes.fly.dev",
+  "fiat": "KES",
+  "account": "GD5LIOSFLAONAGHU6VTHB4IFT2YFVIOJVFMCVSJJ74Y5KNP36UINAQJ7",
+  "rate": "129.9455853",
+  "cashIn": {
+    "id": "3d6afd1e-d464-47f2-a4e5-ed6c55dd976c",
+    "paid": "2000",
+    "got": "15.2371471",
+    "tx": "2ded3fa0b4d75e03e5bb0eb87fb2b8a7627b84e562555d293848eca9a824159b"
+  },
+  "cashOut": {
+    "id": "bd008ba3-4b18-48d5-afb0-270f943cd211",
+    "sent": "5",
+    "paidOut": "643.23",
+    "to": "0712345678",
+    "relayTx": "b7a927f3d995a65a99acc959c020c954751d880d98bd406fb0f9b920fa3f8aae",
+    "xlmSpent": "0"
+  }
+}

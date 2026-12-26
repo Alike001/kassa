@@ -17,31 +17,40 @@ npx kassa-kit start
 | | |
 | --- | --- |
 | Live site and docs | https://kassa.iamalikex.tech |
-| Press the live cash-out widget | https://kassa.iamalikex.tech (the hero) |
+| Press the live widget: cash out or cash in | https://kassa.iamalikex.tech (the hero) |
+| Kenya desk: shillings to an M-Pesa number | https://kassa.iamalikex.tech/?desk=ke (desk: https://kassa-kes.fly.dev) |
 | Try a cash-out, nothing to install | https://kassa.iamalikex.tech/demo/wallet |
 | Agent tools for any MCP host | `https://kassa.iamalikex.tech/mcp` |
 | Circle USDC desk (CCTP) | https://usdc.kassa.iamalikex.tech/demo/cctp |
 | npm | [`kassa-kit`](https://www.npmjs.com/package/kassa-kit) |
 
-| The front page: press the real cash-out widget | Try to rob a vault whose key is public |
+| The front page: the real widget, cash out or cash in, Nigeria or Kenya | Try to rob a vault whose key is public |
 | --- | --- |
-| ![Kassa front page](docs/screens/home.png) | ![The rob page](docs/screens/rob.png) |
+| ![Kassa front page](https://kassa.iamalikex.tech/screens/home.png) | ![The rob page](https://kassa.iamalikex.tech/screens/rob.png) |
 | **Cash out with a passkey, a classic wallet or your own** | **The operator's screen: books, vault and till** |
-| ![The wallet page](docs/screens/wallet.png) | ![The desk page](docs/screens/desk.png) |
+| ![The wallet page](https://kassa.iamalikex.tech/screens/wallet.png) | ![The desk page](https://kassa.iamalikex.tech/screens/desk.png) |
 
-![The <CashOut /> builder: pick a look, press the button, copy the code](docs/screens/builder.png)
+![The <CashOut /> builder: pick a look, press the button, copy the code](https://kassa.iamalikex.tech/screens/builder.png)
 
 ## Why
 
 - **Cash-out is the gap.** Exchanges such as Kraken and Coinbase take USDC on Stellar, but turning it into naira in a Nigerian bank still runs through an exchange, an app or a vendor. Turning stablecoins back into local money costs 8% or more in African payment pilots ([TechCabal, Oct 2026](https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/)).
-- **Anchors need a new server.** SDF's Anchor Platform, the server anchors run today, reaches end of life after Q1 2027 ([stellar/anchor-platform](https://github.com/stellar/anchor-platform)).
+- **Anchors need a new server.** SDF's Anchor Platform, the server anchors run today, reaches end of life after Q1 2027 ([stellar/anchor-platform](https://github.com/stellar/anchor-platform)). More below.
 - **2026 changed what an anchor needs.** USDC now crosses into Stellar by Circle's CCTP, and a draft standard asks anchors to take it ([#2032](https://github.com/stellar/stellar-protocol/discussions/2032)). Post-quantum signers are coming in Q1 2027 ([stellar.org](https://stellar.org/blog/foundation-news/stellars-quantum-preparedness-update)). Agents hold wallets.
 
 Kassa is for fintechs, exchanges, remittance companies and anchors on Anchor Platform today, and for developers who want cash-out inside their app or agent.
 
+### Why Anchor Platform is ending, and what Kassa does about it
+
+- **What SDF said.** On 13 Dec 2026 SDF merged a deprecation notice ([PR #2196](https://github.com/stellar/anchor-platform/pull/2196)): "no longer under active development", end of life no earlier than the end of Q1 2027, only critical security fixes until then, the repository read-only after. The project also left SDF's bug bounty. **No reason and no replacement were given.**
+- **What we read into it (our view, not SDF's).** Anchor Platform is a Java service with Kafka, two Postgres databases and several processes, and SDF's own Disbursement Platform [serves its own SEP-10 and SEP-24](https://github.com/stellar/stellar-disbursement-platform-backend) rather than running it. SDF appears to be stepping back from running anchor software for others, not from anchors.
+- **What anchors can do instead.** SDF names nothing. The options are: build their own SEP server, hand the money to a hosted off-ramp, or keep running an unmaintained server. SDF's test anchor is for testing only.
+- **What Kassa does.** It answers Anchor Platform's own Platform API, so a business server moves over unchanged ([SDF's reference business server on Kassa](deployments/ap-switch.json)), and it passes [86/86 of SDF's anchor tests](deployments/official-suite.txt). It is one Node process and a SQLite file, and it adds what 2026 asks for: a capped vault, a price guard, fee-free cash-out, passkey sign-in, CCTP and agents with limits.
+- **Who is affected.** Of 13 live anchors whose stellar.toml we read, 9 use Anchor Platform-style paths, one of them SDF's own test anchor ([anchor-probe.json](deployments/anchor-probe.json)). That is consistent with Anchor Platform, not proof of it. SDF's [Anchor Platform docs](https://developers.stellar.org/docs/platforms/anchor-platform) still present it as the way to build a ramp, with no deprecation notice (checked 26 Dec 2026).
+
 ## Try it without us
 
-Every one of these runs on the live testnet desk with no account, no wallet and nobody from the team around.
+Every one of these runs on the live testnet desk with no account, no wallet and nobody from the team around. [TESTING.md](TESTING.md) walks through everything from `git clone` to the npm package in a fresh app, with what you should see at each step.
 
 | What | Where | Time |
 | --- | --- | --- |
@@ -52,6 +61,7 @@ Every one of these runs on the live testnet desk with no account, no wallet and 
 | Try to rob a practice vault whose real key we published | [/rob](https://kassa.iamalikex.tech/rob) | 1 min |
 | See the operator's screen: books, approvals, alarms | [/desk/practice](https://kassa.iamalikex.tech/desk/practice) | — |
 | Send testnet USDC from Arc, Base or Ethereum and get naira in a bank | [USDC desk](https://usdc.kassa.iamalikex.tech/demo/cctp) (needs MetaMask) | ~3 min |
+| Cash out to an M-Pesa number in Kenya, or cash in from one | [/?desk=ke](https://kassa.iamalikex.tech/?desk=ke) → the hero widget | ~40 s |
 
 ## Features: problem, fix, proof
 
@@ -130,6 +140,8 @@ No variable is required to run a practice desk. None of these is a secret you ne
 | `KASSA_HOME` | server: where config, keys and the database live | `./.kassa` |
 | `KASSA_URL` | server: its public URL | `http://localhost:$PORT` |
 | `KASSA_RATE` | server: `market` for oracle prices, or a fixed rate | from config |
+| `KASSA_FIAT` | server, first start only: the bank currency: `NGN` or `KES` (other currencies Reflector prices should work, untested) | `NGN` |
+| `KASSA_NAME` | server, first start only: the desk's name | `Kassa practice desk` |
 | `KASSA_DESK` | `kassa-kit mcp`: which desk | `https://kassa.iamalikex.tech` |
 | `KASSA_AGENT_LIMIT` | `kassa-kit mcp`: daily limit in tokens | 20 |
 | `KASSA_AGENT_SECRET` | `kassa-kit mcp`: reuse a wallet | a new one, saved to `.kassa-agent.json` |
@@ -183,12 +195,13 @@ Kassa answers Anchor Platform's own API, so a business server moves over unchang
 | Vault, till, guard, token payments, sign-in, relay, oracle prices | Real, Stellar testnet |
 | CCTP from Arc | Real, testnet, end to end |
 | CCTP from Base and Ethereum | Wired, not yet run end to end |
-| Bank | Simulated: a practice bank that pays every request |
+| Bank and M-Pesa | Simulated: a practice bank that pays every request. Paying real naira or shillings needs a licensed business and a bank or M-Pesa partner; Kassa's bank adapter is where that goes |
+| Kenya desk (KES) | Real testnet desk, real oracle rate for the shilling ([kenya.json](deployments/kenya.json)); the M-Pesa payout is simulated |
 | Customer checks (KYC) | Simulated: complete details are accepted |
 | Agent limit | Enforced by `kassa-kit mcp`; on chain by OpenZeppelin's spending-limit policy when the agent uses a smart account ([proof](deployments/agent-limit.json)). The hosted playground's agents use classic wallets, so for them the limit is the tools' |
 | Not built | SEP-6, SEP-31, refunds through the Platform API, catching up from an archive after a long outage |
 
-Known limits: the automatic freeze needs a running server; the till's approval lasts about 180 days and must be renewed; one token and one currency per desk; the contracts are not audited.
+Known limits: the automatic freeze needs a running server; the till's approval lasts about 180 days and must be renewed; one token and one currency per desk (run one desk per currency, as the Nigeria and Kenya desks do); the contracts are not audited.
 
 ## License
 

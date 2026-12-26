@@ -1,0 +1,114 @@
+{
+  "what": "Live anchors' stellar.toml files read over HTTPS. ap_paths: the SEP-24 endpoint ends in /sep24, as Anchor Platform's does (consistent with Anchor Platform, not proof of it).",
+  "summary": {
+    "anchors_with_ramp_endpoints": 13,
+    "anchor_platform_style_paths": 9,
+    "note": "testanchor.stellar.org is SDF's own test anchor; ultracapital.xyz and ultrastellar.com share one server"
+  },
+  "anchors": [
+    {
+      "domain": "api.anclap.com",
+      "sep24": "https://api.anclap.com/transfer24",
+      "sep6": "https://api.anclap.com/transfer6",
+      "sep31": null,
+      "sep38": null,
+      "ap_paths": false
+    },
+    {
+      "domain": "clpx.finance",
+      "sep24": "https://kbtrading.org/sep24",
+      "sep6": "https://kbtrading.org/sep6",
+      "sep31": "https://kbtrading.org/sep31",
+      "sep38": null,
+      "ap_paths": true
+    },
+    {
+      "domain": "finclusive.com",
+      "sep24": "https://api.finclusive.com/stellar/transfer",
+      "sep6": "https://api.finclusive.com/stellar/transfer",
+      "sep31": "https://api.finclusive.com/stellar/directpayment",
+      "sep38": null,
+      "ap_paths": false
+    },
+    {
+      "domain": "mykobo.co",
+      "sep24": "https://stellar.mykobo.co/sep24",
+      "sep6": "https://stellar.mykobo.co/sep6",
+      "sep31": "https://stellar.mykobo.co/sep31",
+      "sep38": null,
+      "ap_paths": true
+    },
+    {
+      "domain": "nirium.xyz",
+      "sep24": null,
+      "sep6": "https://nirium-agent.fly.dev/sep24",
+      "sep31": null,
+      "sep38": null,
+      "ap_paths": false
+    },
+    {
+      "domain": "ntokens.com",
+      "sep24": "https://ntokens-box.bpventures.us/sep24",
+      "sep6": "https://ntokens-box.bpventures.us/sep6",
+      "sep31": "https://ntokens-box.bpventures.us/sep31",
+      "sep38": null,
+      "ap_paths": true
+    },
+    {
+      "domain": "slimepay.com",
+      "sep24": "https://anchor.slimepay.com/sep24",
+      "sep6": "https://anchor.slimepay.com/sep6",
+      "sep31": "https://anchor.slimepay.com/sep31",
+      "sep38": "https://anchor.slimepay.com/sep38",
+      "ap_paths": true
+    },
+    {
+      "domain": "stellarport.io",
+      "sep24": null,
+      "sep6": "https://a3s.api.stellarport.io/v3/GBVOL67TMUQBGL4TZYNMY3ZQ5WGQYFPFD5VJRWXR72VA33VFNL225PL5",
+      "sep31": null,
+      "sep38": null,
+      "ap_paths": false
+    },
+    {
+      "domain": "tender.cash",
+      "sep24": "https://anchor.tender.cash/sep24",
+      "sep6": null,
+      "sep31": null,
+      "sep38": "https://anchor.tender.cash/sep38",
+      "ap_paths": true
+    },
+    {
+      "domain": "testanchor.stellar.org",
+      "sep24": "https://testanchor.stellar.org/sep24",
+      "sep6": "https://testanchor.stellar.org/sep6",
+      "sep31": "https://testanchor.stellar.org/sep31",
+      "sep38": "https://testanchor.stellar.org/sep38",
+      "ap_paths": true
+    },
+    {
+      "domain": "ultracapital.xyz",
+      "sep24": "https://ultracapital.xyz/sep24",
+      "sep6": "https://ultracapital.xyz/sep6",
+      "sep31": null,
+      "sep38": null,
+      "ap_paths": true
+    },
+    {
+      "domain": "ultrastellar.com",
+      "sep24": "https://ultracapital.xyz/sep24",
+      "sep6": "https://ultracapital.xyz/sep6",
+      "sep31": null,
+      "sep38": null,
+      "ap_paths": true
+    },
+    {
+      "domain": "zeam.money",
+      "sep24": "https://anchor.zeam.money/sep24",
+      "sep6": null,
+      "sep31": "https://anchor.zeam.money/sep31",
+      "sep38": "https://anchor.zeam.money/sep38",
+      "ap_paths": true
+    }
+  ]
+}

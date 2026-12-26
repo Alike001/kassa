@@ -1,19 +1,21 @@
 {
-  "ran": "2026-12-25T10:22:28.643Z",
+  "ran": "2026-12-26T12:07:01.789Z",
   "desk": "https://kassa.iamalikex.tech",
-  "account": "GDJMGNJ4WBBK22GC3ENTQTVKINAHV75KGDQGZCWLJ4KNZYI3GB33PYW6",
-  "rate": "1394.8795384",
+  "fiat": "NGN",
+  "account": "GB2VGSX3DVGIILKYUQL5NCKLNQ4FIZTEHCWOQKR4MKNHUXWXN767W2SW",
+  "rate": "1395.0079976",
   "cashIn": {
-    "id": "7294389f-1b7b-4775-b80f-e14bcd4556ab",
+    "id": "f0ae43a5-96d8-4f61-a464-d741d9194a28",
     "paid": "20000",
-    "got": "14.1947741",
-    "tx": "ff7b651ef8d4d0dfdc7e2804e0f32c398c198dc926334f89385efc81468a2de6"
+    "got": "14.193467",
+    "tx": "7842ec409023729a1f3feb8f46df4f27cd6350e9dec0b35faa5aa6a5f9b18299"
   },
   "cashOut": {
-    "id": "8dc392b0-6d68-429d-9c80-287ab33bc8cf",
+    "id": "be7c5ed7-521c-4d94-a841-e4d7b34e34be",
     "sent": "5",
-    "bank": "6904.65",
-    "relayTx": "92452b9c14600b9d0e1c63ce4a0227c965111e8efdb10be15735fc66cd9437b2",
+    "paidOut": "6905.28",
+    "to": "0123456789",
+    "relayTx": "40ecfbb9fbd3da8f54e9b22ed84f12c02ec37164608fb02c28d135ac92eeb3ed",
     "xlmSpent": "0"
   }
 }

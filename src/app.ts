@@ -389,7 +389,8 @@ DUST_HANDLING = "credit_destination"
     ['GET', /^\/demo\/runs\/([\w-]+)$/, (_, id) => ({ body: practiceLive().run(id) })],
     ['GET', /^\/demo\/state$/, async () => ({ body: await practice().state() })],
     // The front page's live ticker: the practice desk's latest finished transfers, with no customer details.
-    ['GET', /^\/demo\/recent$/, () => (practiceLive(), { body: {
+    // Completed testnet transfers with their transactions: public on every practice desk (testnet only).
+    ['GET', /^\/demo\/recent$/, () => (walletDemo ?? practiceLive(), { body: {
       token: config.token.code, fiat: config.fiat.code,
       items: store.all<Transfer>("select * from transfers where status = 'completed' and stellar_tx is not null order by updated desc limit 12")
         .map((t) => ({ kind: t.kind === 'withdrawal' ? 'cash-out' : 'cash-in', in: t.amount_in && format(BigInt(t.amount_in)), out: t.amount_out && format(BigInt(t.amount_out)), tx: t.stellar_tx, at: t.updated })),
