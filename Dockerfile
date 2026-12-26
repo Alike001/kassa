@@ -8,7 +8,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY src ./src
 COPY site/package.json site/package-lock.json ./site/
-RUN cd site && npm ci --no-audit --no-fund
+RUN cd site && npm ci --no-audit --no-fund \
+ && cd /app && mkdir -p node_modules/@types && ln -s ../site/node_modules/react node_modules/react && ln -s ../../site/node_modules/@types/react node_modules/@types/react
 COPY site ./site
 RUN cd site && npx next build
 
