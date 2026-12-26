@@ -623,3 +623,8 @@ html > body[data-scroll-locked] { margin-right: 0px !important; --removed-body-s
 :is(#nd-sidebar, #nd-sidebar-mobile) .kpanel { position: static; width: auto; opacity: 1; visibility: visible; transform: none; box-shadow: none; border: 0; padding: 0 0 8px; background: none; display: none; }
 :is(#nd-sidebar, #nd-sidebar-mobile) .kmenu:focus-within .kpanel, :is(#nd-sidebar, #nd-sidebar-mobile) .kmenu:hover .kpanel { display: block; }
 :is(#nd-sidebar, #nd-sidebar-mobile) .kitem small { display: none; }
+/* the builder inside a docs page: the column is narrower than the landing */
+#nd-page .lp { background: none; }
+#nd-page .lp .bld { grid-template-columns: 220px minmax(0, 1fr); margin: 8px 0 24px; }
+#nd-page .lp .bld-code { grid-column: 1 / -1; }
+@media (max-width: 700px) { #nd-page .lp .bld { grid-template-columns: 1fr; } }

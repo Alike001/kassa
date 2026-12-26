@@ -64,7 +64,7 @@ export function Builder() {
           <legend>Wallet</legend>
           <div className="seg">
             <button type="button" aria-pressed={mode === 'practice'} onClick={() => { setMode('practice'); setWallet(undefined); }}>Practice</button>
-            <button type="button" aria-pressed={mode === 'own'} onClick={() => { setMode('own'); setWallet(undefined); }}>Your own wallet</button>
+            <button type="button" aria-pressed={mode === 'own'} onClick={() => { setMode('own'); setWallet(undefined); }}>Your wallet</button>
           </div>
           <p className="bld-hint">{mode === 'practice' ? 'A throwaway testnet wallet in this browser. The practice bank tops it up first.' : 'Freighter, xBull, Lobstr, Albedo… through Stellar Wallets Kit. Switch it to testnet.'}</p>
         </fieldset>

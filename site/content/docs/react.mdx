@@ -24,6 +24,22 @@ function Quote() {
 }
 ```
 
+## A drop-in cash-out: `<CashOut />`
+
+`kassa-kit/widget` is a whole cash-out in one component: the amount, what the bank gets as you type, sign-in with the user's wallet, the payment on Stellar, a live tracker and a receipt. Pick a look below, press the button, and copy the code: it runs against the testnet desk.
+
+<div className="lp not-prose"><Builder /></div>
+
+| Prop | What it does |
+| --- | --- |
+| `desk` | The desk's URL |
+| `wallet` | A connected wallet: `fromWalletsKit(StellarWalletsKit, address)`, `fromKeypair(...)` or your own |
+| `onConnect` | Called when there is no wallet and the user presses **Connect wallet** |
+| `practice` | Testnet only: a throwaway wallet, topped up from the desk's practice bank |
+| `theme`, `accent`, `radius` | `'light'` or `'dark'`, any CSS colour, corner radius in px |
+| `relay` | `true`: Kassa pays the network fee. `false`: a plain payment from the wallet |
+| `onPaid` | Called with the finished transfer |
+
 ## Install
 
 ```sh

@@ -5,7 +5,7 @@
 **The open-source anchor kit for Stellar.** An anchor is the business that turns bank money into Stellar tokens and back. Kassa lets one run in one command:
 
 - a **server** that does cash-in and cash-out from a vault a stolen key cannot empty;
-- a **client** (`kassa-kit/client`) that adds cash-out to any wallet or app, and **React hooks** (`kassa-kit/react`: `useQuote`, `useCashOut`, `<CashOutButton>`) that work with Stellar Wallets Kit;
+- a **drop-in cash-out** for any app: `<CashOut />` (`kassa-kit/widget`), React hooks (`kassa-kit/react`) and a plain client (`kassa-kit/client`), on top of Stellar Wallets Kit;
 - **agent tools** (`kassa-kit mcp`, or one URL) that let any AI agent pay a bank account within a daily limit.
 
 ```sh
@@ -17,6 +17,7 @@ npx kassa-kit start
 | | |
 | --- | --- |
 | Live site and docs | https://kassa.iamalikex.tech |
+| Press the live cash-out widget | https://kassa.iamalikex.tech (the hero) |
 | Try a cash-out, nothing to install | https://kassa.iamalikex.tech/demo/wallet |
 | Agent tools for any MCP host | `https://kassa.iamalikex.tech/mcp` |
 | Circle USDC desk (CCTP) | https://usdc.kassa.iamalikex.tech/demo/cctp |
@@ -93,6 +94,16 @@ const t = await kassa.cashOut({ amount: '10', bankAccount: '0123456789' });
 await kassa.pay(t);                                               // relay: Kassa pays the fee
 await kassa.wait(t.id);                                           // completed, bank paid
 ```
+
+### Drop a cash-out into a React app
+
+```tsx
+import { CashOut } from 'kassa-kit/widget';
+
+<CashOut desk="https://kassa.iamalikex.tech" wallet={wallet} onConnect={openWalletModal} theme="dark" accent="#2775CA" />
+```
+
+The amount, what the bank gets as you type, sign-in, the payment on Stellar, a live tracker and a receipt, in one component. Pick a look and copy the code in the [builder](https://kassa.iamalikex.tech/#build-it); hooks for your own UI are in [docs/react](https://kassa.iamalikex.tech/docs/react).
 
 ### Give an agent a cash-out
 
