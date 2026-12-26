@@ -74,6 +74,10 @@
       "types": "./dist/react.d.ts",
       "default": "./dist/react.js"
     },
+    "./widget": {
+      "types": "./dist/widget.d.ts",
+      "default": "./dist/widget.js"
+    },
     "./package.json": "./package.json"
   },
   "peerDependencies": {

@@ -3,6 +3,8 @@ import { Copy, Receipt, Tabs } from '@/components/landing/live';
 import { MoneyFlow } from '@/components/landing/flow';
 import { CountUp, FeatureTabs, Reveal, Ticker, type Feature } from '@/components/landing/motion';
 import { Playground } from '@/components/landing/playground';
+import { Builder } from '@/components/landing/builder';
+import { HeroWidget } from '@/components/landing/hero-widget';
 import { Logo } from '@/lib/layout.shared';
 import { account, contract, npm, repo, short, tx, usdcDesk } from '@/lib/shared';
 
@@ -96,35 +98,109 @@ export default function HomePage() {
   return (
     <main className="lp">
       {/* ---------- hero ---------- */}
-      <section className="hero hero2">
+      <section className="hero hero3">
         <div className="w">
-          <div className="pills">
-            <span className="pill live"><i />Live on Stellar testnet</span>
-            <a className="pill" href={npm}>npm · kassa-kit</a>
-            <span className="pill">Open source · Apache-2.0</span>
+          <div className="hero3-text">
+            <div className="pills">
+              <span className="pill live"><i />Live on Stellar testnet</span>
+              <a className="pill" href={npm}>npm · kassa-kit</a>
+              <span className="pill">Open source</span>
+            </div>
+            <h1>USDC in.<br />Naira out.</h1>
+            <p className="lead">
+              Getting paid in dollars on Stellar takes seconds. Getting that money into a Nigerian bank still goes through middlemen, at 8% or more.
+              Kassa is the open-source kit that lets any business run the desk that does it, and lets any app or AI agent add <b>cash out to my bank</b>.
+            </p>
+            <div className="actions">
+              <a className="btn y" href="#build-it">Add it to your app →</a>
+              <span className="cmd"><span><span className="dollar">$ </span>npx kassa-kit start</span><Copy text="npx kassa-kit start" /></span>
+            </div>
+            <ul className="hero3-facts">
+              <li><b>1 command</b> to run an anchor desk</li>
+              <li><b>1 component</b> to add cash-out to an app</li>
+              <li><b>0 XLM</b> needed by the customer</li>
+            </ul>
           </div>
-          <h1>USDC in. Naira out.<br /><span className="hl">Run the desk in one command.</span></h1>
-          <p className="lead">
-            Kassa is the open-source kit for running a Stellar anchor: the desk that swaps a customer&apos;s USDC for naira in their bank, and back.
-            A server, a client for any wallet, and tools that let any AI agent pay within a limit.
-          </p>
-          <div className="actions">
-            <a className="btn y" href="/demo/wallet">Try a cash-out, no wallet needed →</a>
-            <span className="cmd"><span><span className="dollar">$ </span>npx kassa-kit start</span><Copy text="npx kassa-kit start" /></span>
+          <div className="hero3-demo">
+            <HeroWidget />
+            <p className="hero3-cap">This is the real widget on Stellar testnet. Press it: a practice wallet cashes out to a simulated bank, and every step links to its transaction. TUSD is this desk's test dollar.</p>
           </div>
-          <MoneyFlow />
-          <p className="note">Replaces SDF&apos;s Anchor Platform, which reaches end of life after Q1 2027 · <Link href="/docs">docs</Link> · <a href="#proof">proof</a></p>
         </div>
       </section>
 
       <Ticker />
 
-      {/* ---------- 30 seconds ---------- */}
-      <section className="tldr">
+      {/* ---------- the problem, with faces ---------- */}
+      <section id="problem">
         <div className="w">
-          <div><span className="lab">The problem</span><p>Dollars reach Stellar in seconds. Getting them into a Nigerian bank still runs through an exchange, an app or a vendor, at 8% or more. And the server anchors run, Anchor Platform, ends in 2027.</p></div>
-          <div><span className="lab">Kassa</span><p>One command starts an anchor desk. It takes a Stellar payment, checks it on chain, prices it against oracles and pays the bank, from a vault a stolen key cannot empty.</p></div>
-          <div><span className="lab">Check it yourself</span><p>Every claim links to a testnet transaction or a script in the repo, and nothing here needs us: <a href="/demo/wallet">run a cash-out</a>, <a href="/rob">rob the desk</a> or <a href="#agent">give an agent a task</a>.</p></div>
+          <Reveal className="head">
+            <Kicker>The problem</Kicker>
+            <h2>The money reaches Stellar. Then it gets stuck.</h2>
+            <p className="sub">Three people who hit the same wall. The people are examples; the numbers and the gaps are real and linked.</p>
+          </Reveal>
+          <div className="faces">
+            <article className="face">
+              <header><span className="av">T</span><div><b>Tolu, a freelance designer in Lagos</b><small>gets paid in USDC by clients abroad</small></div></header>
+              <div className="pain"><span className="lab">Today</span><p>Sends the USDC to an exchange or a P2P vendor, waits, and trusts a stranger with the naira. Stablecoin-to-cash costs <b>8% or more</b> in African pilots.</p><a href="https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/">TechCabal, Oct 2026</a></div>
+              <div className="fix"><span className="lab">With Kassa</span><p>Her wallet sends to a local desk. Naira lands in her bank, priced against two oracles, and she needs no XLM.</p></div>
+            </article>
+            <article className="face">
+              <header><span className="av">A</span><div><b>A fintech in Abuja</b><small>wants to become a Stellar anchor</small></div></header>
+              <div className="pain"><span className="lab">Today</span><p>The anchor server, SDF&apos;s Anchor Platform, is three Java services and <b>ends after Q1 2027</b>. One stolen hot key can empty the desk.</p><a href="https://github.com/stellar/anchor-platform">stellar/anchor-platform</a></div>
+              <div className="fix"><span className="lab">With Kassa</span><p><code>npx kassa-kit start</code>: one process, the same Platform API, and a vault that caps what a stolen key can take.</p></div>
+            </article>
+            <article className="face">
+              <header><span className="av">D</span><div><b>A wallet developer</b><small>wants a &ldquo;cash out&rdquo; button</small></div></header>
+              <div className="pain"><span className="lab">Today</span><p>Wallet kits stop at &ldquo;connect&rdquo;. Speaking SEP-10, 12, 24 and 38 to an anchor is <b>weeks of work</b> per app.</p><a href="https://stellarwalletskit.dev">Stellar Wallets Kit</a></div>
+              <div className="fix"><span className="lab">With Kassa</span><p><code>&lt;CashOut /&gt;</code>: one component, on top of the wallet kit they already use.</p></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section className="alt" id="how">
+        <div className="w">
+          <Reveal className="head">
+            <Kicker>How a cash-out moves</Kicker>
+            <h2>Wallet to bank in four hops.</h2>
+            <p className="sub">Replaying real transfers from the practice desk. Every hop is checked: price, daily cap, and paid exactly once.</p>
+          </Reveal>
+          <MoneyFlow />
+        </div>
+      </section>
+
+      {/* ---------- the story ---------- */}
+      <section id="why">
+        <div className="w">
+          <div className="head">
+            <Kicker>Why it exists</Kicker>
+            <h2>Today versus a Kassa desk.</h2>
+            <p className="sub">Exchanges such as Kraken and Coinbase take USDC on Stellar. The missing step is the last one, from USDC to naira in a bank account. That step is what an anchor does.</p>
+          </div>
+          <div className="vs" role="table" aria-label="Cashing out today compared with a Kassa desk">
+            <div className="vs-row vs-head" role="row"><span role="columnheader" /><span role="columnheader">Today: exchange or P2P vendor</span><span role="columnheader">A business running Kassa</span></div>
+            {[
+              ['Steps for the customer', 'Send to an exchange, sell, withdraw, or find a vendor', 'Send from any Stellar wallet; naira arrives'],
+              ['What it costs', '8% or more in African pilots', 'The desk sets one fee (this practice desk: 1%)'],
+              ['Who holds the money', 'The exchange, or a stranger', 'A vault on Stellar with a daily cap'],
+              ['Network fee', 'The customer needs XLM', 'Kassa pays it; the customer needs 0 XLM'],
+              ['If the server key is stolen', '—', 'At most the daily cap; the vault freezes'],
+              ['Price', 'Whatever the vendor says', 'Two oracles; no quote if they disagree'],
+            ].map(([k, a, b]) => <div className="vs-row" role="row" key={k}><b role="rowheader">{k}</b><span role="cell">{a}</span><span role="cell" className="ok">{b}</span></div>)}
+          </div>
+          <h3 className="gap-h">Who else does part of this</h3>
+          <div className="gap">
+            <div><b>Anchor Platform</b><span>SDF&apos;s anchor server. Heavy, and ends after Q1 2027.</span></div>
+            <div><b>Hosted off-ramp apps</b><span>Work, but you hand them the money and the customer.</span></div>
+            <div><b>Wallet kits</b><span>Connect a wallet. They stop before the bank.</span></div>
+            <div className="us"><b>Kassa</b><span>The open-source desk, the drop-in cash-out and agent limits, together.</span></div>
+          </div>
+          <h3 className="gap-h">Why now</h3>
+          <div className="why">
+            <div><span className="when">Q1 2027</span><h4>Anchor Platform ends</h4><p>SDF&apos;s anchor server reaches end of life. Anchors running it need a new one.</p><a href="https://github.com/stellar/anchor-platform">github.com/stellar/anchor-platform</a></div>
+            <div><span className="when">New in 2026</span><h4>Circle CCTP → Stellar</h4><p>USDC can be burned on another chain and minted on Stellar. A draft standard asks anchors to take it. Kassa does.</p><a href="https://github.com/stellar/stellar-protocol/discussions/2032">stellar-protocol #2032</a></div>
+            <div><span className="when">Coming 2027</span><h4>Quantum-safe keys</h4><p>SDF moved post-quantum account signers to Q1 2027. Kassa&apos;s vault admin already needs one.</p><a href="https://stellar.org/blog/foundation-news/stellars-quantum-preparedness-update">stellar.org · 4 Dec 2026</a></div>
+          </div>
         </div>
       </section>
 
@@ -154,48 +230,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ---------- the story ---------- */}
-      <section id="why">
-        <div className="w">
-          <div className="head">
-            <Kicker>Why it exists</Kicker>
-            <h2>Dollars reach Stellar in seconds. Naira still goes through middlemen.</h2>
-            <p className="sub">Exchanges such as Kraken and Coinbase take USDC on Stellar. The missing step is the last one, from USDC to naira in a bank account. That step is what an anchor does.</p>
-          </div>
-          <div className="split">
-            <div className="card">
-              <span className="lab">Before · how the builder cashes out today</span>
-              <h3>Three routes, three middlemen</h3>
-              <p>Ali, who built Kassa, is a developer in Nigeria. To turn crypto into naira he picks one of three routes, each with its own rate, fee and risk.</p>
-              <ul className="routes">
-                <li><b>01</b>An exchange, then sell for naira</li>
-                <li><b>02</b>An off-ramp app</li>
-                <li><b>03</b>A vendor he has to trust</li>
-              </ul>
-              <div className="fact">
-                <b>8%+</b><span>to turn stablecoins back into local money in African payment pilots · <a href="https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/">TechCabal</a></span>
-                <b>2024</b><span>Binance stopped all naira services · <a href="https://techcabal.com/2024/03/05/breaking-binance-to-discontinue-all-naira-services/">TechCabal</a></span>
-              </div>
-            </div>
-            <div className="card">
-              <span className="lab">After · a business runs Kassa</span>
-              <h3>One anchor, one step</h3>
-              <p>The customer sends USDC to the business&apos;s Kassa desk. Kassa checks the payment on chain, prices it against Stellar&apos;s oracles, pays from a capped vault, and pays the bank once.</p>
-              <ul className="routes ok">
-                <li><b>✓</b>Any Stellar wallet, or a passkey: no seed phrase</li>
-                <li><b>✓</b>No XLM needed: Kassa pays the network fee</li>
-                <li><b>✓</b>USDC from Arc, Base or Ethereum through Circle</li>
-              </ul>
-            </div>
-          </div>
-          <div className="why">
-            <div><span className="when">Q1 2027</span><h4>Anchor Platform ends</h4><p>SDF&apos;s anchor server reaches end of life. Anchors running it need a new one.</p><a href="https://github.com/stellar/anchor-platform">github.com/stellar/anchor-platform</a></div>
-            <div><span className="when">New in 2026</span><h4>Circle CCTP → Stellar</h4><p>USDC can be burned on another chain and minted on Stellar. A draft standard asks anchors to take it. Kassa does.</p><a href="https://github.com/stellar/stellar-protocol/discussions/2032">stellar-protocol #2032</a></div>
-            <div><span className="when">Coming 2027</span><h4>Quantum-safe keys</h4><p>SDF moved post-quantum account signers to Q1 2027. Kassa&apos;s vault admin already needs one.</p><a href="https://stellar.org/blog/foundation-news/stellars-quantum-preparedness-update">stellar.org · 4 Dec 2026</a></div>
-          </div>
-        </div>
-      </section>
-
       {/* ---------- every feature ---------- */}
       <section id="features">
         <div className="w split-head">
@@ -209,6 +243,25 @@ export default function HomePage() {
       </section>
 
       {/* ---------- agent playground ---------- */}
+      {/* ---------- builder ---------- */}
+      <section id="build-it" className="alt">
+        <div className="w">
+          <Reveal className="head">
+            <Kicker>For app developers · kassa-kit/widget</Kicker>
+            <h2>Cash-out for your app, in one component.</h2>
+            <p className="sub">Pick a look, press the button, copy the code. It runs against the real testnet desk, on top of Stellar Wallets Kit.</p>
+          </Reveal>
+          <Builder />
+          <div className="works">
+            <span className="lab">Works with</span>
+            {[['varial', 'Varial'], ['xbull', 'xBull'], ['lobstr', 'Lobstr'], ['albedo', 'Albedo'], ['hana', 'Hana'], ['rabet', 'Rabet']].map(([f, n]) => <span className="wk" key={f}><img src={`/marks/${f}.png`} alt="" width={22} height={22} />{n}</span>)}
+            <span className="sep" />
+            {[['claude', 'Claude'], ['cursor', 'Cursor'], ['gemini', 'Gemini']].map(([f, n]) => <span className="wk" key={f}><img className="mono" src={`/marks/${f}.svg`} alt="" width={18} height={18} />{n}</span>)}
+            <span className="wk">ChatGPT</span><span className="wk">VS Code</span><span className="wk">any MCP client</span>
+          </div>
+        </div>
+      </section>
+
       <section className="dark-band" id="agent">
         <div className="w agent">
           <div>
