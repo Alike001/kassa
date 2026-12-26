@@ -18,6 +18,7 @@ npm test             # offline, ~5 s, 58 tests
 npm run typecheck
 npm run test:client  # live, against https://kassa.iamalikex.tech
 npm run test:mcp     # live, MCP tools including the daily-limit refusal
+npm run test:agent-limit  # live, an agent smart account whose daily limit the chain enforces
 ```
 
 Each live script writes its result with transaction hashes to `deployments/`.

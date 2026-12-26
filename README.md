@@ -1,5 +1,7 @@
 # Kassa
 
+[![CI](https://github.com/Alike001/kassa/actions/workflows/ci.yml/badge.svg)](https://github.com/Alike001/kassa/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/kassa-kit)](https://www.npmjs.com/package/kassa-kit) [![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-fdda24)](https://kassa.iamalikex.tech) [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 **The open-source anchor kit for Stellar.** An anchor is the business that turns bank money into Stellar tokens and back. Kassa lets one run in one command:
 
 - a **server** that does cash-in and cash-out from a vault a stolen key cannot empty;
@@ -36,6 +38,7 @@ Every one of these runs on the live testnet desk with no account, no wallet and 
 | --- | --- | --- |
 | Watch the desk run a cash-in and a cash-out on itself, with links to each transaction | [/demo/wallet](https://kassa.iamalikex.tech/demo/wallet) → **Run it for me** | ~40 s |
 | Do it yourself with a passkey wallet: no seed phrase, no XLM | [/demo/wallet](https://kassa.iamalikex.tech/demo/wallet) → **Do it yourself** | ~2 min |
+| Use your own wallet (Varial/Freighter, xBull, Lobstr, Albedo… on testnet; Albedo needs no install), through Stellar Wallets Kit | [/demo/wallet](https://kassa.iamalikex.tech/demo/wallet) → **Use your own wallet** | ~2 min |
 | Give an AI agent a payment task and watch it work | [/#agent](https://kassa.iamalikex.tech/#agent) | ~1 min |
 | Try to rob a practice vault whose real key we published | [/rob](https://kassa.iamalikex.tech/rob) | 1 min |
 | See the operator's screen: books, approvals, alarms | [/desk/practice](https://kassa.iamalikex.tech/desk/practice) | — |
@@ -55,7 +58,7 @@ Every one of these runs on the live testnet desk with no account, no wallet and 
 | USDC from other chains | USDC arrives by CCTP now | Burn on Arc, Base or Ethereum; Kassa mints on Stellar and pays the bank. Arc tested end to end | [cctp.json](deployments/cctp.json) |
 | An address per payment | Payments without the right memo get stuck | A muxed address per cash-out | [cctp.json](deployments/cctp.json) |
 | Crash-safe payouts | A crash mid-payout loses it or pays twice | Written down before sending, looked up before retrying | [live test](deployments/robbery.json) |
-| Agents with a limit | An agent that can pay must not pay everything | MCP tools with a per-agent wallet and daily limit, on top of the vault cap | [agent-hosted.json](deployments/agent-hosted.json), [agent-run.txt](deployments/agent-run.txt), [limit refusal](deployments/agent.json) |
+| Agents with a limit | An agent that can pay must not pay everything, even if its tools are bypassed | MCP tools with a per-agent wallet and daily limit; on an OpenZeppelin smart account, the spending-limit policy makes the chain itself refuse an over-limit transfer | [over-limit transfer failed on chain](https://stellar.expert/explorer/testnet/tx/185f8e95c65f90f3d11e6c5f3ab1910658cbca8b8514fbcc430ffc1316d4b00c) ([agent-limit.json](deployments/agent-limit.json)), [agent-hosted.json](deployments/agent-hosted.json), [tool refusal](deployments/agent.json) |
 
 ## Use it
 
@@ -122,6 +125,7 @@ npm run test:live           # real testnet payments, crashes, stolen key, a bran
 npm run test:switch         # SDF's Anchor Platform business server, unchanged, on Kassa (needs Docker)
 npm run test:client         # kassa-kit/client against the live desk
 npm run test:mcp            # the MCP tools, including the limit refusal
+npm run test:agent-limit    # an agent smart account whose limit the chain enforces
 npm run test:guard          # the quantum-safe admin guard
 npm run test:cctp           # USDC from Arc to a bank
 npm run vault:theft-test    # the vault on its own
@@ -140,6 +144,15 @@ scripts/        the live tests behind every claim
 deployments/    their last results
 ```
 
+## How it differs
+
+| | What it is | Kassa |
+| --- | --- | --- |
+| [Anchor Platform](https://github.com/stellar/anchor-platform) (SDF) | The anchor server most anchors run; Java, about 1.2 GB in three containers; end of life after Q1 2027 | One Node process and a SQLite file (about 115 MiB), answers the same Platform API, and adds the capped vault, the price guard, the fee relay, passkey sign-in and CCTP |
+| Test anchors and SEP graders | Fake anchors that check whether a wallet speaks the SEPs | A real desk that moves real testnet money, which wallets and agents can also test against |
+| Off-ramp apps and aggregators | Hosted services you sign up to and trust with the money | Self-hosted and open source: the business keeps its keys, and a stolen server key still cannot empty the vault |
+| [Stellar Wallets Kit](https://stellarwalletskit.dev), Scaffold Stellar | Connect wallets and call contracts | Kassa sits behind them: what a wallet calls to turn tokens into money in a bank (the wallet page uses Stellar Wallets Kit) |
+
 ## Switching from Anchor Platform
 
 Kassa answers Anchor Platform's own API, so a business server moves over unchanged: the signed form link, `GET /transactions`, JSON-RPC on `POST /` (`request_offchain_funds`, `notify_onchain_funds_sent`, `do_stellar_payment`…) and events to your `POST /event`. Kassa keeps the Stellar side: it checks every claimed payment on the ledger, customers pay its locked till, and `do_stellar_payment` pays from the capped vault. Details: [docs/anchor-platform](https://kassa.iamalikex.tech/docs/anchor-platform).
@@ -153,7 +166,7 @@ Kassa answers Anchor Platform's own API, so a business server moves over unchang
 | CCTP from Base and Ethereum | Wired, not yet run end to end |
 | Bank | Simulated: a practice bank that pays every request |
 | Customer checks (KYC) | Simulated: complete details are accepted |
-| Agent limit | Enforced by `kassa-kit mcp`, not yet by a smart-account policy |
+| Agent limit | Enforced by `kassa-kit mcp`; on chain by OpenZeppelin's spending-limit policy when the agent uses a smart account ([proof](deployments/agent-limit.json)). The hosted playground's agents use classic wallets, so for them the limit is the tools' |
 | Not built | SEP-6, SEP-31, refunds through the Platform API, catching up from an archive after a long outage |
 
 Known limits: the automatic freeze needs a running server; the till's approval lasts about 180 days and must be renewed; one token and one currency per desk; the contracts are not audited.

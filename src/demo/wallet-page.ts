@@ -33,7 +33,7 @@ ${PAPER}
 .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:start}
 h1{font-size:clamp(36px,5.4vw,60px);margin:16px 0 16px}
 .lede{font-size:18px;line-height:1.6;color:var(--ink-2);max-width:560px;margin:0}
-.choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:28px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:28px}.choices .choice:nth-child(3){grid-column:1/-1}
 .choice{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px}
 .choice.main{border-color:var(--ink);box-shadow:0 18px 40px -28px rgba(40,30,20,.35)}
 .choice .t{font:500 11px 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -93,6 +93,7 @@ footer a{color:var(--ink)}
 <div class="choices">
 <div class="choice main"><span class="t">No setup · about 40 s</span><h3>Watch the desk do it</h3><p>Kassa makes a brand-new wallet and runs a cash-in and a cash-out with <code>kassa-kit/client</code>, the same code you would use.</p><button class="go" id="run-go">Run it for me</button></div>
 <div class="choice"><span class="t">About 2 min · fingerprint or face</span><h3>Do it yourself</h3><p>Make a passkey wallet on this device and press each step. Your passkey signs everything.</p><button id="diy-go">Start below ↓</button></div>
+<div class="choice"><span class="t">Varial (Freighter), xBull, Lobstr, Albedo…</span><h3>Use your own wallet</h3><p>Connect a Stellar wallet you already have, on testnet. It signs; the desk does the rest.</p><button id="own-jump">Connect below ↓</button></div>
 </div>
 </div>
 <div class="why">
@@ -125,6 +126,18 @@ ${steps.map(([id, title, text, label, solves], i) => `<section class="entry${i ?
 <div class="bal"><b id="xlm">0.00</b><span>XLM</span></div>
 <div class="addr" id="address">No wallet yet. Step 1 makes one.</div>
 </aside>
+</div>
+
+<h2 id="own">Use your own wallet</h2>
+<p class="sub">Any Stellar wallet, through Stellar Wallets Kit. Switch it to <b>testnet</b> first; Albedo needs no install. Your wallet signs each step; with your own wallet you pay the network fee, a fraction of a cent in test XLM, which the desk gives a new account.</p>
+<div class="diy">
+<div class="steps">
+<section class="entry now" id="w1"><div class="no">1</div><div><h3>Connect your wallet</h3><p>Pick your wallet. Kassa only sees your public address.</p><div class="result" id="w1-result"></div></div><div class="act"><button class="go" id="w1-go">Connect</button></div></section>
+<section class="entry" id="w2"><div class="no">2</div><div><h3>Add ${token} and sign in</h3><p>Your wallet adds the desk's token, then signs the desk's sign-in challenge (SEP-10). No password.</p><div class="result" id="w2-result"></div></div><div class="act"><button id="w2-go" disabled>Add and sign in</button></div></section>
+<section class="entry" id="w3"><div class="no">3</div><div><h3>Get practice ${token}</h3><p>Your practice bank sends ${fiat} ${naira(cashIn)}; the desk sends ${token} to your wallet.</p><div class="result" id="w3-result"></div></div><div class="act"><button id="w3-go" disabled>Cash in</button></div></section>
+<section class="entry" id="w4"><div class="no">4</div><div><h3>Cash out 10 ${token} to a bank</h3><p>Your wallet signs one payment to the desk. The desk checks it on chain and pays the bank once.</p><div class="result" id="w4-result"></div></div><div class="act"><button id="w4-go" disabled>Cash out</button></div></section>
+</div>
+<aside class="purse"><div class="t">Your wallet</div><div class="bal"><b id="own-tokens">0.00</b><span>${token}</span></div><div class="addr" id="own-address">Not connected.</div></aside>
 </div>
 
 <div class="notes">
@@ -302,6 +315,88 @@ if (wallet) {
   if (session) { mark('login', 'Signed in'); $('in-go').disabled = $('out-go').disabled = false; }
   refresh();
 }
+</script>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+${CHIP_JS}
+const PASS = 'Test SDF Network ; September 2015';
+let kit, address, token;
+async function call(path, method = 'GET', body) {
+  const r = await fetch(path, { method, headers: { ...(body && { 'content-type': 'application/json' }), ...(token && { authorization: 'Bearer ' + token }) }, body: body && JSON.stringify(body) });
+  const text = await r.text(); let data; try { data = JSON.parse(text); } catch { data = text; }
+  if (!r.ok) throw new Error((data && data.error) || 'the desk answered ' + r.status);
+  return data;
+}
+const sign = async (xdr) => (await kit.signTransaction(xdr, { networkPassphrase: PASS, address })).signedTxXdr;
+async function balance() { const b = await call('/demo/wallet/balances?address=' + address).catch(() => null); if (b) $('own-tokens').textContent = b['${token}']; }
+async function until(id) {
+  for (let i = 0; i < 90; i++) {
+    const { transaction } = await call('/sep24/transaction?id=' + id);
+    if (transaction.status === 'completed') return transaction;
+    if (/error|refunded|expired/.test(transaction.status)) throw new Error('the transfer stopped: ' + transaction.status);
+    await new Promise((d) => setTimeout(d, 2000));
+  }
+  throw new Error('this is taking too long; refresh in a minute');
+}
+function done(n, html) {
+  const r = $('w' + n + '-result'); r.className = 'result live'; r.innerHTML = html;
+  $('w' + n).classList.add('done'); $('w' + n).classList.remove('now'); $('w' + n + '-go').classList.remove('go');
+  const next = $('w' + (n + 1)); if (next) { next.classList.add('now'); $('w' + (n + 1) + '-go').disabled = false; $('w' + (n + 1) + '-go').classList.add('go'); }
+}
+function step(n, run) {
+  $('w' + n + '-go').onclick = async () => {
+    const b = $('w' + n + '-go'); b.disabled = true;
+    const say = (t) => { $('w' + n + '-result').className = 'result'; $('w' + n + '-result').textContent = t; };
+    try { await run(say); } catch (e) { const r = $('w' + n + '-result'); r.className = 'result bad'; r.textContent = String(e.message || e).replace(/^Error: /, ''); b.disabled = false; }
+  };
+}
+step(1, async (say) => {
+  say('Loading Stellar Wallets Kit…');
+  const { StellarWalletsKit, Networks, defaultModules } = await import('/demo/swk.js');
+  StellarWalletsKit.init({ modules: defaultModules(), network: Networks.TESTNET });
+  kit = StellarWalletsKit;
+  say('Pick your wallet…');
+  ({ address } = await kit.authModal());
+  if (!address?.startsWith('G')) throw new Error('connect a classic Stellar account (G...)');
+  $('own-address').innerHTML = chip(address, 'account');
+  await balance();
+  done(1, 'Connected ' + chip(address, 'account'));
+});
+step(2, async (say) => {
+  say('Getting your testnet account ready…');
+  const ready = await call('/demo/wallet/own/prepare', 'POST', { address });
+  if (!ready.ready) {
+    say(ready.why + ' Approve it in your wallet…');
+    const { hash } = await call('/demo/wallet/own/submit', 'POST', { xdr: await sign(ready.xdr) });
+    say('Token added in ' + hash.slice(0, 8) + '…. Now sign in: approve the challenge in your wallet…');
+  } else say('Sign in: approve the challenge in your wallet…');
+  const { transaction } = await call('/auth?account=' + address);
+  token = (await call('/auth', 'POST', { transaction: await sign(transaction) })).token;
+  await call('/sep12/customer', 'PUT', { first_name: 'Practice', last_name: 'Customer', email_address: 'practice@example.com' });
+  done(2, 'Signed in as ' + address.slice(0, 6) + '… with a signature from your wallet (SEP-10)');
+});
+step(3, async (say) => {
+  const { id, url } = await call('/sep24/transactions/deposit/interactive', 'POST', { asset_code: '${token}' });
+  await call(url, 'POST', { amount: '${cashIn}' });
+  say('Your practice bank is sending ${fiat} ${naira(cashIn)}…');
+  await call('/demo/wallet/pay-in/' + id, 'POST', {});
+  say('The desk saw the money and is sending ${token}…');
+  const t = await until(id);
+  done(3, t.amount_out + ' ${token} arrived in ' + chip(t.stellar_transaction_id));
+  await balance();
+});
+step(4, async (say) => {
+  const { id, url } = await call('/sep24/transactions/withdraw/interactive', 'POST', { asset_code: '${token}' });
+  await call(url, 'POST', { amount: '10', bank_account: '0123456789' });
+  const { xdr } = await call('/demo/wallet/own/payment/' + id, 'POST', {});
+  say('Approve the payment of 10 ${token} to the desk in your wallet…');
+  const { hash } = await call('/demo/wallet/own/submit', 'POST', { xdr: await sign(xdr) });
+  say('Sent in ' + hash.slice(0, 8) + '…; the desk is checking it and paying your bank…');
+  const t = await until(id);
+  done(4, '10 ${token} left your wallet in ' + chip(hash) + '. The bank paid you ${fiat} ' + Number(t.amount_out).toLocaleString('en-NG') + '.');
+  await balance();
+});
+$('own-jump').onclick = () => $('own').scrollIntoView({ behavior: 'smooth' });
 </script>
 </body></html>`;
 }

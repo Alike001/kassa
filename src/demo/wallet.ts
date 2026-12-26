@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import * as S from '@stellar/stellar-sdk';
-import { authAddress, PASSPHRASE, patiently, read, rpc, send } from '../chain.ts';
+import { authAddress, horizon, PASSPHRASE, patiently, read, rpc, send } from '../chain.ts';
 import { decodeEntries, encodeEntries } from '../sep45.ts';
 import { home, save, type Config } from '../config.ts';
 import { bankReference } from '../engine.ts';
@@ -120,9 +120,54 @@ export class WalletDemo {
     return { reference: bankReference(t.n) };
   }
 
+  /**
+   * Your own wallet (Freighter, xBull, Lobstr…): on testnet, a new account gets
+   * test XLM, then the transaction that adds the desk's token, for the wallet to sign.
+   */
+  async ownPrepare(address: unknown) {
+    if (typeof address !== 'string' || !S.StrKey.isValidEd25519PublicKey(address)) throw new HttpError(400, 'connect a Stellar account (G...)');
+    if (PASSPHRASE !== S.Networks.TESTNET) throw new HttpError(400, 'practice wallets are for testnet only');
+    let account = await horizon.loadAccount(address).catch(() => undefined);
+    if (!account) {
+      await fund(address);
+      account = await patiently(() => horizon.loadAccount(address));
+    }
+    const { code, issuer } = this.#config.token;
+    const trusts = account.balances.some((b) => 'asset_code' in b && b.asset_code === code && b.asset_issuer === issuer);
+    if (trusts) return { ready: true };
+    const tx = new S.TransactionBuilder(account, { fee: '10000', networkPassphrase: PASSPHRASE })
+      .addOperation(S.Operation.changeTrust({ asset: new S.Asset(code, issuer) })).setTimeout(300).build();
+    return { ready: false, xdr: tx.toXDR(), why: `Your wallet adds ${code}, the desk's token, so it can hold it.` };
+  }
+
+  /** The payment a cash-out needs, from your own wallet to its own address, for the wallet to sign. */
+  async ownPayment(t: Transfer) {
+    if (t.kind !== 'withdrawal' || t.status !== 'pending_user_transfer_start' || !t.amount_in) throw new HttpError(400, 'this transfer is not waiting for a payment');
+    if (!S.StrKey.isValidEd25519PublicKey(t.account)) throw new HttpError(400, 'this transfer is for a contract wallet; use the relay');
+    const account = await horizon.loadAccount(t.account);
+    const to = S.encodeMuxedAccountToAddress(S.encodeMuxedAccount(this.#config.till, String(t.n)));
+    const tx = new S.TransactionBuilder(account, { fee: '10000', networkPassphrase: PASSPHRASE })
+      .addOperation(S.Operation.payment({ destination: to, asset: new S.Asset(this.#config.token.code, this.#config.token.issuer), amount: format(BigInt(t.amount_in)) }))
+      .setTimeout(300).build();
+    return { xdr: tx.toXDR(), to };
+  }
+
+  /** Sends a transaction your wallet signed. Only trustlines and payments, from a G... account. */
+  async ownSubmit(xdr: unknown) {
+    if (typeof xdr !== 'string') throw new HttpError(400, 'xdr is required');
+    let tx: S.Transaction;
+    try { tx = S.TransactionBuilder.fromXDR(xdr, PASSPHRASE) as S.Transaction; } catch { throw new HttpError(400, 'that is not a testnet transaction'); }
+    if (!('operations' in tx) || tx.operations.some((op) => op.type !== 'changeTrust' && op.type !== 'payment')) throw new HttpError(400, 'only trustline and payment transactions are sent here');
+    const sent = await horizon.submitTransaction(tx).catch((error) => {
+      const codes = error?.response?.data?.extras?.result_codes;
+      throw new HttpError(400, `the network refused it${codes ? `: ${JSON.stringify(codes)}` : ''}`);
+    });
+    return { hash: sent.hash };
+  }
+
   /** What the wallet holds. */
   async balances(address: string) {
-    if (!S.StrKey.isValidContract(address)) throw new HttpError(400, 'address must be a wallet contract (C...)');
+    if (!S.StrKey.isValidContract(address) && !S.StrKey.isValidEd25519PublicKey(address)) throw new HttpError(400, 'address must be a Stellar account (G...) or wallet contract (C...)');
     const of = async (contract: string) => BigInt(await read(contract, 'balance', new S.Address(address).toScVal()).catch(() => 0n));
     const [token, xlm] = await Promise.all([of(this.#config.token.contract), of(S.Asset.native().contractId(PASSPHRASE))]);
     return { [this.#config.token.code]: format(token), XLM: format(xlm) };

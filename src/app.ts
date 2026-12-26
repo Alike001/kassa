@@ -1,5 +1,6 @@
 // The web server: SEP-1, 10, 12, 24 and 38, the bank's webhook and the desk.
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import * as S from '@stellar/stellar-sdk';
 import { Auth, sameSecret } from './auth.ts';
 import { ContractAuth } from './sep45.ts';
@@ -414,6 +415,11 @@ DUST_HANDLING = "credit_destination"
     ['POST', /^\/demo\/wallet\/payload$/, async (r) => ({ body: await practiceWallet().payload(r.body) })],
     ['POST', /^\/demo\/wallet\/attach$/, async (r) => ({ body: await practiceWallet().attach(r.body) })],
     ['GET', /^\/demo\/wallet\/balances$/, async (r) => ({ body: await practiceWallet().balances(r.query.address ?? '') })],
+    // Stellar Wallets Kit, bundled once (scripts/build-swk.sh), for "use your own wallet".
+    ['GET', /^\/demo\/swk\.js$/, () => ({ type: 'text/javascript; charset=utf-8', body: readFileSync(new URL('./demo/vendor/swk.js', import.meta.url), 'utf8') })],
+    ['POST', /^\/demo\/wallet\/own\/prepare$/, async (r) => ({ body: await practiceWallet().ownPrepare(r.body.address) })],
+    ['POST', /^\/demo\/wallet\/own\/payment\/([\w-]+)$/, async (r, id) => ({ body: await practiceWallet().ownPayment(ownTransfer(r, id!)) })],
+    ['POST', /^\/demo\/wallet\/own\/submit$/, async (r) => ({ body: await practiceWallet().ownSubmit(r.body.xdr) })],
     ['POST', /^\/demo\/wallet\/pay-in\/([\w-]+)$/, async (r, id) => ({ body: await practiceWallet().payIn(ownTransfer(r, id!)) })],
     ['GET', /^\/\.well-known\/stellar\.toml$/, () => ({ type: 'text/plain; charset=utf-8', body: toml })],
     // What the price guard saw: its sources, their prices and ages, and why it would refuse.
