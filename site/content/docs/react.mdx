@@ -1,0 +1,70 @@
+---
+title: kassa-kit/react
+description: React hooks that add cash-in and cash-out to a Stellar app, on top of the wallet tools you already use.
+---
+
+Stellar already has good tools for connecting wallets: [Stellar Wallets Kit](https://stellarwalletskit.dev), Scaffold Stellar, and others. What they do not cover is the step after: turning a user's tokens into money in their bank account, and back. `kassa-kit/react` is that step, as hooks.
+
+<ReactQuote />
+
+The widget above is all of this:
+
+```tsx
+import { useKassa, useRate, useQuote } from 'kassa-kit/react';
+
+function Quote() {
+  const [amount, setAmount] = useState('10');
+  const { kassa } = useKassa('https://kassa.iamalikex.tech');
+  const { rate } = useRate(kassa);
+  const { quote } = useQuote(kassa, amount);
+  return <>
+    <input value={amount} onChange={(e) => setAmount(e.target.value)} />
+    <p>The bank gets ₦{quote?.buy} (rate ₦{rate})</p>
+  </>;
+}
+```
+
+## Install
+
+```sh
+npm install kassa-kit @stellar/stellar-sdk react
+```
+
+## Cash out from a connected wallet
+
+Connect the wallet with Stellar Wallets Kit, wrap it with `fromWalletsKit`, and `useCashOut` does the rest: it signs in (SEP-10, or SEP-45 for smart wallets), opens the cash-out, pays it, and waits until the bank is paid.
+
+```tsx
+import { StellarWalletsKit } from '@creit-tech/stellar-wallets-kit/sdk';
+import { fromWalletsKit, useCashOut, useKassa } from 'kassa-kit/react';
+
+function CashOut({ address }: { address: string }) {
+  const { kassa } = useKassa('https://kassa.iamalikex.tech');
+  const wallet = useMemo(() => fromWalletsKit(StellarWalletsKit, address), [address]);
+  const { cashOut, step, transfer, hash } = useCashOut(kassa, wallet);
+  return <>
+    <button onClick={() => cashOut({ amount: '10', bankAccount: '0123456789', relay: false })}>Cash out</button>
+    <p>{step} {transfer?.amountOut && `· ₦${transfer.amountOut}`} {hash && `· tx ${hash}`}</p>
+  </>;
+}
+```
+
+`relay: true` (the default) sends the transfer through Kassa's fee relay, so the wallet needs no XLM; the wallet must support `signAuthEntry`. `relay: false` sends a plain payment from the wallet, which every wallet can sign. [/demo/wallet](/demo/wallet) runs this flow with your own wallet.
+
+Or use the ready-made button:
+
+```tsx
+<CashOutButton desk="https://kassa.iamalikex.tech" wallet={wallet} amount="10" bankAccount="0123456789" relay={false} onPaid={(t) => console.log(t)} />
+```
+
+## Hooks
+
+| Hook | Returns |
+| --- | --- |
+| `useKassa(deskUrl)` | `{ kassa, error, loading }`: the desk, read from its stellar.toml |
+| `useRate(kassa, { refreshMs })` | `{ rate }`: fiat per token, as the desk's price guard checked it |
+| `useQuote(kassa, amount, { debounceMs })` | `{ quote: { sell, buy, price, fee } }` |
+| `useCashOut(kassa, wallet)` | `{ cashOut({ amount, bankAccount, relay?, customer? }), step, transfer, hash, error, busy }` |
+| `useTransfer(kassa, id)` | `{ transfer }`, followed until it ends |
+
+`step` moves `idle → signing-in → opening → paying → bank-paying → paid` (or `failed`). The hooks work with any SEP-24 anchor that Kassa's client can talk to, not only Kassa desks.

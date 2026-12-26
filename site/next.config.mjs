@@ -8,7 +8,8 @@ const config = {
   output: 'export',
   reactStrictMode: true,
   images: { unoptimized: true },
-  turbopack: { root: import.meta.dirname },
+  // The repo root, so the docs can use kassa-kit/react from ../src (see components/react-quote.tsx).
+  turbopack: { root: new URL('..', import.meta.url).pathname },
 };
 
 export default withMDX(config);

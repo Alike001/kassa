@@ -1,5 +1,6 @@
 import defaultMdxComponents from 'fumadocs-ui/mdx';
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { ReactQuote } from './react-quote';
 import type { MDXComponents } from 'mdx/types';
 
 export function getMDXComponents(components?: MDXComponents) {
@@ -7,6 +8,7 @@ export function getMDXComponents(components?: MDXComponents) {
     ...defaultMdxComponents,
     Tab,
     Tabs,
+    ReactQuote,
     ...components,
   } satisfies MDXComponents;
 }

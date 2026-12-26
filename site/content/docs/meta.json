@@ -1,4 +1,21 @@
 {
   "title": "Kassa",
-  "pages": ["---Start---", "index", "quickstart", "---Build---", "server", "client", "agent", "anchor-platform", "---How it works---", "security", "cctp", "standards", "---Honest---", "proof", "limits"]
+  "pages": [
+    "---Start---",
+    "index",
+    "quickstart",
+    "---Build---",
+    "server",
+    "client",
+    "react",
+    "agent",
+    "anchor-platform",
+    "---How it works---",
+    "security",
+    "cctp",
+    "standards",
+    "---Honest---",
+    "proof",
+    "limits"
+  ]
 }

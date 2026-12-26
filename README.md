@@ -5,7 +5,7 @@
 **The open-source anchor kit for Stellar.** An anchor is the business that turns bank money into Stellar tokens and back. Kassa lets one run in one command:
 
 - a **server** that does cash-in and cash-out from a vault a stolen key cannot empty;
-- a **client** (`kassa-kit/client`) that adds cash-out to any wallet or app;
+- a **client** (`kassa-kit/client`) that adds cash-out to any wallet or app, and **React hooks** (`kassa-kit/react`: `useQuote`, `useCashOut`, `<CashOutButton>`) that work with Stellar Wallets Kit;
 - **agent tools** (`kassa-kit mcp`, or one URL) that let any AI agent pay a bank account within a daily limit.
 
 ```sh

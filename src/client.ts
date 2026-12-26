@@ -34,6 +34,31 @@ export function fromKeypair(keypair: S.Keypair): Wallet {
   };
 }
 
+/** The part of Stellar Wallets Kit (or any wallet with its API) that Kassa needs. */
+export interface WalletsKitLike {
+  signTransaction(xdr: string, opts: { networkPassphrase: string; address: string }): Promise<{ signedTxXdr: string }>;
+  signAuthEntry?(preimage: string, opts: { networkPassphrase: string; address: string }): Promise<{ signedAuthEntry: string }>;
+}
+
+/**
+ * A wallet connected through Stellar Wallets Kit (Varial/Freighter, xBull, Lobstr, Albedo…).
+ * Sign-in and plain payments use signTransaction. The fee relay needs signAuthEntry, which
+ * signs the entry's preimage; wallets without it pay with { relay: false }.
+ */
+export function fromWalletsKit(kit: WalletsKitLike, address: string): Wallet {
+  return {
+    address,
+    signTransaction: async (xdr, networkPassphrase) => (await kit.signTransaction(xdr, { networkPassphrase, address })).signedTxXdr,
+    signAuthEntry: async (entry, validUntil, networkPassphrase) => {
+      if (!kit.signAuthEntry) throw new KassaError('this wallet cannot sign a single authorization; pay with { relay: false }', 400);
+      return S.authorizeEntry(entry, async (preimage) => {
+        const { signedAuthEntry } = await kit.signAuthEntry!(preimage.toXDR('base64'), { networkPassphrase, address });
+        return { signature: Buffer.from(signedAuthEntry, 'base64'), publicKey: address };
+      }, validUntil, networkPassphrase);
+    },
+  };
+}
+
 export type Status =
   | 'incomplete' | 'pending_user_transfer_start' | 'pending_anchor' | 'pending_stellar' | 'pending_external'
   | 'pending_trust' | 'pending_user' | 'completed' | 'refunded' | 'expired' | 'error';
