@@ -29,6 +29,7 @@ const TRY: Item[] = [
 const BUILD: Item[] = [
   ['/docs/server', 'server', 'Run a desk', 'npx kassa-kit start'],
   ['/docs/client', 'code', 'Client', 'kassa-kit/client for wallets and apps'],
+  ['/docs/react', 'code', 'React and <CashOut />', 'Hooks and a drop-in cash-out widget'],
   ['/docs/agent', 'plug', 'Agent tools', 'MCP over a URL or stdio, for any agent'],
   ['/docs/anchor-platform', 'swap', 'Move from Anchor Platform', 'Keep your business server'],
   ['/docs/proof', 'check', 'Proof', 'Every claim with its transaction'],

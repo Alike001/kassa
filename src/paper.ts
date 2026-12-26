@@ -43,6 +43,7 @@ ${item('https://usdc.kassa.iamalikex.tech/demo/cctp', 'chain', 'USDC from anothe
 <div class="kmenu"><button type="button" aria-haspopup="true">Build <i></i></button><div class="kpanel">
 ${item(`${SITE}/docs/server`, 'server', 'Run a desk', 'npx kassa-kit start')}
 ${item(`${SITE}/docs/client`, 'code', 'Client', 'kassa-kit/client for wallets and apps')}
+${item(`${SITE}/docs/react`, 'code', 'React and &lt;CashOut /&gt;', 'Hooks and a drop-in cash-out widget')}
 ${item(`${SITE}/docs/agent`, 'plug', 'Agent tools', 'MCP over a URL or stdio, for any agent')}
 ${item(`${SITE}/docs/anchor-platform`, 'swap', 'Move from Anchor Platform', 'Keep your business server')}
 ${item(`${SITE}/docs/proof`, 'check', 'Proof', 'Every claim with its transaction')}

@@ -69,6 +69,8 @@ h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:up
 .in{padding-left:0}.totals{grid-template-columns:1fr 1fr;gap:10px}.totals dd{font-size:20px}.hero{grid-template-columns:1fr;gap:24px}.score strong{font-size:48px}
 .entry{grid-template-columns:44px 1fr;padding:16px}
 .act{grid-column:2;flex-direction:row-reverse;justify-content:flex-end;align-items:center;margin-top:14px}.entry h3{font-size:18px}}
+.cta{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:26px}.cta .go{padding:14px 22px;font-size:16px}.cta a{color:var(--ink-2);font-size:15px}
+@media(max-width:560px){.cta .go{width:100%}}
 </style></head><body>${NAV}
 <div class="down" id="down">The server is down. It should be back in a few seconds…</div>
 <main class="page">
@@ -77,6 +79,7 @@ h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:up
  <div class="kicker">${escape(config.name)} · Stellar testnet · practice money only</div>
  <h1>Try to rob<br>this cash desk.</h1>
  <p class="lede">Below is the real server key of one of Kassa&apos;s vaults. Steal with it, underpay, replay, lie or crash the server. Every attempt runs on Stellar testnet and is written down with its transaction.</p>
+ <div class="cta"><button class="go" id="steal-now">Steal with the key now</button><a href="#ways">See all ${ENTRIES.length} ways ↓</a></div>
  </div>
  <aside class="score" aria-live="polite">
   <span class="lab">Taken beyond the daily limit</span>
@@ -95,7 +98,7 @@ h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:up
   <b>THE VAULT</b><code id="bait">…</code>
   <details><summary>Rob it yourself with the Stellar CLI</summary><pre id="cli"></pre></details>
 </div>
-<h2 class="in">Ways to try</h2>
+<h2 class="in" id="ways">Ways to try</h2>
 <section>
 ${ENTRIES.map(([method, title, text, label], i) => `<div class="entry" id="e-${method}"><div class="no">${i + 1}</div><div><h3>${escape(title)}</h3><p>${escape(text)}</p><div class="result" id="r-${method}">No attempt yet.</div></div><div class="act"><span class="stamp" id="s-${method}"></span><button data-method="${method}">${label} →</button></div></div>`).join('\n')}
 </section>
@@ -175,6 +178,7 @@ document.querySelectorAll('button[data-method]').forEach((b) => b.addEventListen
     follow(method, id);
   } catch { b.disabled = false; }
 }));
+$('steal-now').onclick = () => { const first = document.querySelector('button[data-method]'); first.closest('.entry').scrollIntoView({ behavior: 'smooth', block: 'center' }); if (!first.disabled) first.click(); };
 refresh(); setInterval(refresh, 4000);
 </script></body></html>`;
 }

@@ -30,6 +30,20 @@ h1{font-size:clamp(38px,8vw,52px);margin:12px 0 22px}
 label{display:block;font:500 13px Geist,system-ui,sans-serif;color:var(--ink-2);margin:0 0 6px}
 input,select{display:block;width:100%;font:16px 'Geist Mono',monospace;padding:12px 14px;margin:0 0 16px;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);border-radius:10px;transition:border-color .15s,box-shadow .15s}
 input:focus,select:focus{outline:none;border-color:#e9be00;box-shadow:0 0 0 3px color-mix(in srgb,var(--stellar) 30%,transparent)}
+form.cf .swap{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0 0 10px}
+.pane{background:var(--paper-2);border-radius:14px;padding:14px 16px}
+.pane .row{display:flex;align-items:center;gap:10px;margin-top:6px}
+.pane input{all:unset;flex:1;min-width:0;width:100%;font:600 30px/1.2 Geist,system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink)}
+.pane output{flex:1;min-width:0;font:600 30px/1.2 Geist,system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pane:focus-within{box-shadow:0 0 0 2px var(--stellar)}
+.pill{display:flex;align-items:center;gap:7px;flex:none;padding:5px 12px 5px 6px;border-radius:99px;background:var(--card);border:1px solid var(--line);font:600 14px Geist,sans-serif}
+.pill svg,.pill .tcoin{width:22px;height:22px}.pill svg[aria-label="Nigerian naira"]{width:26px;height:18px}
+.mid{justify-self:center;display:grid;place-items:center;width:32px;height:32px;margin:-10px 0;position:relative;z-index:1;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
+.terms span:last-child{white-space:nowrap}.terms{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--muted);margin:0 2px 18px}
+fieldset.who{border:1px dashed var(--line-2);border-radius:12px;padding:12px 14px 0;margin:0 0 16px}fieldset.who legend{font:500 11px 'Geist Mono',monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:0 6px}
+.next{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12.5px;color:var(--muted)}
+.next li{display:flex;gap:8px;align-items:flex-start}.next b{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:99px;border:1px solid var(--line-2);font:600 11px 'Geist Mono',monospace;color:var(--ink-2)}
+@media (max-width:480px){.next{grid-template-columns:1fr}}
 form button{width:100%;height:48px;background:var(--stellar);border-color:var(--stellar);color:#211711;margin-top:6px;font-size:15px}
 [role=alert]{background:var(--refused-bg);color:var(--refused);padding:12px 14px;margin:0 0 18px;font-size:14px;border-radius:10px}
 dl{margin:0}dl div{border-bottom:1px solid var(--line);padding:14px 0}dl div:first-child{padding-top:0}dl div:last-child{border:0;padding-bottom:0}dt{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
@@ -71,15 +85,30 @@ const field = (name: string, label: string, type = 'text') =>
 
 export function formPage(config: Config, t: Transfer, token: string, needsDetails: boolean, rate: string, problem?: string) {
   const cashOut = t.kind === 'withdrawal';
-  const unit = cashOut ? config.token.code : config.fiat.code;
+  const payCode = cashOut ? config.token.code : config.fiat.code;
+  const getCode = cashOut ? config.fiat.code : config.token.code;
+  const priced = Number.isFinite(Number(rate));
+  // An estimate as the customer types; the desk's own quote decides the amount.
+  const estimate = `(()=>{const r=${priced ? Number(rate) : 0},f=${config.feePercent}/100,a=document.getElementById('amount'),o=document.getElementById('get'),b=document.querySelector('form button');
+const fmt=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const go=()=>{const v=Number(a.value);if(!r||!(v>0)){o.textContent='—';b.textContent='Continue';return}
+const out=${cashOut ? '(v-v*f)*r' : '(v/r)*(1-f)'};o.textContent=fmt(out,2);b.textContent='Continue · you get '+fmt(out,2)+' ${getCode}'};
+a.addEventListener('input',go);go()})()`;
   return layout(config.name, cashOut ? 'Cash out' : 'Cash in', `
 ${problem ? `<p role="alert"><strong>${escape(problem)}</strong></p>` : ''}
-<div class="rate"><span>1 ${config.token.code}${config.rate === 'market' ? ' · live, from Stellar oracles' : ''}</span><b>${escape(twoPlaces(rate))} ${config.fiat.code}</b></div><div class="rate"><span>Fee</span><b>${config.feePercent}%</b></div>
-<form method="post"><input type="hidden" name="token" value="${escape(token)}">
-${needsDetails ? field('first_name', 'First name') + field('last_name', 'Last name') + field('email_address', 'Email', 'email') : ''}
-${field('amount', `Amount in ${unit}`)}
-${cashOut ? field('bank_account', 'Bank account number') : ''}
-<button>Continue</button></form>`);
+<form method="post" class="cf"><input type="hidden" name="token" value="${escape(token)}">
+<div class="swap">
+<div class="pane"><label for="amount" class="lab">You send</label><div class="row"><input id="amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0" required><span class="pill">${coin(payCode)}${payCode}</span></div></div>
+<span class="mid" aria-hidden="true">↓</span>
+<div class="pane"><span class="lab">You get, about</span><div class="row"><output id="get" for="amount">—</output><span class="pill">${coin(getCode)}${getCode}</span></div></div>
+</div>
+<div class="terms"><span>1 ${config.token.code} = ${escape(twoPlaces(rate))} ${config.fiat.code}${config.rate === 'market' ? ' · checked against two oracles' : ''}</span><span>fee ${config.feePercent}%</span></div>
+${cashOut ? `<label for="bank_account">Bank account number</label><input id="bank_account" name="bank_account" inputmode="numeric" autocomplete="off" placeholder="10 digits" required>` : ''}
+${needsDetails ? `<fieldset class="who"><legend>Your details, once</legend>${field('first_name', 'First name') + field('last_name', 'Last name') + field('email_address', 'Email', 'email')}</fieldset>` : ''}
+<button>Continue</button>
+<ol class="next"><li><b>1</b>${cashOut ? `Send the ${payCode} from your wallet` : 'Pay by bank transfer'}</li><li><b>2</b>The desk checks it on Stellar</li><li><b>3</b>${cashOut ? 'Your bank is paid once' : `${getCode} arrive in your wallet`}</li></ol>
+</form>
+<script>${estimate}</script>`);
 }
 
 /** The steps a transfer goes through, and which SEP-24 statuses mean each step is under way. */

@@ -37,6 +37,19 @@ td.n{text-align:right}.st{color:var(--refused);font-weight:600}.st.ok{color:var(
 .practice button{background:var(--stellar);border-color:var(--stellar);color:#0e0f0c}
 @media(max-width:700px){.page{padding:26px 18px 60px}.row{grid-template-columns:1fr auto}.row .what{grid-column:1/-1;grid-row:2}
 table .hide{display:none}table{font-size:12.5px}td{white-space:nowrap;padding-right:8px}td.st{white-space:normal}.bt{min-width:0;flex:1 1 40%}.bt b{font-size:16px}.books .sum i{display:none}.login input{min-width:0;flex:1}}
+
+.activity{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.activity:empty{display:none}
+.activity .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.activity .st span{display:block;font:500 11px 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.activity .st b{display:block;color:var(--ink);margin-top:4px;font:600 22px Geist,system-ui,sans-serif;letter-spacing:-.02em}
+.activity .bars{display:flex;align-items:flex-end;gap:4px;height:72px;margin:18px 0 10px;padding-bottom:2px;border-bottom:1px solid var(--line)}
+.activity .bars i{flex:1;min-width:3px;border-radius:4px 4px 1px 1px;background:var(--ink);transition:height .4s}
+.activity i.in{background:#2fa36b}.activity i.out{background:var(--ink)}.activity i.open{opacity:.35}
+.activity .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font:12px 'Geist Mono',monospace;color:var(--muted)}
+.activity .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}.activity .legend i.open{background:var(--ink)}
+.activity .legend .r{margin-left:auto}
+@media(max-width:560px){.activity .stats{grid-template-columns:1fr 1fr}}
 </style></head><body>${NAV}<main class="page">
 <div class="kicker">${escape(config.name)} · operator desk</div>
 <h1>The desk</h1>
@@ -44,6 +57,7 @@ table .hide{display:none}table{font-size:12.5px}td{white-space:nowrap;padding-ri
 <form class="login" id="login" hidden><input id="key" type="password" placeholder="Desk key (from secrets.json)" autocomplete="current-password"><button>Open the desk</button></form>
 <div id="desk" hidden>
  <div class="books"><div class="sum" id="sum">…</div><span class="stamp" id="stamp"></span></div>
+ <div class="activity" id="activity"></div>
  <div id="alarms"></div>
  <h2>Waiting for you</h2><p class="hint" id="limitHint"></p>
  <div id="waiting"></div>
@@ -98,6 +112,18 @@ async function refresh() {
     .concat(d.bankPayouts.map((b) => row(b.amount, 'Bank payout ' + esc(b.reference) + ' to ' + esc(b.account), b.state === 'check' ? 'The bank did not confirm. Check your bank statement first.' : esc(b.state),
       b.state === 'check' ? '<button data-do="retry-bank" data-ref="' + esc(b.reference) + '">Not paid: send again</button>' : '')));
   $('stuck').innerHTML = stuck.length ? stuck.join('') : '<div class="empty">Every payout went through.</div>';
+  // Activity: what the latest transfers add up to, and one bar per transfer, oldest first.
+  const rs = d.recent.slice().reverse();
+  const done = rs.filter((t) => t.status === 'completed');
+  // Cash-ins are counted in the bank's money and cash-outs in the token, so each kind has its own scale.
+  const vol = done.filter((t) => t.kind === 'withdrawal').reduce((a, t) => a + Number(t.amount_in || 0), 0);
+  const top = { deposit: 1, withdrawal: 1 };
+  for (const t of rs) top[t.kind] = Math.max(top[t.kind] || 1, Number(t.amount_in || 0));
+  const stat = (k, v) => '<div class="st"><span>' + k + '</span><b>' + v + '</b></div>';
+  $('activity').innerHTML = rs.length ? '<div class="stats">' + stat('Cash-ins', rs.filter((t) => t.kind === 'deposit').length) + stat('Cash-outs', rs.filter((t) => t.kind === 'withdrawal').length)
+    + stat('Completed', Math.round(100 * done.length / rs.length) + '%') + stat('Cashed out', money(vol) + ' ${escape(config.token.code)}') + '</div>'
+    + '<div class="bars" role="img" aria-label="Latest ' + rs.length + ' transfers, oldest first">' + rs.map((t) => '<i class="' + (t.kind === 'deposit' ? 'in' : 'out') + (t.status === 'completed' ? '' : ' open') + '" style="height:' + Math.max(6, Math.round(100 * Number(t.amount_in || 0) / top[t.kind])) + '%" title="' + KIND[t.kind] + ' ' + money(t.amount_in || 0) + (t.kind === 'deposit' ? ' ${escape(config.fiat.code)}' : ' ${escape(config.token.code)}') + ' · ' + esc(STATUS[t.status] || t.status) + '"></i>').join('') + '</div>'
+    + '<div class="legend"><span><i class="in"></i>Cash-in</span><span><i class="out"></i>Cash-out</span><span><i class="open"></i>Not finished</span><span class="r">latest ' + rs.length + ' transfers · bar height compares transfers of the same kind</span></div>' : '';
   $('recent').innerHTML = d.recent.map((t) => '<tr><td>' + when(t.updated_at) + '</td><td>' + KIND[t.kind] + '</td><td class="n">' + (t.amount_in ? money(t.amount_in) : '') + '</td><td class="st' + (t.status === 'completed' ? ' ok' : '') + '">' + esc(STATUS[t.status] || t.status) + '</td><td class="hide">' + tx(t.stellar_transaction_id) + '</td></tr>').join('')
     || '<tr><td colspan="5" class="empty">No transfers yet.</td></tr>';
 }
