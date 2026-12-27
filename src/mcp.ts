@@ -15,6 +15,8 @@ import { createInterface } from 'node:readline';
 import * as S from '@stellar/stellar-sdk';
 import { fromKeypair, Kassa, type Transfer } from './client.ts';
 
+const VERSION: string = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+
 const DESK = process.env.KASSA_DESK ?? 'https://kassa.iamalikex.tech';
 const LIMIT = Number(process.env.KASSA_AGENT_LIMIT ?? 20);
 const STATE = '.kassa-agent.json';
@@ -174,7 +176,7 @@ export async function answer(agent: Agent, msg: Message, desk = DESK, limit = LI
   switch (msg.method) {
     case 'initialize': {
       const asked = msg.params?.protocolVersion ?? PROTOCOL;
-      return ok({ protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: 'kassa', version: '0.1.0' },
+      return ok({ protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: 'kassa', version: VERSION },
         instructions: `Cash in and cash out between a bank account and Stellar at the Kassa desk ${desk}. Your wallet is ${agent.address}. Check kassa_wallet before spending; cash-outs are limited to ${limit} tokens a day.` });
     }
     case 'ping': return ok({});
