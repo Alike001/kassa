@@ -36,6 +36,8 @@ npx kassa-kit start
 
 Every ID below opens on stellar.expert. Transactions marked "failed on purpose" are attacks the contracts refused: the failure is the proof. Each live test writes its own IDs and transaction hashes to [`deployments/`](deployments/).
 
+**If the testnet is reset:** Stellar wipes its testnet from time to time, and then these links stop opening. Signed copies of all 53 transactions our records cite are saved in [`deployments/archive/`](deployments/archive/). `npm run archive:verify` checks offline that each one still hashes to its id and carries a valid signature from its own accounts. A fresh `npm start` builds a new desk on whatever testnet exists.
+
 **The three live desks**
 
 | Desk | Vault contract | Till (customers pay here) | Token |
@@ -192,6 +194,7 @@ npm run test:agent-limit    # an agent smart account whose limit the chain enfor
 npm run test:guard          # the quantum-safe admin guard
 npm run test:cctp           # USDC from Arc to a bank
 npm run vault:theft-test    # the vault on its own
+npm run archive:verify      # the saved copies of every cited transaction, offline
 cd contracts && cargo test  # contract unit tests
 ```
 

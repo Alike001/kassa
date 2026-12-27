@@ -27,7 +27,9 @@
     "test:client": "node scripts/client-test.ts",
     "test:kenya": "node scripts/client-test.ts https://kes.kassa.iamalikex.tech",
     "test:mcp": "node scripts/mcp-test.ts",
-    "test:agent-limit": "node scripts/agent-limit.ts"
+    "test:agent-limit": "node scripts/agent-limit.ts",
+    "archive:save": "node scripts/archive-proof.ts",
+    "archive:verify": "node scripts/archive-proof.ts --verify"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"
