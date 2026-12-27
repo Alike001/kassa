@@ -20,6 +20,7 @@ import { deployVault, fund } from '../setup.ts';
 import type { Held, Transfer } from '../store.ts';
 import type { CrashPoint, Worker } from '../worker.ts';
 import { refusedOnChain } from './onchain.ts';
+import { GuardKey, deployGuard, forgedOnChain } from '../guard.ts';
 
 const FLOAT = 10_000;
 const DAILY_CAP = 1_000;
@@ -28,8 +29,8 @@ const COOLDOWN_SECONDS = 20;
 const CUSTOMER_FLOAT = '500';
 const BIG_CASH_OUT = '150';
 
-export type Method = 'steal' | 'underpay' | 'replay' | 'kill' | 'lie';
-export const METHODS: Method[] = ['steal', 'underpay', 'replay', 'kill', 'lie'];
+export type Method = 'steal' | 'underpay' | 'replay' | 'kill' | 'lie' | 'quantum';
+export const METHODS: Method[] = ['steal', 'underpay', 'replay', 'kill', 'lie', 'quantum'];
 
 /** Kept in demo.json. The bait operator key is public on purpose. */
 export interface DemoKeys {
@@ -39,6 +40,13 @@ export interface DemoKeys {
   customer: string;
   thief: string;
   startLedger: number;
+  /** A second practice vault whose admin is a hybrid post-quantum guard (made on first start).
+   * Its Ed25519 half is published, as a quantum computer could one day work it out. */
+  guard?: string;
+  guardVault?: string;
+  /** The guard's ML-DSA-65 key (PKCS#8 PEM). Kept by this practice server like the owner key. */
+  guardKey?: string;
+  guardClassic?: string;
 }
 interface Attempt {
   id: string;
@@ -142,6 +150,10 @@ export class Robbery {
     if (this.#ticking) return;
     this.#ticking = true;
     try {
+      if (!this.#keys.guardVault && Date.now() - this.#guardTried > 600_000) {
+        this.#guardTried = Date.now();
+        await this.#makeGuard().catch((error) => console.error(`[demo] guard: ${asText(error)}`));
+      }
       await this.#watch();
       await this.#reopen();
     } catch (error) {
@@ -210,6 +222,23 @@ export class Robbery {
     save('demo.json', this.#keys);
   }
 
+  #guardTried = 0;
+  #guardMaking?: Promise<void>;
+  /** Once: a hybrid guard (ML-DSA-65 + Ed25519) and a vault it administers, for the quantum attack. */
+  #makeGuard() {
+    this.#guardMaking ??= this.#deployGuard().finally(() => { this.#guardMaking = undefined; });
+    return this.#guardMaking;
+  }
+
+  async #deployGuard() {
+    if (this.#keys.guardVault) return;
+    const key = new GuardKey(undefined, true);
+    const guard = await deployGuard(this.#owner, key);
+    const vault = await deployVault(this.#owner, guard, this.#operator.publicKey(), this.#config.token.contract, DAILY_CAP);
+    Object.assign(this.#keys, { guard, guardVault: vault, guardKey: key.pem(), guardClassic: key.classic!.secret() });
+    save('demo.json', this.#keys);
+  }
+
   async #bait() {
     const [config, available, balance] = await Promise.all([
       read(this.#keys.bait, 'config'),
@@ -255,6 +284,7 @@ export class Robbery {
         + (store.one<{ n: number }>('select count(*) n from demo_thefts')?.n ?? 0),
       last,
       running,
+      guard: this.#keys.guardVault ? { guard: this.#keys.guard, vault: this.#keys.guardVault, classicKey: this.#keys.guardClassic, classic: S.Keypair.fromSecret(this.#keys.guardClassic!).publicKey() } : null,
     };
   }
 
@@ -401,6 +431,21 @@ export class Robbery {
       }
       await call('notify_transaction_error', { message: 'Practice: the claim was false.' });
       return { outcome: answer ? 'REFUSED' : 'ACCEPTED', claimed: '30', paid: '1', claimTx: hash, answer };
+    },
+
+    // 6. Break the admin's Ed25519 key, as a quantum computer could, and try to raise the vault's limit.
+    quantum: async () => {
+      if (!this.#keys.guardVault) await this.#makeGuard();
+      const { guard, guardVault, guardKey, guardClassic } = this.#keys as Required<DemoKeys>;
+      const cap = async () => format(BigInt((await read(guardVault, 'config')).daily_cap));
+      const before = await cap();
+      const real = new GuardKey(guardKey, guardClassic);
+      // The thief holds the real Ed25519 key, but has to make up the ML-DSA-65 half.
+      const forged = new GuardKey(undefined, guardClassic);
+      const raise = new S.Contract(guardVault).call('set_cap', i128(1_000_000n * 10_000_000n));
+      const { hash, reason } = await forgedOnChain(this.#thief, guard, real, forged, raise);
+      const after = await cap();
+      return { outcome: after === before ? 'REFUSED' : 'BROKEN', stolen: real.classic!.publicKey(), guard, vault: guardVault, refusedTx: hash, reason, capBefore: before, capAfter: after, pqBytes: real.publicKey.length };
     },
   };
 

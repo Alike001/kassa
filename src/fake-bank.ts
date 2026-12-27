@@ -5,7 +5,25 @@ import { DatabaseSync } from 'node:sqlite';
 import { sign } from './bank.ts';
 import { HttpError, serve } from './http.ts';
 
-export async function startFakeBank(port: number, file: string, noticeUrl: string, secret: string) {
+// Made-up account holders for the practice bank's name enquiry. Every valid number gets one, always the same.
+const NAMES: Record<'NGN' | 'KES', [string[], string[]]> = {
+  NGN: [['Adaeze', 'Tunde', 'Amina', 'Chinedu', 'Funmilayo', 'Ibrahim', 'Ngozi', 'Zainab', 'Emeka', 'Halima', 'Musa', 'Yetunde'], ['Okafor', 'Adeyemi', 'Bello', 'Eze', 'Balogun', 'Abubakar', 'Nwosu', 'Okonkwo', 'Lawal', 'Olawale']],
+  KES: [['Wanjiru', 'Otieno', 'Achieng', 'Kamau', 'Amina', 'Kiprop', 'Njeri', 'Omondi', 'Chebet', 'Hassan', 'Wambui', 'Mutua'], ['Mwangi', 'Odhiambo', 'Njoroge', 'Kariuki', 'Onyango', 'Kiplagat', 'Wekesa', 'Ochieng', 'Omar', 'Kimani']],
+};
+/** Practice name enquiry: a 10-digit bank account (Nigeria) or an 07/01 phone number (M-Pesa). */
+export function practiceHolder(account: string, fiat: string): { name: string; bank: string } | undefined {
+  const digits = account.replace(/\D/g, '');
+  const valid = fiat === 'KES' ? /^(?:254|0)?[17]\d{8}$/.test(digits) : /^\d{10}$/.test(digits);
+  if (!valid) return undefined;
+  // One M-Pesa number, whether written 07…, 7… or 2547…: the last nine digits.
+  const key = fiat === 'KES' ? digits.slice(-9) : digits;
+  let h = 0;
+  for (const d of key) h = (h * 31 + d.charCodeAt(0)) >>> 0;
+  const [first, last] = NAMES[fiat === 'KES' ? 'KES' : 'NGN'];
+  return { name: `${first[h % first.length]!} ${last[(h >>> 8) % last.length]!}`, bank: fiat === 'KES' ? 'M-Pesa (practice)' : 'Practice Bank' };
+}
+
+export async function startFakeBank(port: number, file: string, noticeUrl: string, secret: string, fiat = 'NGN') {
   const db = new DatabaseSync(file);
   db.exec(`pragma busy_timeout = 5000;
     create table if not exists payments (id text primary key, reference text, account text, amount text, at text);
@@ -23,6 +41,11 @@ export async function startFakeBank(port: number, file: string, noticeUrl: strin
   const timer = setInterval(() => void deliver(), 1_000);
 
   const server = await serve(port, async ({ method, path, query, body }) => {
+    const holder = method === 'GET' && /^\/accounts\/[^/]+$/.test(path) ? practiceHolder(decodeURIComponent(path.slice(10)), fiat) : null;
+    if (holder !== null) {
+      if (!holder) throw new HttpError(404, 'no such account');
+      return { body: holder };
+    }
     if (method === 'GET' && path === '/payments') {
       return { body: db.prepare('select * from payments where reference = ?').all(query.reference ?? '') };
     }

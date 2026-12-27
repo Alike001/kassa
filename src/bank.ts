@@ -5,6 +5,8 @@ export interface Bank {
   /** The payment made with this reference, if the bank has one. */
   find(reference: string): Promise<{ id: string } | undefined>;
   pay(payment: { reference: string; account: string; amount: string }): Promise<void>;
+  /** Name enquiry: who holds this account, so the customer can check it before paying. Optional. */
+  lookup?(account: string): Promise<{ name: string; bank: string } | undefined>;
 }
 
 export const sign = (secret: string, body: string) => createHmac('sha256', secret).update(body).digest('hex');
@@ -26,6 +28,10 @@ export class PracticeBank implements Bank {
   }
   async pay(payment: { reference: string; account: string; amount: string }) {
     await this.#fetch('/payments', { method: 'POST', body: JSON.stringify(payment) });
+  }
+  async lookup(account: string) {
+    const response = await fetch(`${this.#url}/accounts/${encodeURIComponent(account)}`, { signal: AbortSignal.timeout(5_000) });
+    return response.ok ? (await response.json()) as { name: string; bank: string } : undefined;
   }
   async #fetch(path: string, init?: RequestInit) {
     const response = await fetch(this.#url + path, { ...init, signal: AbortSignal.timeout(10_000) });

@@ -21,7 +21,7 @@ export function HeroWidget() {
   return (
     <div className="herowidget">
       <DeskSwitch value={id} onChange={chooseDesk} />
-      <CashOut key={desk} desk={desk} practice theme={dark ? 'dark' : 'light'} defaultAmount="10" />
+      <CashOut key={desk} desk={desk} practice theme={dark ? 'dark' : 'light'} />
     </div>
   );
 }

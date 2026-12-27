@@ -52,14 +52,32 @@ ${item(`${SITE}/docs/proof`, 'check', 'Proof', 'Every claim with its transaction
 </div>
 <span class="ktest">testnet</span>
 <a class="kcta" href="${SITE}/docs/quickstart">Get started</a>
-</nav>`;
+</nav>
+<script>(() => {
+  // A click opens a menu; a mouse can also just point at it. One open at a time; Escape or a click elsewhere closes it.
+  const menus = [...document.querySelectorAll('.knav .kmenu')];
+  const hover = matchMedia('(hover: hover) and (pointer: fine)');
+  const show = (m, on) => { for (const o of menus) { const open = o === m && on; o.classList.toggle('open', open); o.querySelector('button').setAttribute('aria-expanded', open); } };
+  for (const m of menus) {
+    m.querySelector('button').addEventListener('click', () => show(m, hover.matches || !m.classList.contains('open')));
+    m.addEventListener('mouseenter', () => hover.matches && show(m, true));
+    m.addEventListener('mouseleave', () => hover.matches && show(m, false));
+  }
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.knav .kmenu')) show(null, false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') show(null, false); });
+})();</script>`;
+
+/** Where a transaction, account or contract link goes. A transaction opens this desk's own receipt
+ * (src/receipt.ts), read straight from Stellar, so it works when explorers are behind or down. */
+export const EXPLORER = 'https://stellar.expert/explorer/testnet/';
+const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
 
 /** The same link chip for pages that build their rows in the browser: defines chip(hash, kind?, text?). */
-export const CHIP_JS = `const chip = (h, kind = 'tx', text) => h ? '<a class="chip-link" href="https://stellar.expert/explorer/testnet/' + kind + '/' + h + '" target="_blank" rel="noopener" title="Open on Stellar Expert">' + (text || h.slice(0, 4) + '…' + h.slice(-4)) + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>' : '';`;
+export const CHIP_JS = `const chip = (h, kind = 'tx', text) => h ? '<a class="chip-link" href="' + (kind === 'tx' ? '/tx/' + h : '${EXPLORER}' + kind + '/' + h) + '" target="_blank" rel="noopener" title="' + (kind === 'tx' ? 'Open the receipt' : 'Open on stellar.expert') + '">' + (text || h.slice(0, 4) + '…' + h.slice(-4)) + '${ARROW}</a>' : '';`;
 
 /** A link to a Stellar transaction, account or contract, the same on every page. */
 export const txLink = (hash: string, kind: 'tx' | 'account' | 'contract' = 'tx') =>
-  `<a class="chip-link" href="https://stellar.expert/explorer/testnet/${kind}/${hash}" target="_blank" rel="noopener" title="Open on Stellar Expert">${hash.slice(0, 4)}…${hash.slice(-4)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>`;
+  `<a class="chip-link" href="${kind === 'tx' ? `/tx/${hash}` : `${EXPLORER}${kind}/${hash}`}" target="_blank" rel="noopener" title="${kind === 'tx' ? 'Open the receipt' : 'Open on stellar.expert'}">${hash.slice(0, 4)}…${hash.slice(-4)}${ARROW}</a>`;
 
 export const PAPER = `${TOKENS}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -79,12 +97,12 @@ button:disabled{opacity:.4;cursor:not-allowed}button:focus-visible,a:focus-visib
 .knav .klogo span{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--stellar);color:#0e0f0c;font-size:14px;font-weight:800}
 .klinks{display:flex;align-items:center;gap:2px}
 .klinks>a,.kmenu>button{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:8px;color:var(--muted);background:none;border:0;font:500 14px Geist,system-ui,sans-serif;cursor:pointer;transform:none!important}
-.klinks>a:hover,.kmenu>button:hover,.kmenu:focus-within>button{color:var(--ink);background:var(--paper-2)}
+.klinks>a:hover,.kmenu>button:hover,.kmenu.open>button{color:var(--ink);background:var(--paper-2)}
 .kmenu{position:relative}.kmenu>button i{width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
-.kmenu:hover>button i,.kmenu:focus-within>button i{transform:translateY(1px) rotate(225deg)}
+.kmenu.open>button i{transform:translateY(1px) rotate(225deg)}
 .kpanel{position:absolute;top:calc(100% + 8px);left:-8px;width:380px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 48px -20px rgba(30,20,10,.28),0 2px 6px rgba(30,20,10,.06);opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .16s,transform .16s,visibility .16s}
 .kpanel::before{content:'';position:absolute;left:0;right:0;top:-10px;height:10px}
-.kmenu:hover .kpanel,.kmenu:focus-within .kpanel{opacity:1;visibility:visible;transform:none}
+.kmenu.open .kpanel{opacity:1;visibility:visible;transform:none}
 .kitem{display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:10px;color:var(--ink)}
 .kitem:hover,.kitem:focus-visible{background:var(--paper-2)}
 .kitem b{display:block;font-size:14px;font-weight:600;letter-spacing:-.01em}.kitem small{display:block;margin-top:2px;font-size:12.5px;line-height:1.45;color:var(--muted)}

@@ -2,34 +2,41 @@
 // The parts of the front page that move: the live ticker of real desk transfers, the
 // feature tabs, numbers that count up, and sections that rise into view.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { DESKS, deskUrl, useDeskChoice } from '@/lib/desks';
 
 type Item = { kind: string; in: string; out: string; tx: string; at: string };
-const DESK = 'https://kassa.iamalikex.tech';
 const ago = (iso: string) => {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
 const num = (s: string) => Number(s).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
-/** Real finished transfers on the practice desk, scrolling. Each opens its transaction. */
+/** Real finished transfers on the chosen practice desk (Nigeria or Kenya), scrolling. Each opens its receipt. */
 export function Ticker() {
-  const [data, setData] = useState<{ token: string; fiat: string; items: Item[] } | null>(null);
+  const id = useDeskChoice();
+  const desk = DESKS.find((d) => d.id === id)!;
+  const [data, setData] = useState<{ token: string; fiat: string; items: Item[]; url: string } | null>(null);
   useEffect(() => {
-    const load = (url: string) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
-    load('/demo/recent').catch(() => load(`${DESK}/demo/recent`)).then(setData).catch(() => {});
-  }, []);
+    const url = deskUrl(desk);
+    let live = true;
+    fetch(`${url}/demo/recent`).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d) => { if (live) setData({ ...d, url }); }).catch(() => { if (live) setData(null); });
+    return () => { live = false; };
+  }, [desk]);
   if (!data?.items.length) return null;
-  const { token, fiat, items } = data;
+  const { token, fiat, items, url } = data;
+  const money = fiat === 'KES' ? 'KSh ' : '₦';
+  const where = fiat === 'KES' ? 'to M-Pesa' : 'to a bank';
   const row = items.map((t) => (
-    <a key={t.tx} className="tk" href={`https://stellar.expert/explorer/testnet/tx/${t.tx}`} target="_blank" rel="noreferrer">
+    <a key={t.tx} className="tk" href={`${url}/tx/${t.tx}`} target="_blank" rel="noreferrer">
       <span className={`tk-kind ${t.kind === 'cash-out' ? 'out' : 'in'}`}>{t.kind}</span>
-      {t.kind === 'cash-out' ? <>{num(t.in)} {token} → <b>₦{num(t.out)}</b> to a bank</> : <>₦{num(t.in)} → <b>{num(t.out)} {token}</b> to a wallet</>}
+      {t.kind === 'cash-out' ? <>{num(t.in)} {token} → <b>{money}{num(t.out)}</b> {where}</> : <>{money}{num(t.in)} → <b>{num(t.out)} {token}</b> to a wallet</>}
       <span className="tk-at">{ago(t.at)} ↗</span>
     </a>
   ));
   return (
-    <div className="ticker" aria-label={`Latest transfers on the practice desk, in ${fiat} and ${token}`}>
-      <span className="tk-label"><i />Live on the desk</span>
+    <div className="ticker" aria-label={`Latest transfers on the ${desk.country} practice desk, in ${fiat} and ${token}`}>
+      <span className="tk-label"><i />Live on the {desk.country} desk</span>
       <div className="tk-mask"><div className="tk-track">{row}{row}</div></div>
     </div>
   );

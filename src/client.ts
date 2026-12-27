@@ -90,6 +90,8 @@ export interface Desk {
   fiat?: string;
   signingKey: string;
   endpoints: { auth: string; authContracts?: string; kyc?: string; sep24: string; quotes?: string };
+  /** A Kassa desk serves a receipt for any transaction at this address plus the hash. */
+  receipts?: string;
 }
 
 export class KassaError extends Error {
@@ -133,7 +135,14 @@ export class Kassa {
         sep24: need('TRANSFER_SERVER_SEP0024'),
         quotes: value('ANCHOR_QUOTE_SERVER'),
       },
+      receipts: /^# Receipts: (https?:\/\/\S+\/)<hash>$/m.exec(toml)?.[1],
     });
+  }
+
+  /** Where to show a transaction: the desk's own receipt, read from Stellar, or else an explorer. */
+  receipt(hash: string): string {
+    if (this.desk.receipts) return `${this.desk.receipts}${hash}`;
+    return `https://stellar.expert/explorer/${this.desk.networkPassphrase === S.Networks.PUBLIC ? 'public' : 'testnet'}/tx/${hash}`;
   }
 
   /** The rate the desk quotes now, fiat per token, and what its price guard saw. */

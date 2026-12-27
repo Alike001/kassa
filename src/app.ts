@@ -23,6 +23,7 @@ import { Live } from './demo/live.ts';
 import { WalletDemo } from './demo/wallet.ts';
 import { walletPage } from './demo/wallet-page.ts';
 import { deskPage } from './desk-page.ts';
+import { Receipts } from './receipt.ts';
 import { assetsOf, type Platform } from './platform.ts';
 import type { BankPayout, Customer, Held, Payout, Quote, Transfer } from './store.ts';
 import type { Worker } from './worker.ts';
@@ -46,6 +47,7 @@ export function createApp(engine: Engine, worker: Worker, config: Config, secret
   const auth = new Auth(store, config, secrets);
   const contractAuth = new ContractAuth(store, config, secrets, auth);
   const relay = new Relay(store, config, secrets);
+  const receipts = new Receipts(config, store);
   // Cash-out from another chain over Circle CCTP, for desks whose token is USDC.
   /** The rate to show a customer, or why the desk is not quoting. */
   const rateNow = () => {
@@ -95,6 +97,8 @@ KYC_SERVER = "${config.url}/sep12"
 TRANSFER_SERVER_SEP0024 = "${config.url}/sep24"
 ANCHOR_QUOTE_SERVER = "${config.url}/sep38"
 
+# Receipts: ${config.url}/tx/<hash>
+
 [DOCUMENTATION]
 ORG_NAME = "${config.name}"
 
@@ -116,6 +120,12 @@ FORWARDER_ADDRESS = "${FORWARDER}"
 SUPPORTED_SOURCE_DOMAINS = [${Object.keys(SOURCES).join(', ')}]
 DUST_HANDLING = "credit_destination"
 ` : ''}`;
+
+  /** A practice desk on testnet with no robbery page (the Kenya desk) can still open its operator screen to everyone. */
+  const publicDesk = Boolean(robbery) || (PASSPHRASE === S.Networks.TESTNET && process.env.KASSA_PUBLIC_DESK === '1');
+  /** The latest finished transfers with their transactions: public on testnet practice desks. */
+  const recentDone = () => store.all<Transfer>("select * from transfers where status = 'completed' and stellar_tx is not null order by updated desc limit 12")
+    .map((t) => ({ kind: t.kind === 'withdrawal' ? 'cash-out' as const : 'cash-in' as const, in: t.amount_in ? format(BigInt(t.amount_in)) : '', out: t.amount_out ? format(BigInt(t.amount_out)) : '', tx: t.stellar_tx!, at: t.updated }));
 
   // ---- SEP-12 ------------------------------------------------------------
   const customer = (owner: string, memo = '') => store.one<Customer>('select * from customers where owner = ? and memo = ?', owner, memo);
@@ -376,10 +386,10 @@ DUST_HANDLING = "credit_destination"
   const routes: [string, RegExp, (request: Request, id: string) => Promise<Reply> | Reply][] = [
     // The public practice desk gets the front page; a business's own desk answers in plain text.
     // A testnet desk with no site of its own says what it is (the Kenya desk); KASSA_TRY_URL adds a "try it" link.
-    ['GET', /^\/$/, () => (site?.get('/') ?? (!robbery && PASSPHRASE === S.Networks.TESTNET ? html(deskHomePage(config, rateNow(), process.env.KASSA_TRY_URL)) : robbery ? html(landingPage(config, rateNow())) : { type: 'text/plain; charset=utf-8', body: `${config.name}: a Kassa anchor server. See /.well-known/stellar.toml\n` }))],
+    ['GET', /^\/$/, () => (site?.get('/') ?? (!robbery && PASSPHRASE === S.Networks.TESTNET ? html(deskHomePage(config, rateNow(), process.env.KASSA_TRY_URL, recentDone(), publicDesk)) : robbery ? html(landingPage(config, rateNow())) : { type: 'text/plain; charset=utf-8', body: `${config.name}: a Kassa anchor server. See /.well-known/stellar.toml\n` }))],
     // On the practice desk the operator key is public, so this opens the operator screen with it.
     ['GET', /^\/desk\/practice$/, () => {
-      if (!robbery) throw new HttpError(404, 'this desk has no practice');
+      if (!publicDesk) throw new HttpError(404, 'this desk has no practice');
       return html(`<!doctype html><meta charset="utf-8"><title>Opening the desk</title><script>location.replace('/desk#key=' + ${JSON.stringify(encodeURIComponent(secrets.desk))})</script>`);
     }],
     ['GET', /^\/rob$/, () => { if (!robbery) throw new HttpError(404, 'this desk has no practice'); return html(robberyPage(config, secrets.desk)); }],
@@ -394,8 +404,7 @@ DUST_HANDLING = "credit_destination"
     // Completed testnet transfers with their transactions: public on every practice desk (testnet only).
     ['GET', /^\/demo\/recent$/, () => (walletDemo ?? practiceLive(), { body: {
       token: config.token.code, fiat: config.fiat.code,
-      items: store.all<Transfer>("select * from transfers where status = 'completed' and stellar_tx is not null order by updated desc limit 12")
-        .map((t) => ({ kind: t.kind === 'withdrawal' ? 'cash-out' : 'cash-in', in: t.amount_in && format(BigInt(t.amount_in)), out: t.amount_out && format(BigInt(t.amount_out)), tx: t.stellar_tx, at: t.updated })),
+      items: recentDone(),
     } })],
     ['POST', /^\/demo\/try\/(\w+)$/, (_, method) => {
       if (!METHODS.includes(method as Method)) throw new HttpError(404, 'no such method');
@@ -424,8 +433,16 @@ DUST_HANDLING = "credit_destination"
     ['POST', /^\/demo\/wallet\/own\/payment\/([\w-]+)$/, async (r, id) => ({ body: await practiceWallet().ownPayment(ownTransfer(r, id!)) })],
     ['POST', /^\/demo\/wallet\/own\/submit$/, async (r) => ({ body: await practiceWallet().ownSubmit(r.body.xdr) })],
     ['POST', /^\/demo\/wallet\/pay-in\/([\w-]+)$/, async (r, id) => ({ body: await practiceWallet().payIn(ownTransfer(r, id!)) })],
+    // A receipt for any transaction, read from Stellar itself; every page links its transactions here.
+    ['GET', /^\/tx\/(\w+)$/, async (_, hash) => { const { status, body } = await receipts.page(hash!); return { status, ...html(body) }; }],
     ['GET', /^\/\.well-known\/stellar\.toml$/, () => ({ type: 'text/plain; charset=utf-8', body: toml })],
     // What the price guard saw: its sources, their prices and ages, and why it would refuse.
+    // Name enquiry before a cash-out: who holds this account. Answers only a name and a bank, never a balance.
+    ['GET', /^\/payee$/, async (r) => {
+      const found = await worker.lookup(String(r.query.account ?? '')).catch(() => undefined);
+      if (!found) throw new HttpError(404, 'No account with that number.');
+      return { body: found };
+    }],
     ['GET', /^\/prices$/, () => ({ body: engine.guard instanceof PriceGuard ? engine.guard.view() : { quoting: rateNow(), mode: 'fixed rate, no price guard' } })],
     ['GET', /^\/health$/, () => ({
       status: worker.alarms.size ? 503 : 200,

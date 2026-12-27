@@ -56,7 +56,7 @@ h1{font-size:clamp(38px,5.6vw,64px);margin:16px 0 16px}
 .fixes li::before{content:"✓";color:var(--paid);font-weight:700;margin-right:10px}
 button.big{padding:14px 22px;font-size:16px;min-width:220px}
 .feed li.ph{color:var(--muted)}
-.wallets{display:flex;gap:8px;margin:-8px 0 22px}.wallets img{border-radius:8px;border:1px solid var(--line)}
+.wallets{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-8px 0 22px}.wallets small{flex-basis:100%;font-size:12.5px;color:var(--muted)}.wallets img{border-radius:8px;border:1px solid var(--line)}
 .feed{margin-top:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .feed .hd{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);font:12px 'Geist Mono',monospace;color:var(--muted)}
 .feed ol{list-style:none;margin:0;padding:8px 0}
@@ -143,7 +143,7 @@ ${steps.map(([id, title, text, label, solves], i) => `<section class="entry${i ?
 <section class="panel" role="tabpanel" id="p-own" aria-labelledby="tab-own" hidden>
 <h2 id="own">Bring the wallet you already use.</h2>
 <p class="sub">Any Stellar wallet, through Stellar Wallets Kit. Switch it to <b>testnet</b> first; Albedo needs no install. Your wallet signs each step and pays a fraction of a cent in test XLM, which the desk gives a new account.</p>
-<div class="wallets">${['varial', 'xbull', 'lobstr', 'albedo', 'hana', 'rabet'].map((w) => `<img src="/marks/${w}.png" alt="${w}" width="28" height="28">`).join('')}</div>
+<div class="wallets">${['varial', 'xbull', 'lobstr', 'albedo', 'hana', 'rabet'].map((w) => `<img src="/marks/${w}.png" alt="${w}" title="${w}" width="28" height="28">`).join('')}<small>Some of the wallets that work. You don't need any installed: Albedo opens in a tab.</small></div>
 <div class="diy">
 <div class="steps">
 <section class="entry now" id="w1"><div class="no">1</div><div><h3>Connect your wallet</h3><p>Pick your wallet. Kassa only sees your public address.</p><div class="result" id="w1-result"></div></div><div class="act"><button class="go" id="w1-go">Connect</button></div></section>
@@ -232,28 +232,46 @@ function step(id, run, next) {
       await run((text) => { $(id + '-result').className = 'result'; $(id + '-result').textContent = text; });
       if (next) $(next + '-go').disabled = false;
     } catch (error) {
-      mark(id, String(error.message || error).replace(/^Error: /, ''), false);
+      // A step that waits for a second press says so in plain colour, not as a failure.
+      if (error.next) { $(id + '-result').className = 'result'; $(id + '-result').innerHTML = error.message; button.disabled = false; return; }
+      const said = String(error.message || error).replace(/^Error: /, '');
+      mark(id, error.name === 'NotAllowedError' ? 'The passkey prompt was closed or timed out. Press the button to try again.' : said, false);
       button.disabled = false;
     }
   };
 }
 
+// Two presses, each with one passkey prompt: one to make the passkey, one to prove this device holds it.
+// Browsers may refuse a second prompt that no press started, and a refused proof must not make a new passkey.
+let pending = null;
 step('open', async (say) => {
-  say('Making a passkey on this device…');
-  const made = await navigator.credentials.create({ publicKey: {
-    rp: { name: 'Kassa practice desk', id: location.hostname },
-    user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'kassa-practice', displayName: 'Kassa practice wallet' },
-    challenge: crypto.getRandomValues(new Uint8Array(32)),
-    pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
-    authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' },
-  } });
-  wallet = { keyId: b64u(made.rawId) };
-  say('Putting your wallet on Stellar testnet…');
-  let created = await call('/demo/wallet/start', 'POST', { key_id: wallet.keyId, public_key: b64u(made.response.getPublicKey()) });
-  if (created.sign) {
-    say('Your passkey proves it owns the new wallet…');
-    created = await call('/demo/wallet/finish', 'POST', { id: created.id, ...(await passkeySign(created.sign)) });
+  if (!pending) {
+    say('Making a passkey on this device…');
+    const made = await navigator.credentials.create({ publicKey: {
+      rp: { name: 'Kassa practice desk', id: location.hostname },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'kassa-practice', displayName: 'Kassa practice wallet' },
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+      authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' },
+    } });
+    wallet = { keyId: b64u(made.rawId) };
+    say('Getting your wallet ready on Stellar testnet…');
+    const created = await call('/demo/wallet/start', 'POST', { key_id: wallet.keyId, public_key: b64u(made.response.getPublicKey()) });
+    if (created.sign) {
+      pending = created;
+      $('open-go').textContent = 'Confirm with passkey';
+      throw Object.assign(new Error('Passkey made. Press <b>Confirm with passkey</b>: your passkey signs once to prove the new wallet is yours.'), { next: true });
+    }
+    return finishWallet(created);
   }
+  say('Your passkey proves the new wallet is yours…');
+  const created = await call('/demo/wallet/finish', 'POST', { id: pending.id, ...(await passkeySign(pending.sign)) });
+  pending = null;
+  $('open-go').textContent = 'Make my wallet';
+  return finishWallet(created);
+}, 'login');
+
+async function finishWallet(created) {
   wallet.address = created.address;
   localStorage.setItem('kassa-wallet', JSON.stringify(wallet));
   session = null;
@@ -261,7 +279,7 @@ step('open', async (say) => {
   $('in-go').disabled = $('out-go').disabled = true;
   mark('open', 'Wallet made in ' + tx(created.tx));
   await refresh();
-}, 'login');
+}
 
 step('login', async (say) => {
   say('Asking the desk for a challenge…');
@@ -344,7 +362,19 @@ async function call(path, method = 'GET', body) {
   if (!r.ok) throw new Error((data && data.error) || 'the desk answered ' + r.status);
   return data;
 }
-const sign = async (xdr) => (await kit.signTransaction(xdr, { networkPassphrase: PASS, address })).signedTxXdr;
+// A wallet that cannot sign for testnet (MetaMask's Stellar snap, or a wallet left on mainnet) gets a plain answer and a way back to step 1.
+const sign = async (xdr) => {
+  try {
+    return (await kit.signTransaction(xdr, { networkPassphrase: PASS, address })).signedTxXdr;
+  } catch (e) {
+    const said = String(e?.message || e);
+    if (/passphrase|network/i.test(said)) {
+      $('w1-go').disabled = false; $('w1-go').textContent = 'Pick another wallet';
+      throw new Error('This wallet would not sign for Stellar testnet (it said: ' + said + '). Switch it to testnet, or press Pick another wallet and choose Albedo, Freighter, xBull or Lobstr.');
+    }
+    throw e;
+  }
+};
 async function balance() { const b = await call('/demo/wallet/balances?address=' + address).catch(() => null); if (b) $('own-tokens').textContent = b['${token}']; }
 async function until(id) {
   for (let i = 0; i < 90; i++) {

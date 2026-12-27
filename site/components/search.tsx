@@ -2,7 +2,7 @@
 // Search that works in a static export: the index is a file made at build time.
 // The live demos are not docs pages, so they come first as shortcuts: shown before you type,
 // and again above the docs results when their words match what you typed.
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStaticSearch } from 'fumadocs-core/search/client';
 import {
   SearchDialog, SearchDialogClose, SearchDialogContent, SearchDialogFooter, SearchDialogHeader,
@@ -37,18 +37,27 @@ function shortcut(s: (typeof SHORTCUTS)[number]): SearchItemType {
 }
 
 export default function StaticSearchDialog(props: SharedProps) {
-  const search = useStaticSearch({ from: '/api/search' });
+  // The library keeps a failed index download for good (for example when the server restarted a
+  // moment ago, as the robbery page's "pull the plug" does), so a failure asks again from a new URL.
+  const [attempt, setAttempt] = useState(0);
+  const search = useStaticSearch({ from: attempt ? `/api/search?try=${attempt}` : '/api/search' });
+  useEffect(() => {
+    if (!search.error || attempt >= 5) return;
+    const timer = setTimeout(() => setAttempt((n) => n + 1), 800 * (attempt + 1));
+    return () => clearTimeout(timer);
+  }, [search.error, attempt]);
   const query = search.search.trim().toLowerCase();
   const items = useMemo(() => {
     if (!query) return SHORTCUTS.map(shortcut); // nothing typed yet: the demos and the main docs
-    if (!search.data) return null;
+    // The demos match at once, from words kept on the page; the docs follow when their index has loaded.
     const terms = query.split(/\s+/);
     const hits = SHORTCUTS.filter((s) => terms.every((t) => `${s.title} ${s.words}`.toLowerCase().includes(t))).map(shortcut);
+    if (!search.data || search.data.query.trim().toLowerCase() !== query) return hits.length ? hits : null;
     return [...hits, ...search.data.items];
   }, [query, search.data]);
 
   return (
-    <SearchDialog {...search} {...props}>
+    <SearchDialog {...search} error={undefined} {...props}>
       <SearchDialogOverlay />
       <SearchDialogContent>
         <SearchDialogHeader>

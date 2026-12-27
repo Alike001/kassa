@@ -19,12 +19,15 @@ const $ = (s) => document.querySelector(s);
 const say = (text) => { $('#cctp-status').textContent = text; };
 const info = await (await fetch('/cctp/' + id)).json();
 for (const s of info.sources) $('#cctp-chain').append(new Option(s.name, s.domain));
+// Each chain is its own start: changing it clears what the last one said.
+$('#cctp-chain').addEventListener('change', () => say(''));
 
 const word = (hex) => hex.replace(/^0x/, '').padStart(64, '0');
 const uint = (n) => word(BigInt(n).toString(16));
 const calldata = {
   approve: (spender, amount) => '0x095ea7b3' + word(spender) + uint(amount),
   allowance: (owner, spender) => '0xdd62ed3e' + word(owner) + word(spender),
+  balance: (owner) => '0x70a08231' + word(owner),
   // depositForBurnWithHook(uint256,uint32,bytes32,address,bytes32,uint256,uint32,bytes)
   burn: (s) => {
     const hook = info.hook_data.replace(/^0x/, '');
@@ -71,12 +74,17 @@ $('#cctp-pay').addEventListener('click', async () => {
         nativeCurrency: s.domain === 26 ? { name: 'USDC', symbol: 'USDC', decimals: 18 } : { name: 'Ether', symbol: 'ETH', decimals: 18 },
         blockExplorerUrls: [s.explorer.replace(/tx\\/$/, '')] }] });
     }
+    const usdc = Number(info.amount) / 1e6;
+    const held = BigInt(await eth.request({ method: 'eth_call', params: [{ to: s.usdc, data: calldata.balance(from) }, 'latest'] }));
+    if (held < BigInt(info.amount)) {
+      return say('Your wallet holds ' + Number(held) / 1e6 + ' USDC on ' + s.name + ' and this needs ' + usdc + '. Get free testnet USDC at faucet.circle.com (pick ' + s.name + '), or choose the chain where your USDC is.');
+    }
     const allowed = BigInt(await eth.request({ method: 'eth_call', params: [{ to: s.usdc, data: calldata.allowance(from, s.tokenMessenger) }, 'latest'] }));
     if (allowed < BigInt(info.amount)) {
-      say('1 of 2: approve ' + Number(info.amount) / 1e6 + ' USDC in your wallet.');
+      say('1 of 2: approve ' + usdc + ' USDC in your wallet (lets Circle take it for the burn).');
       await receipt(eth, await eth.request({ method: 'eth_sendTransaction', params: [{ from, to: s.usdc, data: calldata.approve(s.tokenMessenger, info.amount) }] }));
     }
-    say('2 of 2: burn ' + Number(info.amount) / 1e6 + ' USDC for Stellar in your wallet.');
+    say(allowed < BigInt(info.amount) ? '2 of 2: burn ' + usdc + ' USDC for Stellar in your wallet.' : 'Your wallet already allowed this on ' + s.name + ', so one step: burn ' + usdc + ' USDC for Stellar in your wallet.');
     const hash = await eth.request({ method: 'eth_sendTransaction', params: [{ from, to: s.tokenMessenger, data: calldata.burn(s) }] });
     await receipt(eth, hash);
     await fetch('/cctp/' + id, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source_domain: s.domain, burn_tx: hash }) });

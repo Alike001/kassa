@@ -370,12 +370,12 @@ html > body[data-scroll-locked] { margin-right: 0px !important; --removed-body-s
 .klinks { display: flex; align-items: center; gap: 2px; }
 .kmenu { position: relative; }
 .kmenu > button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 8px; border: 0; background: none; color: var(--color-fd-muted-foreground); font: 500 14px var(--font-sans); cursor: pointer; }
-.kmenu > button:hover, .kmenu:focus-within > button { color: var(--color-fd-foreground); background: var(--color-fd-accent); }
+.kmenu > button:hover, .kmenu.open > button { color: var(--color-fd-foreground); background: var(--color-fd-accent); }
 .kmenu > button i { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
-.kmenu:hover > button i, .kmenu:focus-within > button i { transform: translateY(1px) rotate(225deg); }
+.kmenu.open > button i { transform: translateY(1px) rotate(225deg); }
 .kpanel { position: absolute; top: calc(100% + 8px); left: -8px; z-index: 50; width: 380px; padding: 8px; background: var(--color-fd-popover); border: 1px solid var(--color-fd-border); border-radius: 14px; box-shadow: 0 24px 48px -20px rgba(30,20,10,.3), 0 2px 6px rgba(30,20,10,.06); opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity .16s, transform .16s, visibility .16s; }
 .kpanel::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
-.kmenu:hover .kpanel, .kmenu:focus-within .kpanel { opacity: 1; visibility: visible; transform: none; }
+.kmenu.open .kpanel { opacity: 1; visibility: visible; transform: none; }
 .kitem { display: flex; gap: 12px; align-items: flex-start; padding: 10px; border-radius: 10px; color: var(--color-fd-foreground); text-decoration: none; }
 .kitem:hover, .kitem:focus-visible { background: var(--color-fd-accent); }
 .kitem b { display: block; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
@@ -384,7 +384,7 @@ html > body[data-scroll-locked] { margin-right: 0px !important; --removed-body-s
 .kic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .kitem.lead { background: color-mix(in srgb, #fdda24 14%, var(--color-fd-popover)); margin-bottom: 4px; }
 .kitem.lead .kic { background: #fdda24; border-color: #fdda24; color: #0e0f0c; }
-@media (max-width: 767px) { .klinks { flex-direction: column; align-items: stretch; } .kpanel { position: static; width: auto; opacity: 1; visibility: visible; transform: none; box-shadow: none; border: 0; padding: 0 0 8px; background: none; display: none; } .kmenu:focus-within .kpanel, .kmenu:hover .kpanel { display: block; } }
+@media (max-width: 767px) { .klinks { flex-direction: column; align-items: stretch; } .kpanel { position: static; width: auto; opacity: 1; visibility: visible; transform: none; box-shadow: none; border: 0; padding: 0 0 8px; background: none; display: none; } .kmenu.open .kpanel { display: block; } }
 
 /* agent playground: plain steps, progress */
 .lp .play .ideas button:disabled { opacity: .45; cursor: not-allowed; }
@@ -631,7 +631,7 @@ html > body[data-scroll-locked] { margin-right: 0px !important; --removed-body-s
 :is(#nd-sidebar, #nd-sidebar-mobile) .klinks { flex-direction: column; align-items: stretch; gap: 0; }
 :is(#nd-sidebar, #nd-sidebar-mobile) .kmenu > button { width: 100%; justify-content: space-between; }
 :is(#nd-sidebar, #nd-sidebar-mobile) .kpanel { position: static; width: auto; opacity: 1; visibility: visible; transform: none; box-shadow: none; border: 0; padding: 0 0 8px; background: none; display: none; }
-:is(#nd-sidebar, #nd-sidebar-mobile) .kmenu:focus-within .kpanel, :is(#nd-sidebar, #nd-sidebar-mobile) .kmenu:hover .kpanel { display: block; }
+:is(#nd-sidebar, #nd-sidebar-mobile) .kmenu.open .kpanel { display: block; }
 :is(#nd-sidebar, #nd-sidebar-mobile) .kitem small { display: none; }
 /* the builder inside a docs page: the column is narrower than the landing */
 #nd-page .lp { background: none; }
@@ -651,3 +651,6 @@ html > body[data-scroll-locked] { margin-right: 0px !important; --removed-body-s
 .lp .deskword { display: inline-block; animation: deskword .35s ease-out; }
 @keyframes deskword { from { opacity: 0; transform: translateY(.18em); } }
 @media (prefers-reduced-motion: reduce) { .lp .deskword { animation: none; } }
+
+/* Anchored sections and the desk switch stay clear of the sticky header. */
+html { scroll-padding-top: 84px; }

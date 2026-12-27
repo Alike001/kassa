@@ -112,7 +112,7 @@ Up to three limits stand between an agent and the money:
 
 - A 5-token cash-out within the 20-a-day limit is paid.
 - A 30-token cash-out through Kassa is refused, because the wallet's own policy refuses it.
-- The same 30 tokens sent straight to the network with the agent's key, no Kassa involved, [fail on chain](https://stellar.expert/explorer/testnet/tx/185f8e95c65f90f3d11e6c5f3ab1910658cbca8b8514fbcc430ffc1316d4b00c): the agent's signature verifies, then the policy fails the transfer with its error 3221.
+- The same 30 tokens sent straight to the network with the agent's key, no Kassa involved, [fail on chain](https://kassa.iamalikex.tech/tx/185f8e95c65f90f3d11e6c5f3ab1910658cbca8b8514fbcc430ffc1316d4b00c): the agent's signature verifies, then the policy fails the transfer with its error 3221.
 
 The hosted playground's agents use a classic wallet for speed, so for them only limits 1 and 3 apply.
 
@@ -124,6 +124,6 @@ The hosted playground's agents use a classic wallet for speed, so for them only 
 GROQ_API_KEY=… node examples/agent.ts "Get about ₦10,000 into bank account 0123456789."
 ```
 
-On the live desk, `gpt-oss-120b` checked its wallet, read the rate, quoted six amounts until it reached ₦9,999.29, and cashed out 7.241 tokens. [The full run](https://github.com/Alike001/kassa/blob/main/deployments/agent-run.txt) and its [transaction](https://stellar.expert/explorer/testnet/tx/dc1fe7eed9fde40a2383a17630a90c42b2dfdd0af16315b834fc225d0fba8ea8).
+On the live desk, `gpt-oss-120b` checked its wallet, read the rate, quoted six amounts until it reached ₦9,999.29, and cashed out 7.241 tokens. [The full run](https://github.com/Alike001/kassa/blob/main/deployments/agent-run.txt) and its [transaction](https://kassa.iamalikex.tech/tx/dc1fe7eed9fde40a2383a17630a90c42b2dfdd0af16315b834fc225d0fba8ea8).
 
 `npm run test:mcp` drives the server the way an MCP host does: it tops up, cashes out 5 with a limit of 10, and checks that a cash-out of 6 is refused.

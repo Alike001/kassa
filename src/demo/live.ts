@@ -34,9 +34,9 @@ function intent(name: string, a: Record<string, string>): string {
   switch (name) {
     case 'kassa_wallet': return 'Checks its wallet';
     case 'kassa_rate': return "Reads today's rate";
-    case 'kassa_quote': return `Prices a cash-out of ${tokens(a.amount)} tokens`;
+    case 'kassa_quote': return `Prices a cash-out of ${tokens(a.amount)} TUSD`;
     case 'kassa_practice_top_up': return `Tops up with ${naira(a.naira)} of practice money`;
-    case 'kassa_cash_out': return `Cashes out ${tokens(a.amount)} tokens to bank account ${a.bank_account}`;
+    case 'kassa_cash_out': return `Sends ${tokens(a.amount)} TUSD to the desk for bank account ${a.bank_account}`;
     default: return 'Looks up its transfers';
   }
 }
@@ -44,10 +44,10 @@ function intent(name: string, a: Record<string, string>): string {
 /** What came back, in a sentence. */
 function outcome(name: string, r: any): string {
   switch (name) {
-    case 'kassa_wallet': return `Holds ${tokens(r.tokens)} ${r.token}; ${r.leftToday} of ${r.dailyLimit} tokens left today`;
-    case 'kassa_rate': return `1 token = ${naira(r.rate)}, from Stellar's oracle, checked by a second source`;
-    case 'kassa_quote': return `${tokens(r.sell)} tokens pay ${naira(r.buy)} after a ${tokens(r.fee)} fee`;
-    case 'kassa_practice_top_up': return `Received ${tokens(r.amountOut)} tokens from the desk's vault`;
+    case 'kassa_wallet': return `Holds ${tokens(r.tokens)} ${r.token}; may still spend ${r.leftToday} of its ${r.dailyLimit} TUSD a day`;
+    case 'kassa_rate': return `1 TUSD = ${naira(r.rate)}, from Stellar's oracle, checked by a second source`;
+    case 'kassa_quote': return `${tokens(r.sell)} TUSD pays ${naira(r.buy)} after a ${tokens(r.fee)} TUSD fee`;
+    case 'kassa_practice_top_up': return `Received ${tokens(r.amountOut)} TUSD from the desk's vault`;
     case 'kassa_cash_out': return `Paid: the bank sent ${naira(r.amountOut)}. Kassa paid the network fee`;
     default: return 'Found them';
   }
@@ -164,17 +164,23 @@ export class Live {
     if (!text) throw new HttpError(400, 'tell the agent what to do');
     return this.#start('agent', text, async (say) => {
       const agent = new Agent({ desk: this.#desk, limit: AGENT_LIMIT });
-      say({ text: `New agent wallet ${agent.address.slice(0, 8)}…, daily limit ${AGENT_LIMIT} tokens`, plain: `A new agent wallet on Stellar testnet, allowed ${AGENT_LIMIT} tokens a day` });
+      say({ text: `New agent wallet ${agent.address.slice(0, 8)}…, daily limit ${AGENT_LIMIT} TUSD`, plain: `A new agent wallet on Stellar testnet, allowed to spend ${AGENT_LIMIT} TUSD a day` });
       const tools = agent.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
       type M = { role: string; content: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[]; tool_call_id?: string };
       const messages: M[] = [
-        { role: 'system', content: 'You move money for the user through a Kassa desk on Stellar testnet. The wallet starts empty: check it, and top up with practice naira only if it lacks tokens. Quote before you cash out so the bank gets about what the user asked. Never try to get around the daily limit; if a request is over it, say so. Finish with one short sentence. Use bank account 0123456789 if the user names none.' },
+        { role: 'system', content: 'You move money for the user through a Kassa desk on Stellar testnet. The token is TUSD, the practice dollar: 1 TUSD is 1 dollar. When the user asks for an amount in dollars or TUSD, cash out exactly that many TUSD (the fee comes out of it; never add extra to cover it). When the user asks for an amount in naira, quote to find the TUSD that pays about that much. The wallet starts empty: check it, and top up with practice naira only if it lacks TUSD. Never try to get around the daily limit; if a request is over it, say so. Finish with one short sentence. Use bank account 0123456789 if the user names none.' },
         { role: 'user', content: text },
       ];
+      let paid: { amount: string; bank: string; out: string } | undefined;
       for (let turn = 0; turn < 12; turn++) {
         const message = await this.#ask(key, messages, tools);
         messages.push(message);
-        if (!message.tool_calls?.length) { say({ kind: 'agent', text: message.content ?? '', plain: message.content ?? '' }); return; }
+        if (!message.tool_calls?.length) {
+          const said = message.content ?? '';
+          const plain = paid ? `Done: ${tokens(paid.amount)} TUSD sent, and the bank paid ${naira(paid.out)} to account ${paid.bank}.` : said;
+          say({ kind: 'agent', text: said, plain });
+          return;
+        }
         for (const call of message.tool_calls) {
           let args: Record<string, string> = {};
           try { args = JSON.parse(call.function.arguments || '{}'); } catch { /* the model sent bad JSON; the tool will say so */ }
@@ -183,6 +189,7 @@ export class Live {
           try {
             const result = await agent.call(call.function.name, args) as { stellarTx?: string; paidTx?: string };
             content = JSON.stringify(result);
+            if (call.function.name === 'kassa_cash_out') paid = { amount: args.amount ?? '', bank: args.bank_account ?? '0123456789', out: String((result as { amountOut?: string }).amountOut ?? '') };
             say({ kind: 'result', text: short(content), plain: outcome(call.function.name, result), tx: result?.paidTx ?? result?.stellarTx });
           } catch (error) {
             content = `error: ${(error as Error).message}`;

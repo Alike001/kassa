@@ -54,17 +54,18 @@ async function parseBody(raw: Buffer, type: string): Promise<Record<string, stri
   }
 }
 
-function write(response: ServerResponse, { status = 200, type = 'application/json', body, headers = {} }: Reply) {
+function write(response: ServerResponse, { status = 200, type = 'application/json', body, headers = {} }: Reply, head = false) {
   response.writeHead(status, {
     'content-type': type,
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'authorization, content-type, mcp-session-id, mcp-protocol-version, last-event-id',
-    'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'access-control-allow-methods': 'GET, HEAD, POST, PUT, DELETE, OPTIONS',
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'no-referrer',
     ...headers,
   });
-  response.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+  // A HEAD request gets the GET answer's status and headers, with no body.
+  response.end(head ? undefined : typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
 export function serve(port: number, handler: Handler, host?: string) {
@@ -74,8 +75,9 @@ export function serve(port: number, handler: Handler, host?: string) {
       if (message.method === 'OPTIONS') return write(response, { status: 204, body: '' });
       const raw = await readBody(message);
       const body = await parseBody(raw, message.headers['content-type'] ?? '');
+      const head = message.method === 'HEAD';
       write(response, await handler({
-        method: message.method ?? 'GET',
+        method: head ? 'GET' : message.method ?? 'GET',
         path: url.pathname.replace(/(.)\/$/, '$1'),
         query: Object.fromEntries(url.searchParams),
         headers: message.headers,
@@ -84,7 +86,7 @@ export function serve(port: number, handler: Handler, host?: string) {
           if (!body) throw new HttpError(400, 'the body could not be read');
           return body;
         },
-      }));
+      }), head);
     } catch (error) {
       if (error instanceof HttpError) return write(response, { status: error.status, body: { error: error.message, ...error.extra } });
       console.error(error);

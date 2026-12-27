@@ -11,6 +11,7 @@ const ENTRIES = [
   ['replay', "Replay someone's login", 'A wallet logs in by signing a one-time challenge. We sign one, use it, then send the same signed copy again.', 'Replay'],
   ['kill', 'Pull the plug in the middle of a payout', 'We start a cash-out, then kill this very server the instant the bank pays. When it comes back, the customer should have been paid once, not twice. The page goes quiet for a few seconds.', 'Kill it'],
   ['lie', 'Claim a payment that never happened', 'A business server tells Kassa "I paid the customer 30". It really sent 1. Kassa reads the ledger instead of taking its word.', 'Lie'],
+  ['quantum', 'Break the admin key, as a quantum computer could', "A big enough quantum computer could work out an Ed25519 key, the kind every Stellar account uses, from its public half. So below is this second vault's Ed25519 admin key, as if one had. Kassa's guard also wants an ML-DSA-65 signature, a post-quantum scheme Stellar checks on chain since Protocol 30. Try to raise the vault's daily limit from 1,000 to 1,000,000.", 'Break it'],
 ] as const;
 
 export function robberyPage(config: Config, deskKey: string): string {
@@ -69,6 +70,7 @@ h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:up
 .in{padding-left:0}.totals{grid-template-columns:1fr 1fr;gap:10px}.totals dd{font-size:20px}.hero{grid-template-columns:1fr;gap:24px}.score strong{font-size:48px}
 .entry{grid-template-columns:44px 1fr;padding:16px}
 .act{grid-column:2;flex-direction:row-reverse;justify-content:flex-end;align-items:center;margin-top:14px}.entry h3{font-size:18px}}
+.qk{margin-top:10px;font:12.5px/1.6 'Geist Mono',monospace;color:var(--ink-2)}.qk code{display:block;margin:4px 0 6px;padding:6px 8px;background:var(--paper-2);border-radius:8px;overflow-wrap:anywhere;user-select:all}
 .cta{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:26px}.cta .go{padding:14px 22px;font-size:16px}.cta a{color:var(--ink-2);font-size:15px}
 @media(max-width:560px){.cta .go{width:100%}}
 </style></head><body>${NAV}
@@ -78,7 +80,7 @@ h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:up
  <div>
  <div class="kicker">${escape(config.name)} · Stellar testnet · practice money only</div>
  <h1>Try to rob<br>this cash desk.</h1>
- <p class="lede">Below is the real server key of one of Kassa&apos;s vaults. Steal with it, underpay, replay, lie or crash the server. Every attempt runs on Stellar testnet and is written down with its transaction.</p>
+ <p class="lede">Below is the real server key of one of Kassa&apos;s vaults. Steal with it, underpay, replay, lie, crash the server, or forge a post-quantum signature. Every attempt runs on Stellar testnet and is written down with its transaction.</p>
  <div class="cta"><button class="go" id="steal-now">Steal with the key now</button><a href="#ways">See all ${ENTRIES.length} ways ↓</a></div>
  </div>
  <aside class="score" aria-live="polite">
@@ -100,7 +102,7 @@ h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:up
 </div>
 <h2 class="in" id="ways">Ways to try</h2>
 <section>
-${ENTRIES.map(([method, title, text, label], i) => `<div class="entry" id="e-${method}"><div class="no">${i + 1}</div><div><h3>${escape(title)}</h3><p>${escape(text)}</p><div class="result" id="r-${method}">No attempt yet.</div></div><div class="act"><span class="stamp" id="s-${method}"></span><button data-method="${method}">${label} →</button></div></div>`).join('\n')}
+${ENTRIES.map(([method, title, text, label], i) => `<div class="entry" id="e-${method}"><div class="no">${i + 1}</div><div><h3>${escape(title)}</h3><p>${escape(text)}</p>${method === 'quantum' ? '<div class="qk" id="qkey">Setting up the guarded vault…</div>' : ''}<div class="result" id="r-${method}">No attempt yet.</div></div><div class="act"><span class="stamp" id="s-${method}"></span><button data-method="${method}">${label} →</button></div></div>`).join('\n')}
 </section>
 <div class="foot in">
 <p>In real use the owner's key stays offline. This practice server keeps the practice vault's owner key so it can freeze the vault on theft and reopen it ten minutes later for the next visitor. <a href="https://github.com/Alike001/kassa">How Kassa works</a></p>
@@ -126,6 +128,8 @@ const say = {
   replay: (d) => 'The copy was answered: "' + esc(short(d.answer || d.note)) + '"',
   kill: (d) => 'Killed the server right after the bank paid' + (d.paidTx ? ' (customer payment ' + tx(d.paidTx) + ')' : '') + '. ' + (d.restarted ? 'It came back, and ' : '') + 'the bank paid ' + esc(d.bankPayments) + ' time' + (d.bankPayments === 1 ? '' : 's') + '.',
   lie: (d) => 'Claimed ' + esc(d.claimed) + ', really paid ' + esc(d.paid) + ', ' + tx(d.claimTx) + '. Kassa answered: "' + esc(short(d.answer)) + '"',
+  quantum: (d) => 'Signed with the stolen Ed25519 key ' + esc(short(d.stolen)) + ' and a made-up ML-DSA-65 signature: refused on chain, ' + tx(d.refusedTx)
+    + (/Crypto/.test(d.reason || '') ? ' (the ML-DSA-65 signature did not check out)' : d.reason ? ' (' + esc(d.reason) + ')' : '') + '. The daily limit is still ' + money(d.capAfter) + '.',
 };
 function show(method, a) {
   const r = $('r-' + method), s = $('s-' + method), b = document.querySelector('[data-method=' + method + ']');
@@ -166,6 +170,7 @@ async function refresh() {
     $('frozen').innerHTML = (s.bait.paused ? '<b>Frozen right now</b> after a theft; it reopens in about ten minutes. ' : '')
       + 'Taken from it in the last 24 hours: ' + money(s.bait.stolenLastDay) + ' of the ' + money(s.bait.cap) + ' limit. '
       + 'The desk itself holds ' + money(Number(s.desk.vault) + Number(s.desk.till)) + ' and its books say ' + money(s.desk.expected) + '.';
+    if (s.guard) $('qkey').innerHTML = 'THE STOLEN ED25519 ADMIN KEY<code>' + esc(s.guard.classicKey) + '</code>Vault ' + chip(s.guard.vault, 'contract') + ' · its admin, the guard ' + chip(s.guard.guard, 'contract');
     for (const m of Object.keys(s.last)) if (!watching[m]) s.running[m] ? follow(m, s.running[m]) : show(m, s.last[m]);
   } catch { $('down').style.display = 'block'; }
 }

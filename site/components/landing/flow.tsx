@@ -58,14 +58,14 @@ export function MoneyFlow() {
     <div className={`fnode ${out ? lit(0) : lit(3)}`}>
       <span className="flab">{out ? 'Customer sends' : 'Customer gets'}</span>
       <b className="fval">{token === 'USDC' ? <Usdc /> : <span className="tcoin" title="A test dollar on Stellar testnet">$</span>} {tokens}<small>{token}</small></b>
-      <span className="fsub">{!out && step >= 6 && t ? <a className="chip-link" href={`https://stellar.expert/explorer/testnet/tx/${t.tx}`} target="_blank" rel="noreferrer">sent · {t.tx.slice(0, 4)}…{t.tx.slice(-4)} ↗</a> : token === 'USDC' ? 'any Stellar wallet, a passkey, or an AI agent' : `${token}: this desk's test dollar. The USDC desk takes real testnet USDC`}</span>
+      <span className="fsub">{!out && step >= 6 && t ? <a className="chip-link" href={`/tx/${t.tx}`} target="_blank" rel="noreferrer">sent · {t.tx.slice(0, 4)}…{t.tx.slice(-4)} ↗</a> : token === 'USDC' ? 'any Stellar wallet, a passkey, or an AI agent' : `${token}: this desk's test dollar. The USDC desk takes real testnet USDC`}</span>
     </div>
   );
   const bank = (
     <div className={`fnode bank ${out ? lit(3) : lit(0)}`}>
       <span className="flab">{out ? 'Bank account gets' : 'Bank account pays'}</span>
       <b className="fval"><Ngn /> ₦{naira}</b>
-      <span className="fsub">{out && step >= 6 && t ? <a className="chip-link" href={`https://stellar.expert/explorer/testnet/tx/${t.tx}`} target="_blank" rel="noreferrer">paid once · {t.tx.slice(0, 4)}…{t.tx.slice(-4)} ↗</a> : 'a Nigerian bank · simulated on testnet'}</span>
+      <span className="fsub">{out && step >= 6 && t ? <a className="chip-link" href={`/tx/${t.tx}`} target="_blank" rel="noreferrer">paid once · {t.tx.slice(0, 4)}…{t.tx.slice(-4)} ↗</a> : 'a Nigerian bank · simulated on testnet'}</span>
     </div>
   );
   const stellar = (

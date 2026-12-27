@@ -80,7 +80,7 @@ async function runServer() {
 
 async function runBank() {
   const { config, secrets } = load();
-  await startFakeBank(Number(new URL(config.bankUrl).port), join(home, 'practice-bank.db'), `${config.url}/bank/notice`, secrets.bank);
+  await startFakeBank(Number(new URL(config.bankUrl).port), join(home, 'practice-bank.db'), `${config.url}/bank/notice`, secrets.bank, config.fiat.code);
   console.log(`Practice bank is open at ${config.bankUrl}`);
 }
 

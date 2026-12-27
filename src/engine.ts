@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { extractBaseAddress } from '@stellar/stellar-sdk';
 import { FORWARDER } from './cctp.ts';
 import type { Config } from './config.ts';
-import { dealFromSell, format, parse, type Pricing } from './money.ts';
+import { dealFromBuy, dealFromSell, format, parse, type Pricing } from './money.ts';
 import type { Customer, Held, Payout, Quote, Store, Transfer } from './store.ts';
 
 const now = () => new Date().toISOString();
@@ -114,7 +114,11 @@ export class Engine {
       }
       const tokens = sold === 'token' ? deal.sell : deal.buy;
       if (tokens < parse(this.config.minAmount) || tokens > parse(this.config.maxAmount)) {
-        throw new Refused(`Amounts must be between ${this.config.minAmount} and ${this.config.maxAmount} ${this.config.token.code}.`);
+        const range = `${this.config.minAmount} and ${this.config.maxAmount} ${this.config.token.code}`;
+        if (sold === 'token') throw new Refused(`Cash-outs must be between ${range}.`);
+        // A cash-in is typed in bank money, so say the limits in bank money too.
+        const fiat = (tokens: string) => Number(format(dealFromBuy(parse(tokens), 'fiat', this.pricing).sell)).toLocaleString('en-US', { maximumFractionDigits: 0 });
+        throw new Refused(`Cash-ins must be between ${fiat(this.config.minAmount)} and ${fiat(this.config.maxAmount)} ${this.config.fiat.code} (${range}).`);
       }
       this.store.run(
         'update transfers set amount_in = ?, amount_out = ?, fee = ?, bank_account = ? where id = ?',

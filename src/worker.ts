@@ -30,6 +30,11 @@ export class Worker {
   paused = false;
   #running = false;
 
+  /** Name enquiry through the bank, if it offers one. */
+  lookup(account: string) {
+    return this.#bank.lookup?.(account) ?? Promise.resolve(undefined);
+  }
+
   constructor(engine: Engine, vault: Vault, bank: Bank, crash: (point: CrashPoint, reference: string) => void = () => {}) {
     this.#engine = engine;
     this.#vault = vault;

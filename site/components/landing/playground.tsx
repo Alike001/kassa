@@ -12,7 +12,7 @@ const IDEAS: [label: string, task: string][] = [
   ['Just price ₦50,000', "What would ₦50,000 cost me in tokens? Don't send anything."],
   ['Try ₦100,000 (over its limit)', 'Pay ₦100,000 to bank account 0123456789'],
 ];
-const explorer = (h: string) => `https://stellar.expert/explorer/testnet/tx/${h}`;
+const explorer = (h: string) => `/tx/${h}`; // the desk's receipt
 
 function Line({ step }: { step: Step }) {
   const icon = step.kind === 'error' ? '✕' : step.kind === 'result' ? '✓' : step.kind === 'agent' ? '★' : step.kind === 'tool' ? '→' : '•';

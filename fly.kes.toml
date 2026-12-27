@@ -15,6 +15,8 @@ primary_region = "lhr"
   KASSA_SITE_URL = "https://kassa.iamalikex.tech"
   # Its own page links to the site's widget with this desk selected.
   KASSA_TRY_URL = "https://kassa.iamalikex.tech/?desk=ke"
+  # Practice only: its operator screen opens to everyone at /desk/practice, like the Nigeria desk.
+  KASSA_PUBLIC_DESK = "1"
 
 [processes]
   app = "sh -c 'node --no-warnings src/cli.ts init && exec node --no-warnings src/cli.ts up'"

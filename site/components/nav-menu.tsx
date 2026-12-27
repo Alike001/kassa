@@ -1,5 +1,9 @@
+'use client';
 // The header's two menus, the same as on the desk's own pages (src/paper.ts): one look everywhere.
-import type { ReactNode } from 'react';
+// A click opens and closes a menu; in the top bar a mouse can also just point at it. In the docs
+// sidebar the menus open in place, so there only a click opens them: pointing never moves the list.
+// Opening one closes the other; Escape or a click elsewhere closes both.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usdcDesk } from '@/lib/shared';
 
 const path = (d: string) => (
@@ -36,10 +40,36 @@ const BUILD: Item[] = [
   ['/docs/proof', 'check', 'Proof', 'Every claim with its transaction'],
 ];
 
+const OPENED = 'kassa-menu-opened';
+
 function Menu({ label, items, lead }: { label: string; items: Item[]; lead?: boolean }): ReactNode {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const inSidebar = () => Boolean(ref.current?.closest('#nd-sidebar, #nd-sidebar-mobile'));
+  const canHover = () => !inSidebar() && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  useEffect(() => {
+    if (!open) return;
+    window.dispatchEvent(new CustomEvent(OPENED, { detail: label }));
+    const away = (e: Event) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const other = (e: Event) => { if ((e as CustomEvent).detail !== label) setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', escape);
+    window.addEventListener(OPENED, other);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', escape);
+      window.removeEventListener(OPENED, other);
+    };
+  }, [open, label]);
   return (
-    <div className="kmenu">
-      <button type="button" aria-haspopup="true">{label} <i /></button>
+    <div
+      ref={ref}
+      className={`kmenu${open ? ' open' : ''}`}
+      onMouseEnter={() => { if (canHover()) setOpen(true); }}
+      onMouseLeave={() => { if (canHover()) setOpen(false); }}
+    >
+      <button type="button" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((o) => (canHover() ? true : !o))}>{label} <i /></button>
       <div className="kpanel">
         {items.map(([href, icon, title, text], n) => (
           // Plain links: most of these pages are served by the desk, not by this site.

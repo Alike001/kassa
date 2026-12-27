@@ -127,7 +127,7 @@ export class Agent {
         this.#save();
         const { hash } = await kassa.pay(t);
         const done = await kassa.wait(t.id, 'completed', { seconds: 240 });
-        return { ...summary(done), paidTx: hash, explorer: `https://stellar.expert/explorer/testnet/tx/${hash}` };
+        return { ...summary(done), paidTx: hash, receipt: kassa.receipt(hash) };
       },
     },
     {

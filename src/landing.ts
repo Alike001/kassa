@@ -4,7 +4,7 @@ import { FONTS, TOKENS } from './paper.ts';
 
 const REPO = 'https://github.com/Alike001/kassa';
 const USDC_DESK = 'https://usdc.kassa.iamalikex.tech';
-const tx = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+const tx = (hash: string) => `/tx/${hash}`; // the desk's own receipt (src/receipt.ts)
 const short = (hash: string) => `${hash.slice(0, 6)}…${hash.slice(-4)}`;
 const naira = (n: number) => '₦' + n.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
