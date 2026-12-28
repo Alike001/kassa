@@ -8,7 +8,6 @@
   "result_xdr": "AAAAAAAADt8AAAAAAAAAAQAAAAAAAAAYAAAAAEMZYblebU+TnZZNfMVQJ4D4q1aS/AlJhXA4GP4BZ1+yAAAAAA==",
   "fee_charged": "3807",
   "found_in": [
-    "README.md",
-    "deployments/robbery.json"
+    "README.md"
   ]
 }

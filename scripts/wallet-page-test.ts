@@ -38,10 +38,17 @@ try {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   await page.goto(`${base}/demo/wallet`);
+  // The passkey steps are under the "Do it yourself" tab.
+  await page.click('#tab-diy');
 
   let received = '';
   for (const id of ['open', 'login', 'in', 'out']) {
     await page.click(`#${id}-go`);
+    // Making the wallet takes two presses: make the passkey, then prove this device holds it.
+    if (id === 'open') {
+      await page.waitForFunction(() => document.getElementById('open-go')!.textContent === 'Confirm with passkey' || /result (live|bad)/.test(document.getElementById('open-result')!.className), undefined, { timeout: 120_000 });
+      if ((await page.textContent('#open-go')) === 'Confirm with passkey') await page.click('#open-go');
+    }
     await page.waitForFunction((id) => /result (live|bad)/.test(document.getElementById(`${id}-result`)!.className), id, { timeout: 300_000 });
     const line = (await page.textContent(`#${id}-result`))!;
     assert.ok(!(await page.getAttribute(`#${id}-result`, 'class'))!.includes('bad'), `${id}: ${line}`);

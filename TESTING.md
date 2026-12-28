@@ -13,11 +13,11 @@ Needs Node 22.18 or later (Node 24 runs the TypeScript directly) and git.
 ```sh
 git clone https://github.com/Alike001/kassa && cd kassa
 npm install
-npm test            # 59 tests, about 5 s, no network
+npm test            # 68 tests, about 5 s, no network
 npm run typecheck   # no output means no errors
 ```
 
-You should see `ℹ pass 59` and `ℹ fail 0`.
+You should see `ℹ pass 68` and `ℹ fail 0`.
 
 ### 2. Start your own desk (1 min)
 
@@ -27,11 +27,28 @@ npm start
 
 The first start takes about 30 s: it makes a testnet token, a vault and a till, then prints `Kassa is open at http://localhost:8100` and `Practice bank is open at http://localhost:8101`. Leave it running.
 
-Open http://localhost:8100: you get the same front page as the live site, talking to **your** desk.
+Open http://localhost:8100: your desk's own page, with its live rate and limits. Also open `/prices` (where the rate comes from), `/.well-known/stellar.toml` (what wallets read) and `/desk` (the operator's screen; the key is in `.kassa/secrets.json`).
 
-- Press **Cash out** in the widget. Within about a minute each step turns green, the third links to its transaction on stellar.expert, and a receipt shows the naira paid.
+**The full practice on your machine** (the same pages as the live site). Stop the server, then:
+
+```sh
+npm run demo        # a practice vault and accounts, about 30 s
+npm run site:build  # the front page and docs, a few minutes
+npm start
+```
+
+- Open http://localhost:8100 and press **Cash out** in the widget. Pick a bank, type a 10-digit account number and you see the practice holder's name. Within about 15 s each step turns green and a receipt shows the naira paid, the rate and how long it took.
 - Switch the widget to **Cash in** and press **Get … TUSD**. The practice bank pays the desk, and TUSD arrives in the practice wallet with a transaction link.
-- Open http://localhost:8100/desk: your desk's own screen lists both transfers.
+- http://localhost:8100/rob, /demo/wallet and /desk/practice work as on the live site.
+- For the agent playground, start with a free Groq key: `GROQ_API_KEY=gsk_... npm start` ([console.groq.com](https://console.groq.com)).
+
+**A Kenya desk next to it**, in a second terminal:
+
+```sh
+KASSA_HOME=.kassa-kes KASSA_FIAT=KES KASSA_NAME="Kassa Kenya practice desk" PORT=8200 npm start
+```
+
+Open http://localhost:8200: the rate is in shillings, and cash-outs go to M-Pesa numbers (07… or +254…).
 
 To start again from nothing, stop the server and delete `.kassa/`.
 

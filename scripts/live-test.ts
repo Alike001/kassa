@@ -3,6 +3,7 @@
 // Pass part names (payments, crashes, theft) to run only those.
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
+import { DatabaseSync } from 'node:sqlite';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -74,12 +75,17 @@ if (wants('payments')) {
 
   const victim = await ada.cashOut('90');
   await ada.pay(victim, '0.0000001');
-  const held = await until('the dust to be held', async () => (await desk()).held.find((h: any) => h.payer === ada.key.publicKey() && h.state === 'held'));
+  // The desk holds the dust, then (with autoReturn, the default) sends it back by itself, often
+  // before an operator could look. Its own records show both steps.
+  const records = new DatabaseSync(join(home, 'kassa.db'), { readOnly: true });
+  const dust = () => records.prepare("select id, state from held where payer = ? and amount = '1' order by received desc").get(ada.key.publicKey()) as { id: string; state: string } | undefined;
+  const held = await until('the dust to be held', async () => dust());
   assert.equal((await ada.view(victim.id)).status, 'pending_user_transfer_start');
   assert.equal((await bankPayouts(`KASSA-${victim.withdraw_memo}`)).length, 0);
-  await desk('/return', { id: held.id });
-  await until('the return', async () => !(await desk()).held.some((h: any) => h.id === held.id));
-  pass('a 0.0000001 payment released nothing and was returned');
+  if (dust()?.state === 'held') await desk('/return', { id: held.id }).catch(() => {});
+  await until('the return', async () => dust()?.state === 'returned');
+  records.close();
+  pass('a 0.0000001 payment released nothing and was sent back');
 
   const large = await ada.cashOut('150');
   await ada.pay(large, '150');

@@ -1,32 +1,32 @@
 {
   "network": "testnet",
-  "ranAt": "2026-12-21T17:13:02.775Z",
-  "vault": "CAF33AQXUZ3QG2EZO2GJF5I2I6KO6QWN24HWJPPBUPZ76GXEGEJT4NBH",
-  "token": "CDODCH5JR5NHPGLW7L5KLUFJAP7EN2LSANVVY6VBK463OLCSTKVQGYLC",
+  "ranAt": "2026-12-28T07:42:39.514Z",
+  "vault": "CDRI3H3MX7G2AMAZOX7SG5HIOE7W4LZYI2KN74JO2KWMC3YKZQ65PG7V",
+  "token": "CCDAW7M5GLXUSKSCSABNVO2KFUQ46W23OGW2BWMMFAYCGDOJ2AFEY6XX",
   "wasmHash": "929be5af44d0d0e0d8a90542a3367a81a377c9ef5ff0bbd858323093db443e23",
   "held": 10000,
   "dailyCap": 1000,
   "stolen": 1000,
   "steps": [
     {
-      "step": "vault deployed at CAF33AQXUZ3QG2EZO2GJF5I2I6KO6QWN24HWJPPBUPZ76GXEGEJT4NBH",
+      "step": "vault deployed at CDRI3H3MX7G2AMAZOX7SG5HIOE7W4LZYI2KN74JO2KWMC3YKZQ65PG7V",
       "result": "ok",
-      "tx": "4c5a33b43dd377cdb4434af0f6fc75b8dabc59cd3a122db41c32595f3c57e9ca"
+      "tx": "75019bd08614760b18b1ac8af29663b90b6cdd1b0a0a5c23e8f3628c1d6b4e61"
     },
     {
       "step": "vault funded with 10000, limit 1000 a day",
       "result": "ok",
-      "tx": "0007c082f62dd4897c076f994e65ff010cc730d1b2c3a6f242698efc196b3d36"
+      "tx": "30ea1b38a1762b225fa54ab3f0268832345cec262ec11492841818bdd6a94aa3"
     },
     {
       "step": "thief empties the vault with sweep",
       "result": "refused",
-      "tx": "60b3d495deaacdc245e7b996230817c99c28b64b081f8f055964dea53815cbc2"
+      "tx": "cb76c0026ff2c063da29be84ea831f89c86e1262f8850ced2361d86f258a5a95"
     },
     {
       "step": "thief raises the limit",
       "result": "refused",
-      "tx": "d9fe18f7888f77edccb8102dd1745291e4031fc96797d2b4b8abf55c4bb4426f"
+      "tx": "970754139c122ad8b94be71e1365485118bc82d077e937e7df3b1c876a13c1c6"
     },
     {
       "step": "thief takes everything in one payout",
@@ -35,12 +35,12 @@
     {
       "step": "thief pays themselves 600",
       "result": "paid",
-      "tx": "fd0b331235e6a036a6cb4f999212e089c4dd950ad8e096a95161eea7b357d62d"
+      "tx": "3a6c62000f647a2b084d5a12e80e5e5349c0ee1b8fec280860c3566d6ddf8a56"
     },
     {
       "step": "thief sends a second 600 prepared in advance",
       "result": "refused",
-      "tx": "ff5aef7bf46677d7033e0c8ed0029218175ef1bb6e6587a82ecc72c8a167dcbf"
+      "tx": "512a5404617dca0c6c063ed3ae5c8fcfd41928d85751cfa687ec6c044fd2a6fd"
     },
     {
       "step": "thief repeats the first payout id",
@@ -49,7 +49,7 @@
     {
       "step": "thief takes the rest of the day limit",
       "result": "paid",
-      "tx": "0ed9513a4a5e9b33ec8344b8f52b7c7d294e9308f0667350d27465a68dde319d"
+      "tx": "079433bbe098e0baead13320767f8136b15a8f5fea73732fef3caf821fe8206d"
     },
     {
       "step": "thief tries 1 more",
@@ -58,7 +58,7 @@
     {
       "step": "owner pauses payouts",
       "result": "ok",
-      "tx": "73bc2ffbe58a4ca0fbd5c81626bd897b0f8e98d794c90882134af732afd57ba3"
+      "tx": "ab3dd17cb437bf94edaba4c75e9de751e5126d48a8d9a76b781cbb7e6513d25c"
     },
     {
       "step": "thief tries while paused",
@@ -67,17 +67,17 @@
     {
       "step": "owner replaces the stolen key",
       "result": "ok",
-      "tx": "064cbd31080b6586adbe8fe7324d5e72361a7928af12edd4eb992a7132086696"
+      "tx": "69b1ed6b8b1dbe96331b12fac599f75339c007d3735f4f3397d566460a75ca79"
     },
     {
       "step": "thief tries the old key again",
       "result": "refused",
-      "tx": "2107dc061348747b46d99134368968f08276ff6951d4dc369f4a4f94db9c0bda"
+      "tx": "a4e413139c14498a3aba28ecbf9fcba8b27f34c7acb9b78fece30aec4c5c19e9"
     },
     {
       "step": "new server key pays a customer",
       "result": "ok",
-      "tx": "97e99649eb45ab422efff14bd6cbe0c1b1a7088dfb49be529a3237270f1e0c4d"
+      "tx": "713caeb27d73d9dc1826e7c844c4960d08f2d90d6791c471fb840b870e7e0f43"
     }
   ]
 }

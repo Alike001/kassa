@@ -8,7 +8,6 @@
   "result_xdr": "AAAAAAAALgn/////AAAAAQAAAAAAAAAY/////gAAAAA=",
   "fee_charged": "11785",
   "found_in": [
-    "README.md",
-    "deployments/agent-limit.json"
+    "README.md"
   ]
 }

@@ -32,37 +32,17 @@ npx kassa-kit start
 
 ![The <CashOut /> builder: pick a look, press the button, copy the code](https://kassa.iamalikex.tech/screens/builder.png)
 
-## On-chain references (Stellar testnet)
-
-Transaction hashes open on Kassa's own receipt page, which reads Stellar's Horizon directly and says in plain words what moved; contract IDs open on stellar.expert. (Explorers copy testnet on their own schedule and are sometimes behind; each receipt also links Horizon's raw record.) Transactions marked "failed on purpose" are attacks the contracts refused: the failure is the proof. Each live test writes its own IDs and transaction hashes to [`deployments/`](deployments/).
-
-**If the testnet is reset:** Stellar wipes its testnet from time to time, and then these links stop opening. Signed copies of all 53 transactions our records cite are saved in [`deployments/archive/`](deployments/archive/). `npm run archive:verify` checks offline that each one still hashes to its id and carries a valid signature from its own accounts. A fresh `npm start` builds a new desk on whatever testnet exists.
-
-**The three live desks**
-
-| Desk | Vault contract | Till (customers pay here) | Token |
-| --- | --- | --- | --- |
-| Nigeria, naira to banks: [kassa.iamalikex.tech](https://kassa.iamalikex.tech) | [`CDBXROLFBCHVTQ2RCXFMIDJR6QQWLKYGSBID4P2CFBNZR4Q7BTSJGWPQ`](https://stellar.expert/explorer/testnet/contract/CDBXROLFBCHVTQ2RCXFMIDJR6QQWLKYGSBID4P2CFBNZR4Q7BTSJGWPQ) | [`GC5ZSWCYPBW4DGFGT4QPFIZ7J5PVFO4VMRPYY5XD2HV44YJRTBO74HUR`](https://stellar.expert/explorer/testnet/account/GC5ZSWCYPBW4DGFGT4QPFIZ7J5PVFO4VMRPYY5XD2HV44YJRTBO74HUR) | TUSD [`CATV2KYZCC4XPVK7A6X6QT54VPA6QCT7HFX6VPXRS2GFZGMKCHACCIRC`](https://stellar.expert/explorer/testnet/contract/CATV2KYZCC4XPVK7A6X6QT54VPA6QCT7HFX6VPXRS2GFZGMKCHACCIRC) |
-| Kenya, shillings to M-Pesa: [kes.kassa.iamalikex.tech](https://kes.kassa.iamalikex.tech) | [`CD4IB5LP4MGG6HII6KMBX7S7UPKDNDFW3HHFPCTYEWM5227ZWIX5EYSW`](https://stellar.expert/explorer/testnet/contract/CD4IB5LP4MGG6HII6KMBX7S7UPKDNDFW3HHFPCTYEWM5227ZWIX5EYSW) | [`GCWZGLXZDTNW74GQZ36GDIDUPOJLQJ7L4WS3WQYCVHABIPI3PMLSR44Q`](https://stellar.expert/explorer/testnet/account/GCWZGLXZDTNW74GQZ36GDIDUPOJLQJ7L4WS3WQYCVHABIPI3PMLSR44Q) | TUSD [`CAQTXOC53IGSJ2JV6XLMQNZGL4MOJTMSGXGA4FRKQTSGJEJGCM57CKYQ`](https://stellar.expert/explorer/testnet/contract/CAQTXOC53IGSJ2JV6XLMQNZGL4MOJTMSGXGA4FRKQTSGJEJGCM57CKYQ) |
-| Circle USDC by CCTP: [usdc.kassa.iamalikex.tech](https://usdc.kassa.iamalikex.tech/demo/cctp) | [`CBMJFHF4Y5HC3ADJ67YF7BRN22YSDLXBQJWW7SLDAD6347IUG5RNKEJK`](https://stellar.expert/explorer/testnet/contract/CBMJFHF4Y5HC3ADJ67YF7BRN22YSDLXBQJWW7SLDAD6347IUG5RNKEJK) | [`GDK25E5HG52RWUUOZ6IQXEHD7MSW2L7TLWRCEEHZ2OIESQBHA37R5UOO`](https://stellar.expert/explorer/testnet/account/GDK25E5HG52RWUUOZ6IQXEHD7MSW2L7TLWRCEEHZ2OIESQBHA37R5UOO) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
-
-The Kenya and USDC vaults are administered by the quantum-safe guard ([`CC4BGT3SLCD7WAGM264IQIBIEDBK52NFGQGND4QH5R5ALIAFZXX5E5LM`](https://stellar.expert/explorer/testnet/contract/CC4BGT3SLCD7WAGM264IQIBIEDBK52NFGQGND4QH5R5ALIAFZXX5E5LM) and [`CDNAQS6F2AO2AZ7XCNV5P4KYZBQM4TDK3TMTLMHLSIJPONM6YDLHLOZY`](https://stellar.expert/explorer/testnet/contract/CDNAQS6F2AO2AZ7XCNV5P4KYZBQM4TDK3TMTLMHLSIJPONM6YDLHLOZY)). The Nigeria desk was opened before the guard existed, so its vault admin is the owner account. Customers sign in with smart accounts through the SEP-45 web-auth contract [`CD3LA6RKF5D2FN2R2L57MWXLBRSEWWENE74YBEFZSSGNJRJGICFGQXMX`](https://stellar.expert/explorer/testnet/contract/CD3LA6RKF5D2FN2R2L57MWXLBRSEWWENE74YBEFZSSGNJRJGICFGQXMX).
-
-**Transactions behind the main claims**
-
-| Claim | Transaction | Record |
-| --- | --- | --- |
-| A cash-out to a Nigerian bank (the desk paid the fee) | [`40ecfbb9fbd3…`](https://kassa.iamalikex.tech/tx/40ecfbb9fbd3da8f54e9b22ed84f12c02ec37164608fb02c28d135ac92eeb3ed) | [client.json](deployments/client.json) |
-| A cash-out to an M-Pesa number, and a cash-in from one | [`35c50a320e75…`](https://kassa.iamalikex.tech/tx/35c50a320e75a5ed3f2aea3a213cad0598d37fc4e2cb5f57ba05ad6701ed040b), [`5fd263b7858d…`](https://kassa.iamalikex.tech/tx/5fd263b7858dbea7096a7cfe56e1c8b80fe0b4a383fffef0a62a436e06b2ae3e) | [kenya.json](deployments/kenya.json) |
-| A stolen server key tries to empty vault [`CAF33AQX…`](https://stellar.expert/explorer/testnet/contract/CAF33AQXUZ3QG2EZO2GJF5I2I6KO6QWN24HWJPPBUPZ76GXEGEJT4NBH): refused (failed on purpose), then takes only the 1,000 daily cap | [`60b3d495deaa…`](https://kassa.iamalikex.tech/tx/60b3d495deaacdc245e7b996230817c99c28b64b081f8f055964dea53815cbc2) refused, [`0ed9513a4a5e…`](https://kassa.iamalikex.tech/tx/0ed9513a4a5e9b33ec8344b8f52b7c7d294e9308f0667350d27465a68dde319d) cap reached | [vault-theft-test.json](deployments/vault-theft-test.json) |
-| The robbery: taking all 10,000 refused (failed on purpose), then the vault frozen in 14 s | [`fc3a90b89acf…`](https://kassa.iamalikex.tech/tx/fc3a90b89acf0923bd22468272e968a8e108ea62dab307299aaea6d49995777c), [`199b95bca68e…`](https://kassa.iamalikex.tech/tx/199b95bca68eff166bdfee54e11f39fcfa91171b39ca014d6daad26222205a77) | [robbery.json](deployments/robbery.json) |
-| The quantum-safe guard [`CBL565CL…`](https://stellar.expert/explorer/testnet/contract/CBL565CL6SXIT62KPVNDJ34TK4DMTOCAQU6JLEKXQZNCVL2AUK4S7IUE): a stolen classical key is refused (failed on purpose); ML-DSA-65 and Ed25519 together change the vault. Try it yourself: [/rob, attack 6](https://kassa.iamalikex.tech/rob#e-quantum) publishes a guarded vault's Ed25519 admin key and lets you forge the ML-DSA-65 half (a run of it: [`be6856a183a1…`](https://kassa.iamalikex.tech/tx/be6856a183a189d81b408b194ad45110432579599c000aa9790458ce11c17ee2), refused) | [`efe520a9da7b…`](https://kassa.iamalikex.tech/tx/efe520a9da7bc311df4d40f12a9eb1db0dfba00b3620ad589f4581e8ea8189f0) refused, [`1defb8f1cb9e…`](https://kassa.iamalikex.tech/tx/1defb8f1cb9e0245520b0d79cac2214c7b9bce1c32253fafb04d656ea670437f) accepted | [guard.json](deployments/guard.json) |
-| USDC burned on Arc, minted on Stellar, paid to a bank | [`06916ce530a4…`](https://kassa.iamalikex.tech/tx/06916ce530a4e16a64e94d9537c558711a237c7cd2391b3985573d2831494751) | [cctp.json](deployments/cctp.json) |
-| A passkey wallet cashes out (SEP-45) | [`d8227b2a0041…`](https://kassa.iamalikex.tech/tx/d8227b2a00416b9be72340c8825dd40b012d206db5d5200d283718e794063dde) | [smart-wallet.json](deployments/smart-wallet.json) |
-| An agent's over-limit transfer fails on chain (this one is meant to fail) | [`185f8e95c65f…`](https://kassa.iamalikex.tech/tx/185f8e95c65f90f3d11e6c5f3ab1910658cbca8b8514fbcc430ffc1316d4b00c) | [agent-limit.json](deployments/agent-limit.json) |
-| SDF's reference business server, unchanged, pays out through Kassa | [`7d384af51e30…`](https://kassa.iamalikex.tech/tx/7d384af51e301b42f0899ecb505898f60f1f17ed7adecdfd5d66960c4641270c) | [ap-switch.json](deployments/ap-switch.json) |
-
 ## Why
+
+**The money reaches Stellar. Then it gets stuck.** Three people hit the same wall (the people are examples; the numbers and gaps are real and linked):
+
+- **Tolu, a freelance designer in Lagos**, is paid $300 in USDC by a client abroad. It reaches her Stellar wallet in seconds. Getting it into her bank as naira still means an exchange, an app or a stranger on a P2P market, and stablecoin-to-cash costs 8% or more in African pilots: about $24 of her $300. **With Kassa** her wallet sends to a local desk, naira lands in her bank at a rate checked against two oracles, and she needs no XLM for the fee. On the practice desk that takes about 15 seconds from start to paid ([a receipt](https://kassa.iamalikex.tech/tx/9e9c7d7f4e349d03f14775206fdc442042bfc44b1eed51a95ac54f8201c05645)).
+- **A fintech in Abuja wants to be the desk that pays her.** On Stellar that business is called an anchor, and the server anchors run, SDF's Anchor Platform, is three Java services that end after Q1 2027. Most desks also pay out of a hot wallet that one stolen key can empty. **With Kassa** it is `npx kassa-kit start`: one process, the same Platform API, and a vault that lets a stolen key take only the daily cap. You can try to rob one: [/rob](https://kassa.iamalikex.tech/rob) publishes its real key.
+- **A wallet developer wants a "cash out" button.** Wallet kits stop at "connect"; speaking SEP-10, 12, 24 and 38 to an anchor is weeks of work per app. **With Kassa** it is one component, `<CashOut />`, on top of Stellar Wallets Kit, and one line gives an AI agent the same power within a daily limit.
+
+The same kit already pays shillings to M-Pesa in Kenya. It is one desk per currency, not a rewrite.
+
+The facts behind it:
 
 - **Cash-out is the gap.** Exchanges such as Kraken and Coinbase take USDC on Stellar, but turning it into naira in a Nigerian bank still runs through an exchange, an app or a vendor. Turning stablecoins back into local money costs 8% or more in African payment pilots ([TechCabal, Oct 2026](https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/)).
 - **Anchors need a new server.** SDF's Anchor Platform, the server anchors run today, reaches end of life after Q1 2027 ([stellar/anchor-platform](https://github.com/stellar/anchor-platform)). More below.
@@ -93,12 +73,83 @@ Every one of these runs on the live testnet desk with no account, no wallet and 
 | Send testnet USDC from Arc, Base or Ethereum and get naira in a bank | [USDC desk](https://usdc.kassa.iamalikex.tech/demo/cctp) (needs MetaMask) | ~3 min |
 | Cash out to an M-Pesa number in Kenya, or cash in from one | [/?desk=ke](https://kassa.iamalikex.tech/?desk=ke) → the hero widget | ~40 s |
 
+## How to run (judges: start here)
+
+Needs Node 22.18 or newer (Node 24 recommended) and git. **No account, no API key and no environment variable is needed:** the first start makes its own testnet keys, token, vault and till.
+
+```sh
+git clone https://github.com/Alike001/kassa && cd kassa
+npm install
+npm test           # 68 offline tests, about 5 s, no network
+npm start          # your own desk on testnet; or, without cloning: npx kassa-kit start
+```
+
+The first start takes about 30 to 40 seconds. It prints the new vault's stellar.expert link, then `Kassa is open at http://localhost:8100` (and a practice bank on port 8101). What you can open on your own desk:
+
+| Open | What you see |
+| --- | --- |
+| `http://localhost:8100` | your desk: its live rate, limits and how wallets, apps and agents reach it |
+| `http://localhost:8100/prices` | where the rate comes from: Reflector oracle against a second source, and when it refuses to quote |
+| `http://localhost:8100/.well-known/stellar.toml` | what wallets read to find the desk |
+| `http://localhost:8100/desk` | the operator's screen (the desk key is in `.kassa/secrets.json`) |
+| `http://localhost:8100/tx/<hash>` | a receipt for any testnet transaction, in plain words |
+
+**Optional extras, each one command:**
+
+```sh
+npm run demo        # adds the practice: /rob (a vault with its key published), /demo/wallet, /desk/practice
+                    # then restart with npm start
+npm run site:build  # builds the front page with the <CashOut /> widget and the docs (a few minutes)
+                    # then restart with npm start and open http://localhost:8100
+GROQ_API_KEY=gsk_... npm start   # turns on the agent playground; a free key from https://console.groq.com
+```
+
+**A Kenya desk next to it**, paying shillings to M-Pesa numbers, in a second terminal:
+
+```sh
+KASSA_HOME=.kassa-kes KASSA_FIAT=KES KASSA_NAME="Kassa Kenya practice desk" PORT=8200 npm start
+```
+
+To start again from nothing, stop the server and delete `.kassa/`. [TESTING.md](TESTING.md) walks through every feature by hand, with what you should see at each step; the live tests are under [Check our claims](#check-our-claims).
+
+## On-chain references (Stellar testnet)
+
+Transaction hashes open on Kassa's own receipt page, which reads Stellar's Horizon directly and says in plain words what moved; contract IDs open on stellar.expert. (Explorers copy testnet on their own schedule and are sometimes behind; each receipt also links Horizon's raw record.) Transactions marked "failed on purpose" are attacks the contracts refused: the failure is the proof. Each live test writes its own IDs and transaction hashes to [`deployments/`](deployments/).
+
+**If the testnet is reset:** Stellar wipes its testnet from time to time, and then these links stop opening. Signed copies of all 95 transactions our records have cited are saved in [`deployments/archive/`](deployments/archive/). `npm run archive:verify` checks offline that each one still hashes to its id and carries a valid signature from its own accounts. A fresh `npm start` builds a new desk on whatever testnet exists.
+
+**The three live desks**
+
+| Desk | Vault contract | Till (customers pay here) | Token |
+| --- | --- | --- | --- |
+| Nigeria, naira to banks: [kassa.iamalikex.tech](https://kassa.iamalikex.tech) | [`CDBXROLFBCHVTQ2RCXFMIDJR6QQWLKYGSBID4P2CFBNZR4Q7BTSJGWPQ`](https://stellar.expert/explorer/testnet/contract/CDBXROLFBCHVTQ2RCXFMIDJR6QQWLKYGSBID4P2CFBNZR4Q7BTSJGWPQ) | [`GC5ZSWCYPBW4DGFGT4QPFIZ7J5PVFO4VMRPYY5XD2HV44YJRTBO74HUR`](https://stellar.expert/explorer/testnet/account/GC5ZSWCYPBW4DGFGT4QPFIZ7J5PVFO4VMRPYY5XD2HV44YJRTBO74HUR) | TUSD [`CATV2KYZCC4XPVK7A6X6QT54VPA6QCT7HFX6VPXRS2GFZGMKCHACCIRC`](https://stellar.expert/explorer/testnet/contract/CATV2KYZCC4XPVK7A6X6QT54VPA6QCT7HFX6VPXRS2GFZGMKCHACCIRC) |
+| Kenya, shillings to M-Pesa: [kes.kassa.iamalikex.tech](https://kes.kassa.iamalikex.tech) | [`CD4IB5LP4MGG6HII6KMBX7S7UPKDNDFW3HHFPCTYEWM5227ZWIX5EYSW`](https://stellar.expert/explorer/testnet/contract/CD4IB5LP4MGG6HII6KMBX7S7UPKDNDFW3HHFPCTYEWM5227ZWIX5EYSW) | [`GCWZGLXZDTNW74GQZ36GDIDUPOJLQJ7L4WS3WQYCVHABIPI3PMLSR44Q`](https://stellar.expert/explorer/testnet/account/GCWZGLXZDTNW74GQZ36GDIDUPOJLQJ7L4WS3WQYCVHABIPI3PMLSR44Q) | TUSD [`CAQTXOC53IGSJ2JV6XLMQNZGL4MOJTMSGXGA4FRKQTSGJEJGCM57CKYQ`](https://stellar.expert/explorer/testnet/contract/CAQTXOC53IGSJ2JV6XLMQNZGL4MOJTMSGXGA4FRKQTSGJEJGCM57CKYQ) |
+| Circle USDC by CCTP: [usdc.kassa.iamalikex.tech](https://usdc.kassa.iamalikex.tech/demo/cctp) | [`CBMJFHF4Y5HC3ADJ67YF7BRN22YSDLXBQJWW7SLDAD6347IUG5RNKEJK`](https://stellar.expert/explorer/testnet/contract/CBMJFHF4Y5HC3ADJ67YF7BRN22YSDLXBQJWW7SLDAD6347IUG5RNKEJK) | [`GDK25E5HG52RWUUOZ6IQXEHD7MSW2L7TLWRCEEHZ2OIESQBHA37R5UOO`](https://stellar.expert/explorer/testnet/account/GDK25E5HG52RWUUOZ6IQXEHD7MSW2L7TLWRCEEHZ2OIESQBHA37R5UOO) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+
+The Kenya and USDC vaults are administered by the quantum-safe guard ([`CC4BGT3SLCD7WAGM264IQIBIEDBK52NFGQGND4QH5R5ALIAFZXX5E5LM`](https://stellar.expert/explorer/testnet/contract/CC4BGT3SLCD7WAGM264IQIBIEDBK52NFGQGND4QH5R5ALIAFZXX5E5LM) and [`CDNAQS6F2AO2AZ7XCNV5P4KYZBQM4TDK3TMTLMHLSIJPONM6YDLHLOZY`](https://stellar.expert/explorer/testnet/contract/CDNAQS6F2AO2AZ7XCNV5P4KYZBQM4TDK3TMTLMHLSIJPONM6YDLHLOZY)). The Nigeria desk was opened before the guard existed, so its vault admin is the owner account. Customers sign in with smart accounts through the SEP-45 web-auth contract [`CD3LA6RKF5D2FN2R2L57MWXLBRSEWWENE74YBEFZSSGNJRJGICFGQXMX`](https://stellar.expert/explorer/testnet/contract/CD3LA6RKF5D2FN2R2L57MWXLBRSEWWENE74YBEFZSSGNJRJGICFGQXMX).
+
+**Transactions behind the main claims** (all re-run on 28 Dec 2026; see [what we tested](#what-we-tested-28-dec-2026))
+
+| Claim | Transaction | Record |
+| --- | --- | --- |
+| A cash-out to a Nigerian bank: 5 TUSD in, ₦6,908.22 paid, 0 XLM spent by the wallet (the desk paid the fee) | [`9e9c7d7f4e34…`](https://kassa.iamalikex.tech/tx/9e9c7d7f4e349d03f14775206fdc442042bfc44b1eed51a95ac54f8201c05645) | [client.json](deployments/client.json) |
+| A cash-in from a Nigerian bank: ₦20,000 in, 14.19 TUSD to the wallet | [`c4a735747a58…`](https://kassa.iamalikex.tech/tx/c4a735747a58fe326ac5d2d3c54f07b9d71ca59b86a4452fb96ccd51787f1f80) | [client.json](deployments/client.json) |
+| A cash-out to an M-Pesa number (KSh 643.45), and a cash-in from one (KSh 2,000) | [`9bc7077626c0…`](https://kes.kassa.iamalikex.tech/tx/9bc7077626c03db8b2bb8d0c69e8e5a8895b0e19dc9e6c597e9269d3a85bece8), [`27df7dda9e6d…`](https://kes.kassa.iamalikex.tech/tx/27df7dda9e6ddeefce3d38ccd47b2bed07743b5c436051c7f488051fe6c34e76) | [kenya.json](deployments/kenya.json) |
+| A stolen server key tries to empty vault [`CDRI3H3M…`](https://stellar.expert/explorer/testnet/contract/CDRI3H3MX7G2AMAZOX7SG5HIOE7W4LZYI2KN74JO2KWMC3YKZQ65PG7V): the sweep is refused (failed on purpose), it gets only the 1,000 daily cap, and after the owner swaps the key the old one is refused | [`cb76c0026ff2…`](https://kassa.iamalikex.tech/tx/cb76c0026ff2c063da29be84ea831f89c86e1262f8850ced2361d86f258a5a95) refused, [`079433bbe098…`](https://kassa.iamalikex.tech/tx/079433bbe098e0baead13320767f8136b15a8f5fea73732fef3caf821fe8206d) cap reached, [`a4e413139c14…`](https://kassa.iamalikex.tech/tx/a4e413139c14498a3aba28ecbf9fcba8b27f34c7acb9b78fece30aec4c5c19e9) old key refused | [vault-theft-test.json](deployments/vault-theft-test.json) |
+| The robbery page's practice vault: taking all 10,000 refused (failed on purpose), 1,000 taken, then the vault froze itself (51 s later on this run) | [`848cab37a23a…`](https://kassa.iamalikex.tech/tx/848cab37a23a9595ee8d52bb9160c1a3e21f9d8f3f97f60db7d6e80db4db90ab) refused, [`c85b822b3ee0…`](https://kassa.iamalikex.tech/tx/c85b822b3ee05aa05f7b35436395cad97b86333e9afdf776a1fb3d3016dcbc4a) frozen | [robbery.json](deployments/robbery.json) |
+| The quantum-safe guard [`CCKCN46J…`](https://stellar.expert/explorer/testnet/contract/CCKCN46JYEZQCN46VCNT6D56Y4KOA6I3LJRZLTLB4CR7TEYC7TUR3OJN): a stolen classical key is refused (failed on purpose); ML-DSA-65 and Ed25519 together change the vault | [`f2a4cbdd34bd…`](https://kassa.iamalikex.tech/tx/f2a4cbdd34bde1f3edfcd6a4b01ea2da2537cb41ea26844e2239ae05e157572e) refused, [`d56f1b443ed9…`](https://kassa.iamalikex.tech/tx/d56f1b443ed918fe9e0bc75faac6d340a7256d7f114ee7ce86ae286d482fcc73) accepted | [guard.json](deployments/guard.json) |
+| Break the admin key as a quantum computer could: [/rob, attack 6](https://kassa.iamalikex.tech/rob#e-quantum) publishes a guarded vault's Ed25519 key and forges the ML-DSA-65 half; the network refuses it | [`59696a2b93d8…`](https://kassa.iamalikex.tech/tx/59696a2b93d81072ef63841237cf37569ddca2532b2782b4c37fcecdb5f001ef) refused | [robbery.json](deployments/robbery.json) |
+| USDC burned on Arc, minted on Stellar, paid to a bank | [`a1855d81f1e0…`](https://usdc.kassa.iamalikex.tech/tx/a1855d81f1e0b24f52bafdd23d9372225e6ef49908293e024e48c6b27b7ccb11) | [cctp.json](deployments/cctp.json) |
+| A passkey wallet (no seed phrase, no XLM) cashes in and out, signed in by SEP-45 | [`6f6657a9652b…`](https://kassa.iamalikex.tech/tx/6f6657a9652b04ffa0047793a4e4569beec5fadb17adb77aaa84b3b9ad4d5d5d), [`9150815c63e3…`](https://kassa.iamalikex.tech/tx/9150815c63e316d0c761f17ebe54213e367b39af1edf62800689d9d66c2ba1cb) | [smart-wallet.json](deployments/smart-wallet.json) |
+| An agent pays within its limit; its over-limit transfer fails on chain (this one is meant to fail) | [`3f7a3bbf17cd…`](https://kassa.iamalikex.tech/tx/3f7a3bbf17cdb0e38406d579167c3b63bb33edc54982f225b27ad13abbf7dfa7), [`ad0b2327b3ce…`](https://kassa.iamalikex.tech/tx/ad0b2327b3ce1c1fb80073c55dd09a88d08b648f5262fe72d44a725ddb2ec2d6) refused | [agent-limit.json](deployments/agent-limit.json) |
+| SDF's reference business server, unchanged, runs a cash-in and a cash-out through Kassa | [`44e2b2083ee0…`](https://kassa.iamalikex.tech/tx/44e2b2083ee0ae321b0d644bcd25849a9a8f8db1086f4e385eecdc8e9fc252df), [`80725e43c9df…`](https://kassa.iamalikex.tech/tx/80725e43c9dfbdc19125666ffc0532c30bce7b852ed0c0ddab25ff6112a47f9d) | [ap-switch.json](deployments/ap-switch.json) |
+
 ## Features: problem, fix, proof
 
 | Feature | Problem | What Kassa does | Proof |
 | --- | --- | --- | --- |
 | Anchor server | Anchor Platform ends after Q1 2027 | One Node process and a SQLite file. SEP-1, 10, 12, 24, 38, 45, and Anchor Platform's own API | [86/86 official tests](deployments/official-suite.txt), [SDF's business server on Kassa](deployments/ap-switch.json) |
-| Capped vault | One stolen hot key empties a desk | Soroban vault: daily cap, never pays an id twice, freezes on a payout the books did not ask for | [theft test](deployments/vault-theft-test.json): capped at 1,000 of 10,000, frozen in 14 s |
+| Capped vault | One stolen hot key empties a desk | Soroban vault: daily cap, never pays an id twice, freezes on a payout the books did not ask for | [theft test](deployments/vault-theft-test.json): capped at 1,000 of 10,000; [robbery.json](deployments/robbery.json): frozen by itself within a minute |
 | Quantum-safe admin | Keys that guard money for years need post-quantum signers | Vault admin needs ML-DSA-65 **and** Ed25519 (Protocol 30); break the Ed25519 half live on [/rob](https://kassa.iamalikex.tech/rob#e-quantum) | [guard.json](deployments/guard.json) |
 | Locked till | Whoever controls the server could redirect payments | Customers pay a till whose own key is off; its money can only go to the vault | [till-test.json](deployments/till-test.json) |
 | Price guard | A stale or wrong rate overpays | Reflector oracle checked against a second source; no quote if they disagree or go stale | [/prices](https://kassa.iamalikex.tech/prices) |
@@ -108,20 +159,6 @@ Every one of these runs on the live testnet desk with no account, no wallet and 
 | An address per payment | Payments without the right memo get stuck | A muxed address per cash-out | [cctp.json](deployments/cctp.json) |
 | Crash-safe payouts | A crash mid-payout loses it or pays twice | Written down before sending, looked up before retrying | [live test](deployments/robbery.json) |
 | Agents with a limit | An agent that can pay must not pay everything, even if its tools are bypassed | MCP tools with a per-agent wallet and daily limit; on an OpenZeppelin smart account, the spending-limit policy makes the chain itself refuse an over-limit transfer | [over-limit transfer failed on chain](https://kassa.iamalikex.tech/tx/185f8e95c65f90f3d11e6c5f3ab1910658cbca8b8514fbcc430ffc1316d4b00c) ([agent-limit.json](deployments/agent-limit.json)), [agent-hosted.json](deployments/agent-hosted.json), [tool refusal](deployments/agent.json) |
-
-## How to run
-
-Needs Node 22.18 or newer (Node 24 recommended). No account, no API key and no environment variable is needed: the first start makes its own testnet keys.
-
-```sh
-git clone https://github.com/Alike001/kassa && cd kassa
-npm install
-npm start          # or, without cloning: npx kassa-kit start
-```
-
-The first start takes about 30 to 40 seconds. It creates a practice token, a vault, a locked till and quantum-safe admin keys on testnet, prints the vault's stellar.expert link, then opens Kassa on `http://localhost:8100` and a practice bank on port 8101. Open `http://localhost:8100` for the desk and the widget, or `http://localhost:8100/.well-known/stellar.toml` to see what wallets read.
-
-To check it, run `npm test` (offline, about 5 seconds, 68 tests). The live tests are under [Check our claims](#check-our-claims), and [TESTING.md](TESTING.md) walks through every feature by hand. Optional settings are under [Configuration](#configuration).
 
 ## Use it
 
@@ -179,7 +216,13 @@ No variable is required to run a practice desk. None of these is a secret you ne
 | `KASSA_DESK` | `kassa-kit mcp`: which desk | `https://kassa.iamalikex.tech` |
 | `KASSA_AGENT_LIMIT` | `kassa-kit mcp`: daily limit in tokens | 20 |
 | `KASSA_AGENT_SECRET` | `kassa-kit mcp`: reuse a wallet | a new one, saved to `.kassa-agent.json` |
-| `GROQ_API_KEY` or `KASSA_AI_KEY` | the agent playground on the practice desk, `examples/agent.ts` | off without it |
+| `GROQ_API_KEY` or `KASSA_AI_KEY` | the agent playground on the practice desk, `examples/agent.ts` (free key: [console.groq.com](https://console.groq.com)) | off without it |
+| `KASSA_AI_URL`, `KASSA_AI_MODEL` | any OpenAI-compatible model instead of Groq | Groq, `openai/gpt-oss-120b` |
+| `KASSA_TOKEN` | server, first start only: `usdc` to take Circle's testnet USDC instead of a practice token | practice token (TUSD) |
+| `KASSA_PUBLIC_DESK` | server: `1` opens the practice operator screen (`/desk/practice`) on a testnet desk without `npm run demo` | off |
+| `KASSA_DESKS` | server: the Nigeria/Kenya switch on the operator screen, as `Name=url,Name=url` | none |
+| `KASSA_SITE_URL`, `KASSA_TRY_URL` | server: where the menu and the "try it" button point | this desk, or the live site if it has no site built |
+| `KASSA_ADMIN_KEY`, `KASSA_ADMIN_CLASSIC_KEY` | `kassa admin`: the quantum-safe admin keys, once moved off the server | from `.kassa/owner.json` |
 
 ## Check our claims
 
@@ -210,6 +253,26 @@ Each script writes its result, with transaction hashes, to [`deployments/`](depl
 | `pages`, `bank` | account rules (10-digit NUBAN, M-Pesa numbers), the bank picker, rate page, operator words, receipts |
 | `passkey`, `relay`, `money`, `desk` | passkey signatures, the fee relay, rounding, operator approvals |
 | `contracts/` (`cargo test`, 21 tests) | the vault's cap, pause and payout ids; the guard's ML-DSA-65 and Ed25519 checks |
+
+## What we tested (28 Dec 2026)
+
+Every command above was run on 28 Dec 2026, against Stellar testnet and the live desks. All passed:
+
+| Check | Result |
+| --- | --- |
+| `npm test` (offline) | 68 of 68 |
+| `cargo test` (vault and guard contracts) | 21 of 21 |
+| `npm run test:official`: SDF's anchor test suite | 86 of 86 |
+| `npm run test:live`: payments by M, memo and W address, dust held and sent back, operator approval, a brand-new wallet opened, two crashes, a theft spotted and frozen, books balanced | 12 of 12 |
+| `npm run test:rob`: the six attacks on the robbery page | all six fail as the page says |
+| `npm run vault:theft-test` and `npm run test:guard` | thief capped at 1,000 of 10,000; forged keys refused |
+| `npm run test:client` and `npm run test:kenya`: the npm client against both live desks | cash-in and cash-out on each, 0 XLM spent |
+| `npm run test:wallet-page`: the passkey wallet in a real browser | wallet made, signed in, cash-in, cash-out, 0 XLM |
+| `npm run test:smart-wallet`, `test:wallet`, `test:mcp`, `test:agent-limit` | passkey sign-in (SEP-45), wallet SDK, MCP tools and the on-chain agent limit |
+| `npm run test:cctp` | USDC burned on Arc, minted on Stellar, bank paid |
+| `npm run test:switch` (Docker) | SDF's business server, unchanged, on Kassa |
+| `npm run archive:verify` | 95 of 95 saved transactions check out offline |
+| A fresh `git clone`, `npm install`, `npm start`, then `npm run demo` and `npm run site:build` | every page opens locally, Nigeria and Kenya desks |
 
 ## How it is built
 

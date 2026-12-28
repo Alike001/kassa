@@ -8,7 +8,6 @@
   "result_xdr": "AAAAAAAALfQAAAAAAAAAAQAAAAAAAAAYAAAAAJ9Pxcgu8nvP07jGbvxgSCvzTXxzw24XuGMnrqqUfpNnAAAAAA==",
   "fee_charged": "11764",
   "found_in": [
-    "README.md",
-    "deployments/client.json"
+    "README.md"
   ]
 }

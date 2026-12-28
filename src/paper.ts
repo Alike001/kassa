@@ -1,6 +1,7 @@
 // The look shared by Kassa's own pages, the same as the site (site/app/global.css): neutral paper,
 // ink, Geist, and one accent, Stellar yellow, for the one thing to press. Colour otherwise only
 // means status: green paid, amber waiting, orange-red refused.
+import { Site } from './site.ts';
 export const FONTS = `<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23fdda24'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='700' font-size='20' text-anchor='middle' fill='%23211711'%3EK%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">`;
@@ -10,8 +11,9 @@ export const TOKENS = `:root{--paper:#fcfcfa;--paper-2:#f4f4f1;--card:#ffffff;--
 @media (prefers-color-scheme:dark){:root{--paper:#0b0c0b;--paper-2:#101110;--card:#141514;--ink:#f1f2ee;--ink-2:#d0d2cc;--bar:#141514;--muted:#9a9d95;--line:#262825;--line-2:#34372f;
 --paid:#7dd3a6;--paid-bg:#15261d;--waiting:#e6c25a;--refused:#ff9466;--refused-bg:#2c1910;color-scheme:dark}}`;
 
-/** Where the header's links go: this desk, or the main site when this desk has no docs (the USDC desk). */
-const SITE = (process.env.KASSA_SITE_URL ?? '').replace(/\/$/, '');
+/** Where the header's links go: this desk when it serves the site, otherwise the live practice site
+ *  (a fresh clone, the Kenya and USDC desks), so no menu link leads to a page this desk does not have. */
+const SITE = (process.env.KASSA_SITE_URL ?? (Site.find() ? '' : 'https://kassa.iamalikex.tech')).replace(/\/$/, '');
 const ICON = {
   bank: '<path d="M3 10h18M5 10v8m4-8v8m6-8v8m4-8v8M3 20h18M12 3l9 5H3z"/>',
   bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/>',

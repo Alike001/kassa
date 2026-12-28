@@ -1,21 +1,21 @@
 {
-  "ran": "2026-12-26T13:05:43.385Z",
+  "ran": "2026-12-28T07:16:51.660Z",
   "desk": "https://kes.kassa.iamalikex.tech",
   "fiat": "KES",
-  "account": "GA4O5EKWFHE3RMZEN5HLDQQIIIR2QJ6IK72GICCBYP5KOI2SFAOJQMRU",
-  "rate": "129.9442934",
+  "account": "GBAZZFKY7SE5SNPZD27P3LWFU5WOR2H2DX7ZNBYOYK54LTMZOV4O2VZ6",
+  "rate": "129.9915141",
   "cashIn": {
-    "id": "8bfe252b-869c-47cb-aa56-f625acdbf93d",
+    "id": "ed84694e-d120-4015-98ce-70d77e96abd2",
     "paid": "2000",
-    "got": "15.2372986",
-    "tx": "5fd263b7858dbea7096a7cfe56e1c8b80fe0b4a383fffef0a62a436e06b2ae3e"
+    "got": "15.2317635",
+    "tx": "27df7dda9e6ddeefce3d38ccd47b2bed07743b5c436051c7f488051fe6c34e76"
   },
   "cashOut": {
-    "id": "51d7f0be-f84b-441b-9cea-55518cb373b3",
+    "id": "9250d2ac-361d-49b8-8406-e71f737a365d",
     "sent": "5",
-    "paidOut": "643.22",
+    "paidOut": "643.45",
     "to": "0712345678",
-    "relayTx": "35c50a320e75a5ed3f2aea3a213cad0598d37fc4e2cb5f57ba05ad6701ed040b",
+    "relayTx": "9bc7077626c03db8b2bb8d0c69e8e5a8895b0e19dc9e6c597e9269d3a85bece8",
     "xlmSpent": "0"
   }
 }

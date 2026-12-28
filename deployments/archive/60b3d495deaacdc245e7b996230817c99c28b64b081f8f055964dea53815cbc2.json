@@ -8,7 +8,6 @@
   "result_xdr": "AAAAAAAAIlD/////AAAAAQAAAAAAAAAY/////gAAAAA=",
   "fee_charged": "8784",
   "found_in": [
-    "README.md",
-    "deployments/vault-theft-test.json"
+    "README.md"
   ]
 }

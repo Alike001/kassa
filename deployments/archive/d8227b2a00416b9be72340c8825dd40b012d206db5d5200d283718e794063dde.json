@@ -8,7 +8,6 @@
   "result_xdr": "AAAAAAAAMVgAAAAAAAAAAQAAAAAAAAAYAAAAAAYHVKTAcIBG/RTVZWCodJ/hqLmvU5Vhv9SMhQ5IkwsNAAAAAA==",
   "fee_charged": "12632",
   "found_in": [
-    "README.md",
-    "deployments/smart-wallet.json"
+    "README.md"
   ]
 }

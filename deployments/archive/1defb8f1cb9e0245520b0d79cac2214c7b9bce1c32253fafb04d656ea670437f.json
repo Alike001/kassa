@@ -8,7 +8,6 @@
   "result_xdr": "AAAAAAAtKdQAAAAAAAAAAQAAAAAAAAAYAAAAAHr1Jlj6mwlnFf7S9lOuF8PM573foT5cN75pdRxKSuy/AAAAAA==",
   "fee_charged": "2959828",
   "found_in": [
-    "README.md",
-    "deployments/guard.json"
+    "README.md"
   ]
 }

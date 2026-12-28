@@ -8,7 +8,6 @@
   "result_xdr": "AAAAAAADJq0AAAAAAAAAAQAAAAAAAAAYAAAAAE8DzyjNvWbrxcUob/Dq17r11+/L8xXPrm3GQYEvi2t+AAAAAA==",
   "fee_charged": "206509",
   "found_in": [
-    "README.md",
-    "deployments/kenya.json"
+    "README.md"
   ]
 }

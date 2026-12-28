@@ -8,7 +8,6 @@
   "result_xdr": "AAAAAAAAkTQAAAAAAAAAAQAAAAAAAAAYAAAAABeo9wOMeqBuYkTGQrMNuwL+Q6FwvLIMfbk/iJ8vn2nDAAAAAA==",
   "fee_charged": "37172",
   "found_in": [
-    "README.md",
-    "deployments/cctp.json"
+    "README.md"
   ]
 }

@@ -8,7 +8,6 @@
   "result_xdr": "AAAAAAAAAGQAAAAAAAAAAQAAAAAAAAABAAAAAAAAAAA=",
   "fee_charged": "100",
   "found_in": [
-    "README.md",
-    "deployments/ap-switch.json"
+    "README.md"
   ]
 }

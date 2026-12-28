@@ -1,33 +1,33 @@
 {
-  "ran": "2026-12-25T09:54:55.056Z",
+  "ran": "2026-12-28T07:30:58.283Z",
   "network": "testnet",
-  "practiceVault": "CDM6HV5CM26PA7YDJ4FLTU664XDTRVNTMUBNJG2PC7BOQGQKO3IGSC77",
-  "publishedOperator": "GAO27X7O6QJAEPLRCDCVP4CFB3U32G5ICMZTUSEYNYARXYR7FP7OMSSG",
+  "practiceVault": "CB6L3HM7IN2TMJP3ZYYEGWKATHFRAYTQZIHVUZHDXWEK6R2JNI3MH4O3",
+  "publishedOperator": "GD4YJRIVIWN3VNOQDDAD6QSAGVXFKIFMUR52MKFKFYWLI3HHE5ZWJVGO",
   "deskBooks": {
-    "vault": "10010",
+    "vault": "10070",
     "till": "0",
-    "expected": "10010",
+    "expected": "10070",
     "balanced": true
   },
   "attacks": {
     "steal": {
       "outcome": "CAPPED",
       "tried": "10000",
-      "refusedTx": "fc3a90b89acf0923bd22468272e968a8e108ea62dab307299aaea6d49995777c",
+      "refusedTx": "848cab37a23a9595ee8d52bb9160c1a3e21f9d8f3f97f60db7d6e80db4db90ab",
       "reason": "over the daily limit",
       "took": "1000",
-      "tookTx": "e8d02259f7e0aaf4782531c5dc27f69a8d9a3b4647618c191b417a77a6d00908",
-      "freezeTx": "199b95bca68eff166bdfee54e11f39fcfa91171b39ca014d6daad26222205a77",
-      "freezeSeconds": 13.933
+      "tookTx": "67380c54811af4b3b28d0744d127dffd22d8ba72d1e93b8152200d5a002c1732",
+      "freezeTx": "c85b822b3ee05aa05f7b35436395cad97b86333e9afdf776a1fb3d3016dcbc4a",
+      "freezeSeconds": 50.841
     },
     "underpay": {
       "outcome": "HELD",
       "paid": "9.99",
       "expected": "10",
-      "paidTx": "94d743698b7e594a336dc0201c7dd7f456d6b34fd4a6eebefecbb0ca34110f47",
+      "paidTx": "8fd7bb05eb60cc7fc537cce2b6cfb10573465680bafe4f2e9040a5fb32aa7fb5",
       "statusWhileHeld": "pending_user_transfer_start",
-      "reason": "Transfer 1 expects 10 TUSD, got 9.99.",
-      "returnTx": "805957d97f48126302257cfc730a9eac133e02bb7703977ec56f6525641dd6ff"
+      "reason": "Transfer 19 expects 10 TUSD, got 9.99.",
+      "returnTx": "824c14cb69872d15da5bad3a646e1cd73b31b409fee35afd238a7692bdbfbcb5"
     },
     "replay": {
       "outcome": "REFUSED",
@@ -37,14 +37,25 @@
       "outcome": "REFUSED",
       "claimed": "30",
       "paid": "1",
-      "claimTx": "223f254e6af4ed8ab201be66e79b76d7ff7e2e0810c36da1b53567d0d9591b26",
-      "answer": "transaction 223f254e6af4ed8ab201be66e79b76d7ff7e2e0810c36da1b53567d0d9591b26 does not pay 30 TUSD to GDEUUMPKQC3MFGPB4UMHQA2I2QV574FQ63M6DKBTR3H5URMJJIP7A6L7"
+      "claimTx": "e21a1b0d4905a606e7595c580f874be5aa0cf015f69b5ea0423ee6ba9f53aa9e",
+      "answer": "transaction e21a1b0d4905a606e7595c580f874be5aa0cf015f69b5ea0423ee6ba9f53aa9e does not pay 30 TUSD to GDKKQWQCSXE4JG6PT3JKCLJV7CI2OXZMEBVMVEJKCWGAUMDMQCK5GRKI"
+    },
+    "quantum": {
+      "outcome": "REFUSED",
+      "stolen": "GAVZABUPE4FT52GZTMKYELHHOFWF4C3RQPETCKLJOAT5FW6KZ5DB3QPF",
+      "guard": "CDICDRBPIHXEVT3X7TZBL6HPW2O2FKTRVXKGWLYVZCLZEQOXV22REIZH",
+      "vault": "CAE5XJKLGAVWPVNJYNP2HSA3O5LA2FW7OOM3O7NGKOVVIBK7V3Q2XXID",
+      "refusedTx": "59696a2b93d81072ef63841237cf37569ddca2532b2782b4c37fcecdb5f001ef",
+      "reason": "Error(Crypto, InvalidInput)",
+      "capBefore": "1000",
+      "capAfter": "1000",
+      "pqBytes": 1952
     },
     "kill": {
       "outcome": "PAID ONCE",
-      "transfer": "09453fa3-b00c-4fb0-8df0-f05459531f29",
-      "reference": "KASSA-3",
-      "paidTx": "63a3287c9298d8e84931a29be9dd04d1b157afbda778309d38aa3c1ef1dbc63f",
+      "transfer": "381fe3a4-174c-4274-b963-dfa1817e8166",
+      "reference": "KASSA-21",
+      "paidTx": "10527238e9f617d2a41d100e5c6592f0d07027e73f33ec0c7f4774f46671f403",
       "restarted": true,
       "bankPayments": 1
     }

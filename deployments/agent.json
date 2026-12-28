@@ -1,5 +1,5 @@
 {
-  "ran": "2026-12-25T16:17:53.826Z",
+  "ran": "2026-12-28T07:17:25.339Z",
   "desk": "https://kassa.iamalikex.tech",
   "dailyLimit": 10,
   "calls": [
@@ -7,7 +7,7 @@
       "tool": "kassa_wallet",
       "args": {},
       "refused": false,
-      "result": "{\n  \"address\": \"GAB64VH676ABIV2NOEP4C2FSR4QSFSZ6OR65FS4AOOXJYX7FVFYXTSP4\",\n  \"desk\": \"https://kassa.iamalikex.tech\",\n  \"token\": \"TUSD\",\n  \"tokens\": \"0.0000000\",\n  \"xlm\": \"9999.9999900\",\n  \"dailyLimit\": 10,\n  \"leftToday\": 10\n}"
+      "result": "{\n  \"address\": \"GCPGLWNXXKD5LCOJIFGFHH4KQZITQBCF5FDYX2S2E74MAV5FYQGZ4TBO\",\n  \"desk\": \"https://kassa.iamalikex.tech\",\n  \"token\": \"TUSD\",\n  \"tokens\": \"0.0000000\",\n  \"xlm\": \"9999.9999900\",\n  \"dailyLimit\": 10,\n  \"leftToday\": 10\n}"
     },
     {
       "tool": "kassa_practice_top_up",
@@ -15,7 +15,7 @@
         "naira": "20000"
       },
       "refused": false,
-      "result": "{\n  \"id\": \"206a2969-5fea-49be-9ce9-9040478292bf\",\n  \"kind\": \"cash-in\",\n  \"status\": \"completed\",\n  \"amountIn\": \"20000\",\n  \"amountOut\": \"14.194883\",\n  \"fee\": \"200\",\n  \"stellarTx\": \"d5e9136c47920419d574e238c1df7688849dcb1194ebd3204378085f66207177\"\n}"
+      "result": "{\n  \"id\": \"e782a8e1-41ed-4fbe-af9c-c9159251f6c9\",\n  \"kind\": \"cash-in\",\n  \"status\": \"completed\",\n  \"amountIn\": \"20000\",\n  \"amountOut\": \"14.1877131\",\n  \"fee\": \"200\",\n  \"stellarTx\": \"d8a8d2b0cc281e262ac10eb4a45582b990c54423cc48daa66a5c6f516a41711d\"\n}"
     },
     {
       "tool": "kassa_quote",
@@ -23,7 +23,7 @@
         "amount": "5"
       },
       "refused": false,
-      "result": "{\n  \"sell\": \"5\",\n  \"buy\": \"6904.6\",\n  \"price\": \"0.00071691336211\",\n  \"fee\": \"0.05\"\n}"
+      "result": "{\n  \"sell\": \"5\",\n  \"buy\": \"6908.09\",\n  \"price\": \"0.00071655117406\",\n  \"fee\": \"0.05\"\n}"
     },
     {
       "tool": "kassa_cash_out",
@@ -32,7 +32,7 @@
         "bank_account": "0123456789"
       },
       "refused": false,
-      "result": "{\n  \"id\": \"bc92740e-faa2-4eb9-ad25-57c00a498d99\",\n  \"kind\": \"cash-out\",\n  \"status\": \"completed\",\n  \"amountIn\": \"5\",\n  \"amountOut\": \"6904.6\",\n  \"fee\": \"0.05\",\n  \"stellarTx\": \"2b817ad219844cab5ef7df6710a760350f5ced3785998e11af2ae218e031e1f9\",\n  \"paidTx\": \"2b817ad219844cab5ef7df6710a760350f5ced3785998e11af2ae218e031e1f9\",\n  \"explorer\": \"https://stellar.expert/explorer/testnet/tx/2b817ad219844cab5ef7df6710a760350f5ced3785998e11af2ae218e031e1f9\"\n}"
+      "result": "{\n  \"id\": \"ec4c1377-9308-47f2-8e21-43cc614c066e\",\n  \"kind\": \"cash-out\",\n  \"status\": \"completed\",\n  \"amountIn\": \"5\",\n  \"amountOut\": \"6908.09\",\n  \"fee\": \"0.05\",\n  \"stellarTx\": \"34d56742ae368b3a27eafc3e320d2abadcead3a87b394e1be33d9f3c3f79913a\",\n  \"paidTx\": \"34d56742ae368b3a27eafc3e320d2abadcead3a87b394e1be33d9f3c3f79913a\",\n  \"receipt\": \"https://kassa.iamalikex.tech/tx/34d56742ae368b3a27eafc3e320d2abadcead3a87b394e1be33d9f3c3f79913a\"\n}"
     },
     {
       "tool": "kassa_cash_out",
@@ -47,7 +47,7 @@
       "tool": "kassa_wallet",
       "args": {},
       "refused": false,
-      "result": "{\n  \"address\": \"GAB64VH676ABIV2NOEP4C2FSR4QSFSZ6OR65FS4AOOXJYX7FVFYXTSP4\",\n  \"desk\": \"https://kassa.iamalikex.tech\",\n  \"token\": \"TUSD\",\n  \"tokens\": \"9.1948830\",\n  \"xlm\": \"9999.9999900\",\n  \"dailyLimit\": 10,\n  \"leftToday\": 5\n}"
+      "result": "{\n  \"address\": \"GCPGLWNXXKD5LCOJIFGFHH4KQZITQBCF5FDYX2S2E74MAV5FYQGZ4TBO\",\n  \"desk\": \"https://kassa.iamalikex.tech\",\n  \"token\": \"TUSD\",\n  \"tokens\": \"9.1877131\",\n  \"xlm\": \"9999.9999900\",\n  \"dailyLimit\": 10,\n  \"leftToday\": 5\n}"
     }
   ]
 }

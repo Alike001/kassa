@@ -1,22 +1,22 @@
 {
-  "ran": "2026-12-25T21:52:22.061Z",
+  "ran": "2026-12-28T07:19:49.296Z",
   "network": "testnet",
   "desk": "https://kassa.iamalikex.tech",
   "agentWallet": {
-    "address": "CCUODI6XRDNDVRD7QWPTFTTSQ65RHTMJFNPFXJDIRKAWFU6675OXW3NR",
+    "address": "CCUBRY3QVCQDITUMDKDSKN476P25JSSI4VRM4247Y6SGGRUQ3EZ3FHZ4",
     "kind": "OpenZeppelin smart account (stellar-accounts v0.8.0) via Smart Account Kit; Ed25519 agent key on a rule scoped to the token, guarded by the spending-limit policy",
     "spendingLimitPolicy": "CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5",
     "limit": "20 TUSD per 17,280 ledgers (about a day)"
   },
   "topUp": {
-    "tokens": "35.4844296",
-    "tx": "3572293982d0e8b8a3554b3a38931ac795ac50f173fbeea0cbb5d3959236fe08"
+    "tokens": "35.4692828",
+    "tx": "755ec31243c0037b479aacb97f48106cc84c6f742867fa9bf09c08bea021adbf"
   },
   "withinLimit": {
     "amount": "5",
-    "naira": "6905.14",
-    "tx": "41b439b36bf51944e10d723120791d41e8a6d1d915e38826a25e87cb67728db0",
-    "explorer": "https://stellar.expert/explorer/testnet/tx/41b439b36bf51944e10d723120791d41e8a6d1d915e38826a25e87cb67728db0"
+    "naira": "6908.09",
+    "tx": "3f7a3bbf17cdb0e38406d579167c3b63bb33edc54982f225b27ad13abbf7dfa7",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/3f7a3bbf17cdb0e38406d579167c3b63bb33edc54982f225b27ad13abbf7dfa7"
   },
   "overLimitThroughKassa": {
     "amount": "30",
@@ -25,10 +25,10 @@
   "overLimitForcedOnChain": {
     "amount": "30",
     "result": "FAILED",
-    "tx": "185f8e95c65f90f3d11e6c5f3ab1910658cbca8b8514fbcc430ffc1316d4b00c",
-    "explorer": "https://stellar.expert/explorer/testnet/tx/185f8e95c65f90f3d11e6c5f3ab1910658cbca8b8514fbcc430ffc1316d4b00c",
+    "tx": "ad0b2327b3ce1c1fb80073c55dd09a88d08b648f5262fe72d44a725ddb2ec2d6",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/ad0b2327b3ce1c1fb80073c55dd09a88d08b648f5262fe72d44a725ddb2ec2d6",
     "sentBy": "straight to the network with the agent key, no Kassa involved",
     "why": "the spending-limit policy CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5 failed it with contract error 3221 (over the limit); the agent's signature itself verified"
   },
-  "walletBalanceAfter": "30.4844296"
+  "walletBalanceAfter": "30.4692828"
 }

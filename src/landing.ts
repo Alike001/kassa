@@ -196,7 +196,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;padding-top:22px;p
 <div class="tile reveal"><div class="top"><h4>Cash-out KASSA-9</h4>${pill('ok', 'Paid once')}</div><p>Server killed in the middle of the bank payout, then restarted. The bank paid one time.</p>${link(RUNS.kill)}</div>
 <div class="tile reveal"><div class="top"><h4>1 USDC from Arc</h4>${pill('ok', 'Paid ₦1,485')}</div><p>Burned on Arc, minted on Stellar by Circle, paid to the bank. No Stellar wallet used.</p>${link(RUNS.mint)}</div>
 <div class="tile reveal"><div class="top"><h4>9.99 sent for 10.00</h4>${pill('ok', 'Returned')}</div><p>The wrong amount matched no request, so Kassa held it and sent it back by itself.</p>${link(RUNS.returned)}</div>
-<div class="tile reveal"><div class="top"><h4>Stolen key asks for 10,000</h4>${pill('no', 'Capped')}</div><p>The vault let 1,000 out, refused the rest, and was frozen 14 seconds later.</p>${link(RUNS.refused)}</div>
+<div class="tile reveal"><div class="top"><h4>Stolen key asks for 10,000</h4>${pill('no', 'Capped')}</div><p>The vault let 1,000 out, refused the rest, and was frozen within a minute.</p>${link(RUNS.refused)}</div>
 <div class="tile reveal"><div class="top"><h4>Paid 1, claimed 30</h4>${pill('no', 'Refused')}</div><p>Kassa reads the real payment on chain. A wallet's claim is never trusted.</p>${link(RUNS.lie)}</div>
 <div class="tile reveal"><div class="top"><h4>Replayed sign-in</h4>${pill('no', 'Refused')}</div><p>A used login challenge was sent again: "this challenge was already used".</p><span class="hash">no transaction · refused at login</span></div>
 </div>
@@ -206,7 +206,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;padding-top:22px;p
 <div class="figs">
 <div><span class="lab">Memory</span><b>115 MiB</b><small>one process, against about 1,167 MiB in 3 containers for the Anchor Platform setup it replaces</small></div>
 <div><span class="lab">Official tests</span><b>86 / 86</b><small>SDF's own anchor test suite, passed on this server</small></div>
-<div><span class="lab">To freeze a thief</span><b>14 s</b><small>from the first refused withdrawal to the vault being paused</small></div>
+<div><span class="lab">To freeze a thief</span><b>&lt; 1 min</b><small>from the first refused withdrawal to the vault being paused</small></div>
 <div><span class="lab">XLM the customer needs</span><b>0</b><small>Kassa pays the network fee and opens new accounts</small></div>
 </div>
 </div></section>

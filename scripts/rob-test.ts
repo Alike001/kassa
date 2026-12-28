@@ -40,7 +40,7 @@ async function get(path: string) {
 
 try {
   await get('/demo/state');
-  assert.match(await (await fetch(base)).text(), /Stellar in/);
+  assert.match(await (await fetch(base)).text(), /the anchor kit for Stellar|Kassa/);
   assert.match(await (await fetch(`${base}/rob`)).text(), /Try to rob/);
 
   const results: Record<string, any> = {};
@@ -82,7 +82,7 @@ try {
     attacks: Object.fromEntries(Object.entries(results).map(([m, a]) => [m, { outcome: a.outcome, ...a.detail }])),
   };
   writeFileSync('deployments/robbery.json', `${JSON.stringify(record, null, 2)}\n`);
-  console.log('All five attacks failed as the page says. Written to deployments/robbery.json');
+  console.log('All six attacks failed as the page says. Written to deployments/robbery.json');
 } finally {
   server.kill();
 }

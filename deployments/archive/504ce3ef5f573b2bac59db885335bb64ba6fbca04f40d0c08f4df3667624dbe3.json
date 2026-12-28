@@ -1,0 +1,14 @@
+{
+  "hash": "504ce3ef5f573b2bac59db885335bb64ba6fbca04f40d0c08f4df3667624dbe3",
+  "ledger": 6483820,
+  "created_at": "2026-12-28T07:26:01Z",
+  "successful": true,
+  "source_account": "GCL2B3WSQXCCZHOWXXBK5ANPJTFBP2BHSUZPLJ5WV457FYJEPPTAFVSU",
+  "envelope_xdr": "AAAAAgAAAACXoO7ShcQsnda9wq6Br0zKF+gnlTL1p7avO/LhJHvmAgAAJxAAYu9nAAAAAgAAAAEAAAAAAAAAAAAAAABrMg+4AAAAAgAAAAAAAAAFAAAAAQAAAAAAAAABAAAAAK6A2Xa5/ss/k8mx+wKfRugokbzdlwq2kM48CShZxJ2/AAAAAVRVU0QAAAAACfK71SeK/naH3T50RF7HutOIV9giUHutG4CDVlfPcv4AAAAABfXhAAAAAAAAAAABJHvmAgAAAED70JAu0eJMu3nk03T7xk+Lwf656aqINzv+fnu5pp9XRgbSeBAwr/AyeLEXk985bvXz3VCcMDxukt8c+etKgrAC",
+  "result_xdr": "AAAAAAAAAGQAAAAAAAAAAQAAAAAAAAABAAAAAAAAAAA=",
+  "fee_charged": "100",
+  "memo": "5",
+  "found_in": [
+    "deployments/wallet-sdk.json"
+  ]
+}
