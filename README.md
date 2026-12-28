@@ -121,7 +121,7 @@ npm start          # or, without cloning: npx kassa-kit start
 
 The first start takes about 30 to 40 seconds. It creates a practice token, a vault, a locked till and quantum-safe admin keys on testnet, prints the vault's stellar.expert link, then opens Kassa on `http://localhost:8100` and a practice bank on port 8101. Open `http://localhost:8100` for the desk and the widget, or `http://localhost:8100/.well-known/stellar.toml` to see what wallets read.
 
-To check it, run `npm test` (offline, about 5 seconds, 61 tests). The live tests are under [Check our claims](#check-our-claims), and [TESTING.md](TESTING.md) walks through every feature by hand. Optional settings are under [Configuration](#configuration).
+To check it, run `npm test` (offline, about 5 seconds, 68 tests). The live tests are under [Check our claims](#check-our-claims), and [TESTING.md](TESTING.md) walks through every feature by hand. Optional settings are under [Configuration](#configuration).
 
 ## Use it
 
@@ -184,7 +184,7 @@ No variable is required to run a practice desk. None of these is a secret you ne
 ## Check our claims
 
 ```sh
-npm test                    # money rules, offline, a few seconds (61 tests)
+npm test                    # money rules, offline, a few seconds (68 tests)
 npm run test:official       # Stellar's own anchor suite, with Kassa running
 npm run test:live           # real testnet payments, crashes, stolen key, a brand-new wallet
 npm run test:switch         # SDF's Anchor Platform business server, unchanged, on Kassa (needs Docker)
@@ -199,6 +199,17 @@ cd contracts && cargo test  # contract unit tests
 ```
 
 Each script writes its result, with transaction hashes, to [`deployments/`](deployments/).
+
+| Offline suite (`npm test`) | What it holds Kassa to |
+|---|---|
+| `engine` | each transfer paid once, through crashes, timeouts, replays and a theft; the books balance |
+| `tidy` | money that arrived wrong is held, then sent back |
+| `prices` | no quote when the oracles disagree, jump or go stale |
+| `platform` | Anchor Platform's API answered the same way, and lies about payments refused |
+| `cctp` | Circle's burn message decoded exactly; a mint pays only its own cash-out |
+| `pages`, `bank` | account rules (10-digit NUBAN, M-Pesa numbers), the bank picker, rate page, operator words, receipts |
+| `passkey`, `relay`, `money`, `desk` | passkey signatures, the fee relay, rounding, operator approvals |
+| `contracts/` (`cargo test`, 21 tests) | the vault's cap, pause and payout ids; the guard's ML-DSA-65 and Ed25519 checks |
 
 ## How it is built
 
