@@ -7,6 +7,8 @@ primary_region = "lhr"
 [build]
 
 [env]
+  # Practice only: the operator screen offers a switch between the public practice desks.
+  KASSA_DESKS = "Nigeria=https://kassa.iamalikex.tech,Kenya=https://kes.kassa.iamalikex.tech"
   KASSA_URL = "https://kes.kassa.iamalikex.tech"
   KASSA_FIAT = "KES"
   KASSA_NAME = "Kassa Kenya practice desk"

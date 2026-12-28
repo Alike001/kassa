@@ -196,9 +196,9 @@ export class Kassa {
     return this.#api(`${kyc}/customer`, 'PUT', fields);
   }
 
-  /** Opens a cash-out: tokens from the wallet, fiat to `bankAccount`. Then call pay(). */
-  async cashOut({ amount, bankAccount }: { amount: string; bankAccount: string }): Promise<Transfer> {
-    return this.#open('withdraw', { amount, bank_account: bankAccount });
+  /** Opens a cash-out: tokens from the wallet, fiat to `bankAccount` (at `bank`, a bank code, where the desk asks). Then call pay(). */
+  async cashOut({ amount, bankAccount, bank }: { amount: string; bankAccount: string; bank?: string }): Promise<Transfer> {
+    return this.#open('withdraw', { amount, bank_account: bankAccount, ...(bank && { bank_code: bank }) });
   }
 
   /** Opens a cash-in: fiat from a bank, tokens to the wallet. The transfer's message says how to pay. */

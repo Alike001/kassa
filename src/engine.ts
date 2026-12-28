@@ -5,6 +5,7 @@ import { extractBaseAddress } from '@stellar/stellar-sdk';
 import { FORWARDER } from './cctp.ts';
 import type { Config } from './config.ts';
 import { dealFromBuy, dealFromSell, format, parse, type Pricing } from './money.ts';
+import { fiatOf } from './money-marks.ts';
 import type { Customer, Held, Payout, Quote, Store, Transfer } from './store.ts';
 
 const now = () => new Date().toISOString();
@@ -92,14 +93,20 @@ export class Engine {
   }
 
   /** The customer has filled in the form. From here we wait for their money. */
-  confirm(id: string, amount: string, bankAccount: string): Transfer {
+  confirm(id: string, amount: string, bankAccount: string, bankCode?: string): Transfer {
     return this.store.atomic(() => {
       const t = this.transfer(id);
       if (t?.status !== 'incomplete') throw new Refused('This request was already submitted.');
       if (t.mode === 'business') throw new Refused('This request is handled by the business server.');
       const customer = this.store.one<Customer>("select * from customers where owner = ? and memo = ''", t.owner);
       if (customer?.status !== 'ACCEPTED') throw new Refused('Your details have not been accepted yet.');
-      if (t.kind === 'withdrawal' && !/^\d{6,20}$/.test(bankAccount)) throw new Refused('Enter a valid bank account number.');
+      const fiat = fiatOf(this.config.fiat.code);
+      if (t.kind === 'withdrawal') {
+        const account = fiat.account(bankAccount);
+        if (!account) throw new Refused(fiat.accountRule);
+        bankAccount = account;
+        if (fiat.banks && bankCode && !fiat.banks.some(([code]) => code === bankCode)) throw new Refused('Pick the bank from the list.');
+      }
 
       const sold = t.kind === 'withdrawal' ? 'token' : 'fiat';
       let deal = dealFromSell(this.#amount(amount, sold), sold, this.pricing);
@@ -121,8 +128,8 @@ export class Engine {
         throw new Refused(`Cash-ins must be between ${fiat(this.config.minAmount)} and ${fiat(this.config.maxAmount)} ${this.config.fiat.code} (${range}).`);
       }
       this.store.run(
-        'update transfers set amount_in = ?, amount_out = ?, fee = ?, bank_account = ? where id = ?',
-        String(deal.sell), String(deal.buy), String(deal.fee), bankAccount || null, id,
+        'update transfers set amount_in = ?, amount_out = ?, fee = ?, bank_account = ?, bank_code = ? where id = ?',
+        String(deal.sell), String(deal.buy), String(deal.fee), bankAccount || null, (t.kind === 'withdrawal' && bankCode) || null, id,
       );
       this.#status(id, 'pending_user_transfer_start');
       return this.transfer(id)!;

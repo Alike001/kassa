@@ -143,7 +143,7 @@ ${steps.map(([id, title, text, label, solves], i) => `<section class="entry${i ?
 <section class="panel" role="tabpanel" id="p-own" aria-labelledby="tab-own" hidden>
 <h2 id="own">Bring the wallet you already use.</h2>
 <p class="sub">Any Stellar wallet, through Stellar Wallets Kit. Switch it to <b>testnet</b> first; Albedo needs no install. Your wallet signs each step and pays a fraction of a cent in test XLM, which the desk gives a new account.</p>
-<div class="wallets">${['varial', 'xbull', 'lobstr', 'albedo', 'hana', 'rabet'].map((w) => `<img src="/marks/${w}.png" alt="${w}" title="${w}" width="28" height="28">`).join('')}<small>Some of the wallets that work. You don't need any installed: Albedo opens in a tab.</small></div>
+<div class="wallets">${['varial', 'xbull', 'lobstr', 'albedo', 'hana', 'rabet'].map((w) => `<img src="/marks/${w}.png" alt="${w}" title="${w}" width="28" height="28">`).join('')}<small>Some of the wallets that work. You don't need any installed: Albedo opens in a tab. If a wallet you have still says Install, close the list and open it again once the page has loaded.</small></div>
 <div class="diy">
 <div class="steps">
 <section class="entry now" id="w1"><div class="no">1</div><div><h3>Connect your wallet</h3><p>Pick your wallet. Kassa only sees your public address.</p><div class="result" id="w1-result"></div></div><div class="act"><button class="go" id="w1-go">Connect</button></div></section>
@@ -400,7 +400,8 @@ function step(n, run) {
 step(1, async (say) => {
   say('Loading Stellar Wallets Kit…');
   const { StellarWalletsKit, Networks, defaultModules } = await import('/demo/swk.js');
-  StellarWalletsKit.init({ modules: defaultModules(), network: Networks.TESTNET });
+  // MetaMask's Stellar support knows only mainnet (it answers "Unknown network passphrase" on testnet), so it is left out here.
+  StellarWalletsKit.init({ modules: defaultModules().filter((m) => m.productName !== 'MetaMask'), network: Networks.TESTNET });
   kit = StellarWalletsKit;
   say('Pick your wallet…');
   ({ address } = await kit.authModal());

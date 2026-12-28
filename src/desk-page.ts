@@ -6,6 +6,15 @@ import { CHIP_JS, FONTS, NAV, PAPER } from './paper.ts';
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Other practice desks to switch to, from KASSA_DESKS="Nigeria=https://…,Kenya=https://…". */
+function deskSwitch(config: Config): string {
+  const desks = (process.env.KASSA_DESKS ?? '').split(',').map((d) => d.split('=')).filter((d): d is [string, string] => d.length === 2 && /^https?:\/\//.test(d[1]!));
+  if (desks.length < 2) return '';
+  const here = new URL(config.url).origin;
+  return `<nav class="desks" aria-label="Practice desks">${desks.map(([name, url]) => new URL(url).origin === here
+    ? `<span aria-current="page">${escape(name)}</span>` : `<a href="${escape(url)}/desk/practice">${escape(name)}</a>`).join('')}</nav>`;
+}
+
 export function deskPage(config: Config, practice: boolean): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -34,6 +43,7 @@ td.n{text-align:right}.st{color:var(--refused);font-weight:600}.st.ok{color:var(
 .login{margin-top:28px;display:flex;gap:10px;flex-wrap:wrap}.login input{font:16px 'Geist Mono',monospace;padding:11px 14px;border:1px solid var(--line-2);border-radius:10px;background:var(--card);color:var(--ink);min-width:280px}
 #say{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);font:14px 'Geist Mono',monospace;padding:10px 16px;border-radius:10px;display:none;max-width:90vw}
 .practice{margin-top:14px;background:color-mix(in srgb,var(--stellar) 10%,var(--card));border:1px solid color-mix(in srgb,#e9be00 45%,var(--line));border-radius:12px;padding:14px 18px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:15px}
+.desks{display:inline-flex;gap:4px;padding:4px;margin-bottom:16px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:14px}.desks a,.desks span{padding:6px 14px;border-radius:99px;text-decoration:none;color:var(--ink-2)}.desks span{background:var(--ink);color:var(--paper);font-weight:600}
 .practice button{background:var(--stellar);border-color:var(--stellar);color:#0e0f0c}
 @media(max-width:700px){.page{padding:26px 18px 60px}.row{grid-template-columns:1fr auto}.row .what{grid-column:1/-1;grid-row:2}
 table .hide{display:none}table{font-size:12.5px}td{white-space:nowrap;padding-right:8px}td.st{white-space:normal}.bt{min-width:0;flex:1 1 40%}.bt b{font-size:16px}.books .sum i{display:none}.login input{min-width:0;flex:1}}
@@ -51,7 +61,7 @@ table .hide{display:none}table{font-size:12.5px}td{white-space:nowrap;padding-ri
 .activity .legend .r{margin-left:auto}
 @media(max-width:560px){.activity .stats{grid-template-columns:1fr 1fr}}
 </style></head><body>${NAV}<main class="page">
-<div class="kicker">${escape(config.name)} · operator desk</div>
+${deskSwitch(config)}<div class="kicker">${escape(config.name)} · operator desk</div>
 <h1>The desk</h1>
 <p class="hint">Everything that needs a person. The rest Kassa does by itself.</p>
 <form class="login" id="login" hidden><input id="key" type="password" placeholder="Desk key (from secrets.json)" autocomplete="current-password"><button>Open the desk</button></form>

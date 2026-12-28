@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { sign } from './bank.ts';
 import { HttpError, serve } from './http.ts';
+import { bankName, fiatOf } from './money-marks.ts';
 
 // Made-up account holders for the practice bank's name enquiry. Every valid number gets one, always the same.
 const NAMES: Record<'NGN' | 'KES', [string[], string[]]> = {
@@ -11,16 +12,16 @@ const NAMES: Record<'NGN' | 'KES', [string[], string[]]> = {
   KES: [['Wanjiru', 'Otieno', 'Achieng', 'Kamau', 'Amina', 'Kiprop', 'Njeri', 'Omondi', 'Chebet', 'Hassan', 'Wambui', 'Mutua'], ['Mwangi', 'Odhiambo', 'Njoroge', 'Kariuki', 'Onyango', 'Kiplagat', 'Wekesa', 'Ochieng', 'Omar', 'Kimani']],
 };
 /** Practice name enquiry: a 10-digit bank account (Nigeria) or an 07/01 phone number (M-Pesa). */
-export function practiceHolder(account: string, fiat: string): { name: string; bank: string } | undefined {
-  const digits = account.replace(/\D/g, '');
-  const valid = fiat === 'KES' ? /^(?:254|0)?[17]\d{8}$/.test(digits) : /^\d{10}$/.test(digits);
-  if (!valid) return undefined;
-  // One M-Pesa number, whether written 07…, 7… or 2547…: the last nine digits.
-  const key = fiat === 'KES' ? digits.slice(-9) : digits;
+export function practiceHolder(account: string, fiat: string, bank?: string): { name: string; bank: string; practice: true } | undefined {
+  const key = fiatOf(fiat).account(account);
+  if (!key) return undefined;
+  // A Nigerian account number belongs to one bank, so the bank is part of who holds it.
+  const at = fiat === 'KES' ? 'M-Pesa' : bankName(bank);
+  if (fiat !== 'KES' && bank && !at) return undefined;
   let h = 0;
-  for (const d of key) h = (h * 31 + d.charCodeAt(0)) >>> 0;
+  for (const d of `${bank ?? ''}${key}`) h = (h * 31 + d.charCodeAt(0)) >>> 0;
   const [first, last] = NAMES[fiat === 'KES' ? 'KES' : 'NGN'];
-  return { name: `${first[h % first.length]!} ${last[(h >>> 8) % last.length]!}`, bank: fiat === 'KES' ? 'M-Pesa (practice)' : 'Practice Bank' };
+  return { name: `${first[h % first.length]!} ${last[(h >>> 8) % last.length]!}`, bank: at ?? 'Practice Bank', practice: true };
 }
 
 export async function startFakeBank(port: number, file: string, noticeUrl: string, secret: string, fiat = 'NGN') {
@@ -41,7 +42,7 @@ export async function startFakeBank(port: number, file: string, noticeUrl: strin
   const timer = setInterval(() => void deliver(), 1_000);
 
   const server = await serve(port, async ({ method, path, query, body }) => {
-    const holder = method === 'GET' && /^\/accounts\/[^/]+$/.test(path) ? practiceHolder(decodeURIComponent(path.slice(10)), fiat) : null;
+    const holder = method === 'GET' && /^\/accounts\/[^/]+$/.test(path) ? practiceHolder(decodeURIComponent(path.slice(10)), fiat, query.bank) : null;
     if (holder !== null) {
       if (!holder) throw new HttpError(404, 'no such account');
       return { body: holder };

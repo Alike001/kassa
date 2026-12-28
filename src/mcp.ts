@@ -117,14 +117,14 @@ export class Agent {
     {
       name: 'kassa_cash_out',
       description: 'Cash out `amount` tokens (1 to 500 per cash-out) from the agent wallet to the bank account `bank_account`. Refused above the daily limit. Kassa pays the network fee. Waits until the bank is paid and returns the transfer with its Stellar transaction.',
-      inputSchema: { type: 'object', properties: { amount: str('tokens, e.g. "5"'), bank_account: str('the bank account number to pay') }, required: ['amount', 'bank_account'] },
-      run: async ({ amount, bank_account }) => {
+      inputSchema: { type: 'object', properties: { amount: str('tokens, e.g. "5"'), bank_account: str('the bank account number to pay (Nigeria: 10 digits)'), bank: str('optional: the Nigerian bank code, e.g. "058" for GTBank') }, required: ['amount', 'bank_account'] },
+      run: async ({ amount, bank_account, bank }) => {
         const n = Number(amount);
         if (!(n > 0)) throw new Error('amount must be a positive number');
         const left = this.#limit - this.#spentToday();
         if (n > left) throw new Error(`refused: that is over the agent's daily limit (${left} of ${this.#limit} left in the last 24 hours)`);
         const kassa = await this.#desk();
-        const t = await kassa.cashOut({ amount: amount!, bankAccount: bank_account! });
+        const t = await kassa.cashOut({ amount: amount!, bankAccount: bank_account!, ...(bank && { bank }) });
         this.#state.spent.push({ at: new Date().toISOString(), amount: n, id: t.id });
         this.#save();
         const { hash } = await kassa.pay(t);
@@ -195,6 +195,19 @@ export async function answer(agent: Agent, msg: Message, desk = DESK, limit = LI
 /** Serves the tools over stdio, one JSON-RPC message per line. */
 export function serveMcp() {
   const agent = new Agent({ persist: true });
+  // Started by hand in a terminal rather than by an agent: say what it is waiting for (on stderr, so the protocol stays clean).
+  if (process.stdin.isTTY) {
+    const desk = process.env.KASSA_DESK ?? 'https://kassa.iamalikex.tech';
+    process.stderr.write(`Kassa's agent tools are running and waiting for an AI agent to talk to them (MCP over stdio).
+Nothing more happens here: add them to your agent instead. For Claude Desktop, Cursor or any MCP client:
+
+  { "mcpServers": { "kassa": { "command": "npx", "args": ["-y", "kassa-kit", "mcp"], "env": { "KASSA_DESK": "${desk}" } } } }
+
+Or with Claude Code:  claude mcp add kassa -e KASSA_DESK=${desk} -- npx -y kassa-kit mcp
+Or try it in the browser, no install: https://kassa.iamalikex.tech/#agent
+Press Ctrl+C to stop.
+`);
+  }
   createInterface({ input: process.stdin }).on('line', async (line) => {
     if (!line.trim()) return;
     let msg: Message;

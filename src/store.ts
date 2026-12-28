@@ -67,6 +67,7 @@ const TRANSFER_COLUMNS = {
   mode: "text not null default 'kassa'",
   in_asset: 'text', out_asset: 'text', fee_asset: 'text', expected: 'text',
   external_id: 'text', memo: 'text', received_at: 'text', funds_received: 'integer not null default 0',
+  bank_code: 'text',
 };
 
 export interface Transfer {
@@ -96,6 +97,8 @@ export interface Transfer {
   memo: string | null;
   received_at: string | null;
   funds_received: number;
+  /** The payee's bank, when the currency has several (a Nigerian bank code). */
+  bank_code: string | null;
 }
 export interface Payout {
   id: string;

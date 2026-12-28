@@ -28,6 +28,8 @@ export interface CashOutProps {
   radius?: number;
   defaultAmount?: string;
   defaultBankAccount?: string;
+  /** The payee's bank code, where the desk's currency has several banks (Nigeria). The customer can change it. */
+  defaultBank?: string;
   /** true: Kassa's relay pays the network fee (the wallet signs one authorization). false: a plain payment. */
   relay?: boolean;
   onPaid?: (t: Transfer) => void;
@@ -64,6 +66,7 @@ const CSS = `
 .kw-gap{height:6px}
 .kw-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--kw-mute);margin:10px 2px 14px}
 .kw-field{display:block;font-size:12px;color:var(--kw-mute);margin-bottom:14px}
+.kw-in.kw-sel{appearance:auto;cursor:pointer;font-family:inherit}
 .kw-holder{display:block;margin-top:6px;font-size:12.5px;color:var(--kw-mute)}.kw-holder b{color:var(--kw-ink,inherit);font-weight:600}.kw-holder.kw-bad{color:#d9483b}
 .kw-in{all:unset;box-sizing:border-box;display:block;width:100%;margin-top:6px;border:1px solid var(--kw-line);border-radius:calc(var(--kw-r) - 6px);padding:10px 12px;font:15px/1.3 ui-monospace,monospace;color:var(--kw-ink);background:var(--kw-bg)}
 .kw-in:focus,.kw-amt:focus-visible{outline:2px solid var(--kw-accent);outline-offset:1px}
@@ -167,17 +170,20 @@ export function CashOut(props: CashOutProps): ReactElement {
   const bank = payee ?? props.defaultBankAccount ?? f.payee.example;
   const cash = (v?: string | number) => `${f.symbol}${money(v, f.locale)}`;
   // Name enquiry: who holds the account the desk will pay, so a wrong digit shows before any money moves.
-  const [holder, setHolder] = useState<{ name: string; bank: string } | null>();
+  const [bankCode, setBankCode] = useState(props.defaultBank ?? (practice ? '058' : ''));
+  const payeeOk = Boolean(f.account(bank)) && (!f.banks || Boolean(bankCode));
+  const [holder, setHolder] = useState<{ name: string; bank: string; practice?: boolean } | null>();
+  const payeeText = holder ? `${holder.name}, ${holder.bank} ${bank}` : `${f.payee.short} ${bank}`;
   useEffect(() => {
-    if (dir !== 'out' || !kassa || bank.length < 10) { setHolder(undefined); return; }
+    if (dir !== 'out' || !kassa || !payeeOk) { setHolder(undefined); return; }
     let live = true;
     const t = setTimeout(() => {
-      fetch(`${desk.replace(/\/$/, '')}/payee?account=${bank}`)
+      fetch(`${desk.replace(/\/$/, '')}/payee?account=${bank}${f.banks ? `&bank=${bankCode}` : ''}`)
         .then(async (r) => { if (live) setHolder(r.ok ? await r.json() : r.status === 404 ? null : undefined); })
         .catch(() => { if (live) setHolder(undefined); });
     }, 300);
     return () => { live = false; clearTimeout(t); };
-  }, [bank, dir, kassa, desk]);
+  }, [bank, bankCode, payeeOk, dir, kassa, desk]);
   useEffect(() => {
     if (typed || !rate) return;
     const worth = 10 * Number(rate);
@@ -269,13 +275,13 @@ export function CashOut(props: CashOutProps): ReactElement {
       set(i, { state: 'done', detail: `Signed in as ${short(wallet.address)}` });
       i++;
       set(i, { state: 'now', detail: relay ? 'Approve one transfer; Kassa pays the fee' : 'Approve the payment in the wallet' });
-      const t = await kassa.cashOut({ amount, bankAccount: bank });
+      const t = await kassa.cashOut({ amount, bankAccount: bank, ...(f.banks && { bank: bankCode }) });
       const { hash } = await kassa.pay(t, { relay });
       set(i, { state: 'done', detail: txLink(hash) });
       i++;
       set(i, { state: 'now', detail: 'Watching the transfer…' });
       const done = await kassa.wait(t.id, 'completed', { seconds: 240, onChange: (x) => set(i, { detail: SAYS[x.status] ?? x.message ?? x.status }) });
-      set(i, { state: 'done', detail: `${cash(done.amountOut)} to ${f.payee.short} ${bank}` });
+      set(i, { state: 'done', detail: `${cash(done.amountOut)} to ${payeeText}` });
       setReceipt(done);
       setStage('done');
       onPaid?.(done);
@@ -308,7 +314,7 @@ export function CashOut(props: CashOutProps): ReactElement {
       ? `${limits.min} to ${limits.max} ${code}`
       : r > 0 ? `${cash(Math.ceil(limits.min * r * 1.02))} to ${cash(Math.floor(limits.max * r))}` : `${limits.min} to ${limits.max} ${code} worth`);
     const outside = !!limits && Number(amount) > 0 && Number.isFinite(tokens) && (tokens < limits.min || tokens > limits.max);
-    const ok = Number(amount) > 0 && !!quote && !outside && (dir === 'in' || (/^\d{6,20}$/.test(bank) && holder !== null));
+    const ok = Number(amount) > 0 && !!quote && !outside && (dir === 'in' || (payeeOk && holder !== null));
     const got = dir === 'out' ? cash(quote?.buy) : `${money(quote?.buy)} ${code}`;
     const input = h('input', { className: 'kw-amt', value: amount, inputMode: 'decimal', 'aria-label': `Amount in ${dir === 'out' ? code || 'tokens' : f.code}`, onChange: (e: { target: { value: string } }) => { setTyped(true); setAmount(e.target.value.replace(/[^\d.]/g, '')); } });
     body = h('div', null,
@@ -324,11 +330,18 @@ export function CashOut(props: CashOutProps): ReactElement {
           dir === 'out' ? fiatPill : tokenPill)),
       h('div', { className: 'kw-meta' }, h('span', null, rate ? `1 ${code} = ${cash(rate)}` : sk(120)), h('span', null, quote ? `fee ${quote.fee} ${dir === 'out' ? code : f.code}` : '')),
       outside ? h('p', { className: 'kw-err', role: 'alert' }, `This desk takes ${range} per transfer.`) : null,
+      dir === 'out' && f.banks
+        ? h('label', { className: 'kw-field' }, 'Bank',
+          h('select', { className: 'kw-in kw-sel', value: bankCode, onChange: (e: { target: { value: string } }) => setBankCode(e.target.value) },
+            h('option', { value: '' }, 'Pick the bank'), ...f.banks.map(([code, name]) => h('option', { key: code, value: code }, name))))
+        : null,
       dir === 'out'
         ? h('label', { className: 'kw-field' }, f.payee.label,
-          h('input', { className: 'kw-in', value: bank, inputMode: 'numeric', placeholder: f.payee.placeholder, onChange: (e: { target: { value: string } }) => setPayee(e.target.value.replace(/\D/g, '')) }),
-          holder ? h('span', { className: 'kw-holder' }, 'Pays ', h('b', null, holder.name), ` · ${holder.bank}`)
-            : holder === null ? h('span', { className: 'kw-holder kw-bad' }, 'No account with that number.') : null)
+          h('input', { className: 'kw-in', value: bank, inputMode: 'numeric', maxLength: f.banks ? 10 : 13, placeholder: f.payee.placeholder, onChange: (e: { target: { value: string } }) => setPayee(e.target.value.replace(/\D/g, '')) }),
+          holder ? h('span', { className: 'kw-holder' }, 'Pays ', h('b', null, holder.name), ` · ${holder.bank}${holder.practice ? ' (practice name)' : ''}`)
+            : holder === null ? h('span', { className: 'kw-holder kw-bad' }, f.banks ? 'No account with that number at this bank.' : 'No M-Pesa account with that number.')
+            : bank.length >= (f.banks ? 10 : 9) && !f.account(bank) ? h('span', { className: 'kw-holder kw-bad' }, f.accountRule)
+            : f.banks && !bankCode && bank.length === 10 ? h('span', { className: 'kw-holder kw-bad' }, 'Pick the bank first.') : null)
         : h('p', { className: 'kw-note' }, practice ? `The practice bank pays the desk; ${code} lands in the practice wallet.` : `The desk shows its bank details and a reference; ${code} lands in your wallet when the transfer arrives.`),
       !ready
         ? h('button', { className: 'kw-btn', disabled: true }, 'Connecting to the desk…')
@@ -339,7 +352,7 @@ export function CashOut(props: CashOutProps): ReactElement {
     body = h('div', null,
       h('div', { className: 'kw-rc' }, h('div', { className: 'kw-check' }, '✓'),
         h('div', { className: 'kw-big' }, dir === 'out' ? cash(receipt.amountOut) : `${money(receipt.amountOut)} ${code}`),
-        h('div', { style: { color: 'var(--kw-mute)', fontSize: 13 } }, dir === 'out' ? `paid to ${f.payee.short} ${bank} for ${receipt.amountIn} ${code}` : `in the wallet, for ${cash(receipt.amountIn)} from ${f.payee.from}`)),
+        h('div', { style: { color: 'var(--kw-mute)', fontSize: 13 } }, dir === 'out' ? `paid to ${payeeText} for ${receipt.amountIn} ${code}` : `in the wallet, for ${cash(receipt.amountIn)} from ${f.payee.from}`)),
       h(StepList, { steps }),
       h('button', { className: 'kw-btn', onClick: () => setStage('form') }, dir === 'out' ? 'Cash out again' : 'Cash in again'),
       receipt.stellarTx && kassa ? h('a', { className: 'kw-ghost', href: kassa.receipt(receipt.stellarTx), target: '_blank', rel: 'noreferrer' }, 'Open the receipt ↗') : null);

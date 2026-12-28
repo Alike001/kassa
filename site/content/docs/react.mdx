@@ -82,7 +82,7 @@ Or use the ready-made button:
 | `useKassa(deskUrl)` | `{ kassa, error, loading }`: the desk, read from its stellar.toml |
 | `useRate(kassa, { refreshMs })` | `{ rate }`: fiat per token, as the desk's price guard checked it |
 | `useQuote(kassa, amount, { debounceMs, direction })` | `{ quote: { sell, buy, price, fee } }`; `direction: 'in'` prices a cash-in |
-| `useCashOut(kassa, wallet)` | `{ cashOut({ amount, bankAccount, relay?, customer? }), step, transfer, hash, error, busy }` |
+| `useCashOut(kassa, wallet)` | `{ cashOut({ amount, bankAccount, bank?, relay?, customer? }), step, transfer, hash, error, busy }` |
 | `useTransfer(kassa, id)` | `{ transfer }`, followed until it ends |
 
 `step` moves `idle → signing-in → opening → paying → bank-paying → paid` (or `failed`). The hooks work with any SEP-24 anchor that Kassa's client can talk to, not only Kassa desks.

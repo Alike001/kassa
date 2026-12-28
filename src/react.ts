@@ -87,7 +87,7 @@ export function useCashOut(kassa: Kassa | undefined, wallet: Wallet | undefined)
   const [error, setError] = useState<Error>();
   const signedIn = useRef<string | undefined>(undefined);
 
-  const cashOut = useCallback(async ({ amount, bankAccount, relay = true, customer }: { amount: string; bankAccount: string; relay?: boolean; customer?: { first_name: string; last_name: string; email_address: string } }) => {
+  const cashOut = useCallback(async ({ amount, bankAccount, bank, relay = true, customer }: { amount: string; bankAccount: string; bank?: string; relay?: boolean; customer?: { first_name: string; last_name: string; email_address: string } }) => {
     if (!kassa || !wallet) throw new Error('connect to a desk and a wallet first');
     setError(undefined); setHash(undefined); setTransfer(undefined);
     try {
@@ -98,7 +98,7 @@ export function useCashOut(kassa: Kassa | undefined, wallet: Wallet | undefined)
         signedIn.current = wallet.address;
       }
       setStep('opening');
-      const t = await kassa.cashOut({ amount, bankAccount });
+      const t = await kassa.cashOut({ amount, bankAccount, bank });
       setTransfer(t);
       setStep('paying');
       const paid = await kassa.pay(t, { relay });

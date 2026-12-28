@@ -28,7 +28,7 @@ const TRY: Item[] = [
   ['/#agent', 'bot', 'Agent playground', 'Type a sentence; an AI agent pays a bank account within its limit.'],
   ['/rob', 'lock', 'Rob the desk', 'A practice vault with its real key published. Try to empty it.'],
   ['/?desk=ke', 'bank', 'Kenya desk', 'The same kit paying shillings to an M-Pesa number.'],
-  ['/desk/practice', 'desk', 'Operator desk', 'What an anchor’s staff sees: books, approvals, alarms.'],
+  ['/desk/practice', 'desk', 'Operator desk', 'What an anchor’s staff sees, for Nigeria or Kenya: books, approvals, alarms.'],
   [`${usdcDesk}/demo/cctp`, 'chain', 'USDC from another chain', 'Circle CCTP from Arc, Base or Ethereum to a bank.'],
 ];
 const BUILD: Item[] = [

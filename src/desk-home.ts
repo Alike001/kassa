@@ -15,6 +15,9 @@ export function deskHomePage(config: Config, rate: string, tryUrl?: string, rece
   const shown = quoting ? `${f.symbol}${Number(rate).toLocaleString(f.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—';
   const payTo = f.code === 'KES' ? 'an M-Pesa number' : 'a bank account';
   const where = f.code === 'KES' ? 'M-Pesa' : 'a bank';
+  // "Kassa Kenya practice desk" reads as "Kenya practice desk"; a bare "Kassa practice desk" keeps its name.
+  const stripped = config.name.replace(/^Kassa /, '');
+  const title = /^[a-z]/.test(stripped) ? config.name : stripped;
   const cash = (v: string) => `${f.symbol}${Number(v).toLocaleString(f.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const tokens = (v: string) => `${Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${esc(config.token.code)}`;
   const ago = (iso: string) => {
@@ -55,7 +58,7 @@ ul.recent .t{font:12px 'Geist Mono',monospace;color:var(--muted)}
 @media (max-width:640px){.rate{grid-template-columns:1fr}.rate div{border-left:0;border-top:1px solid var(--line)}.rate div:first-child{border-top:0}}
 </style></head><body>${NAV}<main class="page">
 <div class="kick"><i></i>A Kassa desk · Stellar testnet</div>
-<h1>${f.flag}${esc(config.name.replace(/^Kassa /, ''))}</h1>
+<h1>${f.flag}${esc(title)}</h1>
 <p class="lead">This desk turns ${esc(config.token.code)}, a test dollar on Stellar, into ${f.code === 'KES' ? 'Kenyan shillings' : esc(f.code)} paid to ${payTo}, and ${f.code === 'KES' ? 'M-Pesa money' : 'bank money'} back into ${esc(config.token.code)}. It is a real Kassa server on Stellar testnet; only the ${where === 'M-Pesa' ? 'M-Pesa' : 'bank'} side is simulated. Customers use it from a wallet or an app; try it with the button below.</p>
 <dl class="rate">
 <div><dt>Rate now</dt><dd>${shown} <small style="font-size:13px;color:var(--muted);font-weight:500">/ ${esc(config.token.code)}</small></dd></div>

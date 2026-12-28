@@ -5,7 +5,7 @@
 import * as S from '@stellar/stellar-sdk';
 import type { Config } from './config.ts';
 import { format } from './money.ts';
-import { fiatOf } from './money-marks.ts';
+import { bankName, fiatOf } from './money-marks.ts';
 import { layout } from './pages.ts';
 import type { Store, Transfer } from './store.ts';
 
@@ -50,7 +50,7 @@ async function read(hash: string): Promise<Found | 'missing' | 'unreachable'> {
 export const explorers = (hash: string) => [
   ['Stellar’s own record (Horizon)', `${HORIZON}/transactions/${hash}`],
   ['stellar.expert', `https://stellar.expert/explorer/testnet/tx/${hash}`],
-  ['StellarChain', `https://testnet.stellarchain.io/transactions/${hash}`],
+  ['Stellar Index', `https://testnet.stellarindex.io/transactions/${hash}/`],
 ] as const;
 
 /** A contract call's arguments, readable: addresses shortened, amounts in tokens. */
@@ -66,13 +66,17 @@ function argument(p: { value: string; type: string }, name: (id: string) => stri
   }
 }
 
+type Lookup = (account: string, bank?: string) => Promise<{ name: string; bank: string; practice?: boolean } | undefined>;
+
 export class Receipts {
   readonly #config: Config;
   readonly #store: Store;
   readonly #names: Map<string, string>;
-  constructor(config: Config, store: Store) {
+  readonly #lookup: Lookup;
+  constructor(config: Config, store: Store, lookup: Lookup = async () => undefined) {
     this.#config = config;
     this.#store = store;
+    this.#lookup = lookup;
     this.#names = new Map([
       [config.till, 'this desk’s till'],
       [config.vault, 'this desk’s vault'],
@@ -86,14 +90,21 @@ export class Receipts {
     return `${this.#config.url}/tx/${hash}`;
   }
 
-  #name(id: string) {
-    const known = this.#names.get(id);
+  #name(id: string, t?: Transfer) {
+    let known = this.#names.get(id);
+    if (!known && id.startsWith('M')) {
+      try {
+        const m = S.MuxedAccount.fromAddress(id, '0');
+        if (m.baseAccount().accountId() === this.#config.till) known = `this desk’s till, marked for transfer #${m.id()}`;
+      } catch { /* not a muxed address */ }
+    }
+    if (!known && t && (id === t.account || id === t.owner.split(':')[0])) known = 'the customer’s wallet';
     return known ? `${known} <code title="${escape(id)}">${short(id)}</code>` : `<code title="${escape(id)}">${short(id)}</code>`;
   }
 
   /** What the transaction moved or did, one line each. */
-  #lines(ops: HorizonOp[]): string[] {
-    const name = (id: string) => this.#name(id);
+  #lines(ops: HorizonOp[], t?: Transfer): string[] {
+    const name = (id: string) => this.#name(id, t);
     const lines: string[] = [];
     for (const op of ops) {
       const asset = op.asset_type === 'native' ? 'XLM' : op.asset_code ?? '';
@@ -119,21 +130,40 @@ export class Receipts {
   }
 
   /** What the transfer was for, in the customer's words, when this desk knows the transaction. */
-  #purpose(t: Transfer): string {
+  async #purpose(t: Transfer): Promise<string> {
     const fiat = fiatOf(this.#config.fiat.code);
     const money = (units: string | null, code: string) => (units ? `${Number(format(BigInt(units))).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 7 })} ${code}` : '-');
     const fiatMoney = (units: string | null) => (units ? `${fiat.symbol}${Number(format(BigInt(units))).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-');
     const cashOut = t.kind === 'withdrawal';
-    const where = t.bank_account ? `${fiat.payee.short} ••••${escape(t.bank_account.slice(-4))}` : fiat.payee.to;
+    const holder = t.bank_account ? await this.#lookup(t.bank_account, t.bank_code ?? undefined).catch(() => undefined) : undefined;
+    const at = holder?.bank ?? bankName(t.bank_code) ?? fiat.payee.short;
+    const where = t.bank_account
+      ? `${holder ? `${escape(holder.name)}, ` : ''}${escape(at)} ••••${escape(t.bank_account.slice(-4))}`
+      : fiat.payee.to;
     const done = t.status === 'completed';
     const headline = cashOut
       ? `${fiatMoney(t.amount_out)} ${done ? 'paid' : 'to be paid'} to ${where}`
       : `${money(t.amount_out, this.#config.token.code)} ${done ? 'sent' : 'to be sent'} to the wallet`;
     const detail = cashOut
       ? `for ${money(t.amount_in, this.#config.token.code)} sent on Stellar${t.fee ? `, fee ${money(t.fee, this.#config.token.code)}` : ''}`
-      : `for ${fiatMoney(t.amount_in)} paid in from ${fiat.payee.from}${t.fee ? `, fee ${money(t.fee, this.#config.token.code)}` : ''}`;
+      : `for ${fiatMoney(t.amount_in)} paid in from ${fiat.payee.from}${t.fee ? `, fee ${fiatMoney(t.fee)}` : ''}`;
+    // The rate this transfer got, and how long it took from start to paid.
+    const tokens = Number(format(BigInt((cashOut ? t.amount_in : t.amount_out) ?? '0')));
+    const cashUnits = Number(format(BigInt((cashOut ? t.amount_out : t.amount_in) ?? '0')));
+    const feeTokens = t.fee ? Number(format(BigInt(t.fee))) : 0;
+    const rate = cashOut ? cashUnits / (tokens - feeTokens) : (cashUnits - feeTokens) / tokens;
+    const took = t.completed ? Math.round((Date.parse(t.completed) - Date.parse(t.started)) / 1000) : undefined;
+    const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'UTC' });
+    const steps = [
+      ['Opened', t.started],
+      [cashOut ? `${this.#config.token.code} arrived on Stellar` : `${fiat.code} arrived from ${fiat.payee.from}`, t.received_at],
+      [cashOut ? `${fiat.payee.from === 'M-Pesa' ? 'M-Pesa' : 'The bank'} paid` : `${this.#config.token.code} sent to the wallet`, t.completed],
+    ].filter((step): step is [string, string] => Boolean(step[1]));
     return `<div class="purpose"><span class="lab">${cashOut ? 'Cash-out' : 'Cash-in'} #${t.n} · ${escape(t.status === 'completed' ? 'completed' : t.status.replaceAll('_', ' '))}</span>
-<b>${headline}</b><small>${detail}</small></div>`;
+<b>${headline}</b><small>${detail}</small>
+${Number.isFinite(rate) && rate > 0 ? `<small>Rate: 1 ${this.#config.token.code} = ${fiat.symbol}${rate.toLocaleString('en-US', { maximumFractionDigits: 2 })}${took !== undefined ? ` · took ${took < 120 ? `${took} s` : `${Math.round(took / 60)} min`} from start to paid` : ''}</small>` : ''}
+${holder?.practice ? `<small>${escape(holder.name)} is the practice bank's made-up holder for this number. A real desk shows the name the bank has on file.</small>` : ''}
+${steps.length > 1 ? `<ol class="steps">${steps.map(([label, at]) => `<li><span>${escape(label)}</span><time>${time(at)} UTC</time></li>`).join('')}</ol>` : ''}</div>`;
   }
 
   async page(hash: string): Promise<{ status: number; body: string }> {
@@ -155,11 +185,11 @@ export class Receipts {
     const fee = Number(tx.fee_charged) / 1e7;
     const payer = tx.fee_account ?? tx.source_account;
     const when = new Date(tx.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' }) + ' UTC';
-    const lines = this.#lines(ops);
+    const lines = this.#lines(ops, transfer);
     const body = `${STYLE}
 <div class="status ${tx.successful ? 'good' : 'bad'}"><span class="lab">On Stellar</span><b>${tx.successful ? 'Confirmed' : 'Refused by the network'}</b></div>
 ${!tx.successful ? '<p class="note">The network ran this transaction and refused it, so nothing in it moved. On the robbery page that is the point: the attack was stopped on chain.</p>' : ''}
-${transfer ? this.#purpose(transfer) : ''}
+${transfer ? await this.#purpose(transfer) : ''}
 <dl>
 ${lines.length ? `<div><dt>${tx.successful ? 'What it did' : 'What it tried'}</dt><dd><ul class="did">${lines.map((l) => `<li>${l}</li>`).join('')}</ul></dd></div>` : ''}
 <div><dt>When</dt><dd>${when} · ledger ${tx.ledger.toLocaleString('en-US')}</dd></div>
@@ -175,6 +205,7 @@ ${others}
 
 const STYLE = `<style>
 .purpose{margin:18px 0 4px;padding:16px 18px;border-radius:14px;background:var(--paper-2)}.purpose b{display:block;margin-top:6px;font:700 22px/1.25 Geist,system-ui,sans-serif;letter-spacing:-.02em}.purpose small{display:block;margin-top:4px;font-size:13.5px;color:var(--muted)}
+.steps{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--line);display:grid;gap:6px;font-size:13.5px}.steps li{display:flex;justify-content:space-between;gap:12px;padding-left:16px;position:relative}.steps li::before{content:'';position:absolute;left:0;top:.5em;width:7px;height:7px;border-radius:9px;background:var(--paid)}.steps time{font:12.5px 'Geist Mono',monospace;color:var(--muted)}
 .sheet dl{margin-top:18px}.did{margin:0;padding:0 0 0 18px;font-size:14px;line-height:1.6}.did code,dd code{font:13px 'Geist Mono',monospace}
 dd.hash{display:flex;gap:8px;align-items:center}dd.hash code{flex:1;min-width:0;overflow-wrap:anywhere;padding:10px 12px;border-radius:10px;background:var(--paper-2);border:1px solid var(--line)}
 p.hash code{display:block;margin-top:6px;overflow-wrap:anywhere;font:13px 'Geist Mono',monospace}

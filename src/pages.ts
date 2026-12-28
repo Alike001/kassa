@@ -41,7 +41,8 @@ form.cf .swap{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0 0 
 .pill svg,.pill .tcoin{width:22px;height:22px}.pill svg[viewBox="0 0 3 2"]{width:26px;height:18px}
 .mid{justify-self:center;display:grid;place-items:center;width:32px;height:32px;margin:-10px 0;position:relative;z-index:1;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
 .terms span:last-child{white-space:nowrap}.terms{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--muted);margin:0 2px 18px}
-.payee{margin:-6px 2px 14px;font-size:13.5px;color:var(--muted);min-height:1.2em}.payee.ok{color:var(--paid)}.payee.ok b{color:var(--ink)}.payee.bad{color:var(--refused)}
+.payee{margin:-6px 2px 14px;font-size:13.5px;color:var(--muted);min-height:1.2em}.payee.ok{color:var(--paid)}.payee.ok b{color:var(--ink)}.payee.bad{color:var(--refused)}.payee i{font-style:normal;color:var(--muted)}
+.cf select{width:100%;height:48px;padding:0 12px;margin:6px 0 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);font:500 15px Geist,system-ui,sans-serif}
 fieldset.who{border:1px dashed var(--line-2);border-radius:12px;padding:12px 14px 0;margin:0 0 16px}fieldset.who legend{font:500 11px 'Geist Mono',monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:0 6px}
 .next{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12.5px;color:var(--muted)}
 .next li{display:flex;gap:8px;align-items:flex-start}.next b{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:99px;border:1px solid var(--line-2);font:600 11px 'Geist Mono',monospace;color:var(--ink-2)}
@@ -96,11 +97,11 @@ const fmt=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFracti
 const go=()=>{const v=Number(a.value);if(!r||!(v>0)){o.textContent='—';b.textContent='Continue';return}
 const out=${cashOut ? '(v-v*f)*r' : '(v/r)*(1-f)'};o.textContent=fmt(out,2);b.textContent='Continue · you get '+fmt(out,2)+' ${getCode}'};
 a.addEventListener('input',go);go();
-const ba=document.getElementById('bank_account'),pn=document.getElementById('payee');let seq=0;
-if(ba){const look=async()=>{const n=++seq,v=ba.value.replace(/\D/g,'');if(v.length<10){pn.textContent='';pn.className='payee';return}
+const ba=document.getElementById('bank_account'),bk=document.getElementById('bank_code'),pn=document.getElementById('payee');let seq=0;
+if(ba){const look=async()=>{const n=++seq,v=ba.value.replace(/\D/g,'');if(v.length<9||(bk&&!bk.value)){pn.textContent=bk&&!bk.value&&v.length>=10?'Pick the bank first.':'';pn.className='payee';return}
 pn.textContent='Checking the name on this account…';pn.className='payee';
-try{const r=await fetch('/payee?account='+v);if(n!==seq)return;if(r.ok){const j=await r.json();pn.innerHTML='Pays <b></b> · '+'<span></span>';pn.querySelector('b').textContent=j.name;pn.querySelector('span').textContent=j.bank;pn.className='payee ok'}else{pn.textContent='No account with that number. Check it before you continue.';pn.className='payee bad'}}catch{pn.textContent=''}};
-ba.addEventListener('input',look);look()}})()`;
+try{const r=await fetch('/payee?account='+v+(bk?'&bank='+bk.value:''));if(n!==seq)return;const j=await r.json();if(r.ok){pn.innerHTML='Pays <b></b> · <span></span>'+(j.practice?' <i>(practice name)</i>':'');pn.querySelector('b').textContent=j.name;pn.querySelector('span').textContent=j.bank;pn.className='payee ok'}else{pn.textContent=j.error||'No account with that number.';pn.className='payee bad'}}catch{pn.textContent=''}};
+ba.addEventListener('input',look);if(bk)bk.addEventListener('change',look);look()}})()`;
   return layout(config.name, cashOut ? 'Cash out' : 'Cash in', `
 ${problem ? `<p role="alert"><strong>${escape(problem)}</strong></p>` : ''}
 <form method="post" class="cf"><input type="hidden" name="token" value="${escape(token)}">
@@ -110,7 +111,8 @@ ${problem ? `<p role="alert"><strong>${escape(problem)}</strong></p>` : ''}
 <div class="pane"><span class="lab">You get, about</span><div class="row"><output id="get" for="amount">—</output><span class="pill">${coin(getCode)}${getCode}</span></div></div>
 </div>
 <div class="terms"><span>1 ${config.token.code} = ${escape(twoPlaces(rate))} ${config.fiat.code}${config.rate === 'market' ? ' · checked against two oracles' : ''}</span><span>fee ${config.feePercent}%</span></div>
-${cashOut ? `<label for="bank_account">${fiatOf(config.fiat.code).payee.label}</label><input id="bank_account" name="bank_account" inputmode="numeric" autocomplete="off" placeholder="${fiatOf(config.fiat.code).payee.placeholder}" required><p class="payee" id="payee" aria-live="polite"></p>` : ''}
+${cashOut && fiatOf(config.fiat.code).banks ? `<label for="bank_code">Bank</label><select id="bank_code" name="bank_code" required><option value="">Pick the bank</option>${fiatOf(config.fiat.code).banks!.map(([code, name]) => `<option value="${code}">${name}</option>`).join('')}</select>` : ''}
+${cashOut ? `<label for="bank_account">${fiatOf(config.fiat.code).payee.label}</label><input id="bank_account" name="bank_account" inputmode="numeric" autocomplete="off" ${config.fiat.code === 'NGN' ? 'maxlength="10" pattern="\\d{10}" title="10 digits" ' : ''}placeholder="${fiatOf(config.fiat.code).payee.placeholder}" required><p class="payee" id="payee" aria-live="polite"></p>` : ''}
 ${needsDetails ? `<fieldset class="who"><legend>Your details, once</legend>${field('first_name', 'First name') + field('last_name', 'Last name') + field('email_address', 'Email', 'email')}</fieldset>` : ''}
 <button>Continue</button>
 <ol class="next"><li><b>1</b>${cashOut ? `Send the ${payCode} from your wallet` : 'Pay by bank transfer'}</li><li><b>2</b>The desk checks it on Stellar</li><li><b>3</b>${cashOut ? (config.fiat.code === 'KES' ? 'Your M-Pesa is paid once' : 'Your bank is paid once') : `${getCode} arrive in your wallet`}</li></ol>
@@ -145,7 +147,7 @@ export function transferPage(config: Config, t: Transfer) {
   if (waiting && !cashOut) send = copyRow('Pay by bank transfer with reference', bankReference(t.n));
   if (waiting && cashOut) {
     send = copyRow(`Send exactly ${show(t.amount_in)} ${payCode} to`, S.encodeMuxedAccountToAddress(S.encodeMuxedAccount(config.till, String(t.n))))
-      + `<details class="alt"><summary>Wallet can't send to an M… address?</summary>${copyRow('Send to', config.till)}${copyRow('With memo', String(t.n))}${copyRow('Or, from a contract wallet', S.encodeMuxedContractAddress(config.vault, String(t.n)))}</details>`;
+      + `<details class="alt"><summary>Wallet can't send to an M… address?</summary>${copyRow('Send to', config.till)}${copyRow('With memo', String(t.n))}${copyRow('Or, from a smart-contract wallet (the new W… address; few wallets take it yet)', S.encodeMuxedContractAddress(config.vault, String(t.n)))}</details>`;
   }
   const crossChain = waiting && cashOut && config.token.code === 'USDC' && config.token.issuer === USDC_ISSUER;
   // People holding USDC in MetaMask paste this address there; say first which wallets can use it.

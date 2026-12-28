@@ -61,7 +61,9 @@ await kassa.quote('10');  // { sell: '10', buy: '13809.27', price, fee: '0.1' }
 ## Cash out
 
 ```ts
-const t = await kassa.cashOut({ amount: '10', bankAccount: '0123456789' });
+const t = await kassa.cashOut({ amount: '10', bankAccount: '0123456789', bank: '058' });
+// bank: the Nigerian bank code (058 is GTBank). A Nigerian account number is 10 digits at one bank.
+// Check who holds it first: GET <desk>/payee?account=0123456789&bank=058 answers { name, bank }.
 await kassa.pay(t);                     // through Kassa's relay: the wallet needs no XLM
 await kassa.pay(t, { relay: false });   // or a plain payment from a G… account's own XLM
 const done = await kassa.wait(t.id, 'completed', { onChange: (t) => console.log(t.status) });

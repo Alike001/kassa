@@ -136,7 +136,7 @@ import { Kassa, fromKeypair } from 'kassa-kit/client';
 
 const kassa = await Kassa.connect('https://kassa.iamalikex.tech'); // reads stellar.toml
 await kassa.login(fromKeypair(keypair));                          // SEP-10, or SEP-45 for C… wallets
-const t = await kassa.cashOut({ amount: '10', bankAccount: '0123456789' });
+const t = await kassa.cashOut({ amount: '10', bankAccount: '0123456789', bank: '058' }); // 058: GTBank
 await kassa.pay(t);                                               // relay: Kassa pays the fee
 await kassa.wait(t.id);                                           // completed, bank paid
 ```
