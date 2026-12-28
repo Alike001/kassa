@@ -16,6 +16,8 @@ function deskSwitch(config: Config): string {
 }
 
 export function deskPage(config: Config, practice: boolean): string {
+  // Who pays the customer out: a bank in Nigeria, M-Pesa in Kenya.
+  const payer = config.fiat.code === 'KES' ? 'M-Pesa' : 'bank';
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Operator desk · ${escape(config.name)}</title><meta name="robots" content="noindex">
@@ -74,13 +76,14 @@ ${deskSwitch(config)}<div class="kicker">${escape(config.name)} · operator desk
  ${practice ? '<div class="practice">Practice: make the practice customer send a 150.00 cash-out, so there is something to approve. <button id="big">Send 150.00</button></div>' : ''}
  <h2>Money that arrived wrong</h2><p class="hint">Wrong amount, unknown reference or a closed transfer. Nothing is paid out against it until you decide.</p>
  <div id="held"></div>
- <h2>Payouts not through yet</h2><p class="hint">Kassa keeps retrying these. A bank payout it cannot confirm waits for you, so it is never paid twice.</p>
+ <h2>Payouts not through yet</h2><p class="hint">Kassa keeps retrying these. A${payer === 'M-Pesa' ? 'n M-Pesa' : ' bank'} payout it cannot confirm waits for you, so it is never paid twice.</p>
  <div id="stuck"></div>
  <h2>Latest transfers</h2>
 <div class="tablebox"><table><thead><tr><th>When</th><th>Kind</th><th class="n">Amount</th><th>Status</th><th class="hide">Stellar</th></tr></thead><tbody id="recent"></tbody></table></div>
 </div>
 </main><div id="say"></div>
 <script>
+const PAYER = ${JSON.stringify(payer)}, PAYER_CAP = ${JSON.stringify(payer === 'bank' ? 'Bank' : payer)}, PAYER_TO = ${JSON.stringify(payer === 'bank' ? 'the bank' : 'M-Pesa')};
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const money = (t) => Number(t).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -89,7 +92,7 @@ const when = (iso) => iso ? new Date(iso).toLocaleString([], { month: 'short', d
 ${CHIP_JS}
 const tx = (h) => chip(esc(h ?? ''));
 const KIND = { deposit: 'Cash-in', withdrawal: 'Cash-out' };
-const STATUS = { completed: 'paid', pending_anchor: 'waiting for you', pending_user_transfer_start: 'waiting for the customer', pending_stellar: 'sending on Stellar', pending_external: 'sending to the bank', pending_trust: 'waiting for a trustline', refunded: 'sent back', expired: 'expired', error: 'error' };
+const STATUS = { completed: 'paid', pending_anchor: 'waiting for you', pending_user_transfer_start: 'waiting for the customer', pending_stellar: 'sending on Stellar', pending_external: 'sending to ' + PAYER_TO, pending_trust: 'waiting for a trustline', refunded: 'sent back', expired: 'expired', error: 'error' };
 let key = '';
 function say(text) { $('say').textContent = text; $('say').style.display = 'block'; clearTimeout(say.t); say.t = setTimeout(() => ($('say').style.display = 'none'), 4000); }
 function row(amount, what, sub, button) {
@@ -116,10 +119,10 @@ async function refresh() {
   $('limitHint').textContent = 'Transfers over ' + money(d.autoApproveUpTo) + ' wait here after the money has arrived. Approve, and Kassa pays out.';
   $('waiting').innerHTML = list(d.waiting, (t) => row(t.amount_in, KIND[t.kind] + ', paid in ' + when(t.updated_at), (t.kind === 'deposit' ? 'to ' : 'from ') + esc(short(t.to || t.from)) + ' · transfer ' + esc(t.id.slice(0, 8)),
     '<button data-do="approve" data-id="' + esc(t.id) + '">Approve</button>'), 'Nothing is waiting.');
-  $('held').innerHTML = list(d.held, (h) => row(h.amount, esc(h.reason), 'from ' + esc(short(h.payer)) + ' · ' + (h.source === 'bank' ? 'bank' : 'Stellar') + (h.tx ? ' · ' + tx(h.tx) : '') + (h.state === 'returning' ? ' · being sent back' : ''),
+  $('held').innerHTML = list(d.held, (h) => row(h.amount, esc(h.reason), 'from ' + esc(short(h.payer)) + ' · ' + (h.source === 'bank' ? PAYER : 'Stellar') + (h.tx ? ' · ' + tx(h.tx) : '') + (h.state === 'returning' ? ' · being sent back' : ''),
     h.state === 'held' ? '<button data-do="return" data-id="' + esc(h.id) + '">Send it back</button>' : ''), 'Nothing is held.');
   const stuck = d.payouts.map((p) => row(p.amount, 'Stellar payout to ' + esc(short(p.destination)), esc(p.problem || 'in progress'), ''))
-    .concat(d.bankPayouts.map((b) => row(b.amount, 'Bank payout ' + esc(b.reference) + ' to ' + esc(b.account), b.state === 'check' ? 'The bank did not confirm. Check your bank statement first.' : esc(b.state),
+    .concat(d.bankPayouts.map((b) => row(b.amount, PAYER_CAP + ' payout ' + esc(b.reference) + ' to ' + esc(b.account), b.state === 'check' ? 'The ' + PAYER + ' did not confirm. Check its statement first.' : esc(b.state),
       b.state === 'check' ? '<button data-do="retry-bank" data-ref="' + esc(b.reference) + '">Not paid: send again</button>' : '')));
   $('stuck').innerHTML = stuck.length ? stuck.join('') : '<div class="empty">Every payout went through.</div>';
   // Activity: what the latest transfers add up to, and one bar per transfer, oldest first.
@@ -144,7 +147,7 @@ document.addEventListener('click', async (e) => {
   b.disabled = true;
   try {
     await api('/' + b.dataset.do, b.dataset.ref ? { reference: b.dataset.ref } : { id: b.dataset.id });
-    say({ approve: 'Approved. Kassa is paying it out.', return: 'Sending it back.', 'retry-bank': 'Sending the bank payout again.' }[b.dataset.do]);
+    say({ approve: 'Approved. Kassa is paying it out.', return: 'Sending it back.', 'retry-bank': 'Sending the ' + PAYER + ' payout again.' }[b.dataset.do]);
     refresh();
   } catch (err) { say(err.message); b.disabled = false; }
 });

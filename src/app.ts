@@ -17,6 +17,7 @@ import { dealFromBuy, dealFromSell, format, parse, ratio, type Side } from './mo
 import { fiatOf } from './money-marks.ts';
 import { formPage, transferPage } from './pages.ts';
 import { METHODS, type Method, type Robbery } from './demo/robbery.ts';
+import { PracticeCustomer } from './demo/big.ts';
 import { robberyPage } from './demo/page.ts';
 import { landingPage } from './landing.ts';
 import { deskHomePage } from './desk-home.ts';
@@ -374,6 +375,7 @@ DUST_HANDLING = "credit_destination"
     features: { account_creation: true, claimable_balances: false },
   };
 
+  let practiceCustomer: PracticeCustomer | undefined;
   function practice(): Robbery {
     if (!robbery) throw new HttpError(404, 'the practice is not set up on this server');
     return robbery;
@@ -511,8 +513,13 @@ DUST_HANDLING = "credit_destination"
     ['POST', /^\/relay\/([\w-]+)$/, async (r, id) => ({ body: await relay.send(ownTransfer(r, id!), r.body.authorization_entry ?? '') })],
 
     ['POST', /^\/bank\/notice$/, bankNotice],
-    ['GET', /^\/desk$/, () => html(deskPage(config, Boolean(robbery)))],
-    ['POST', /^\/demo\/big-cash-out$/, async () => ({ status: 202, body: await practice().bigCashOut() })],
+    ['GET', /^\/desk$/, () => html(deskPage(config, publicDesk))],
+    ['POST', /^\/demo\/big-cash-out$/, async () => {
+      if (robbery) return { status: 202, body: await robbery.bigCashOut() };
+      if (!publicDesk) throw new HttpError(404, 'this desk has no practice');
+      practiceCustomer ??= new PracticeCustomer(engine, worker, config);
+      return { status: 202, body: await practiceCustomer.bigCashOut() };
+    }],
     ['GET', /^\/desk\/api$/, async () => ({ body: await desk() })],
     ['POST', /^\/desk\/api\/approve$/, (r) => { engine.approve(r.body.id ?? '', 'operator'); poke(); return { body: { ok: true } }; }],
     ['POST', /^\/desk\/api\/return$/, (r) => { engine.giveBack(r.body.id ?? ''); poke(); return { body: { ok: true } }; }],
