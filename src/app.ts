@@ -60,7 +60,7 @@ export function createApp(engine: Engine, worker: Worker, config: Config, secret
       return `not available now (${(error as Error).message})`;
     }
   };
-  const cctp = new Cctp(store, config, () => relay.payer());
+  const cctp = new Cctp(store, config, (use) => relay.withPayer(use));
   if (cctp.enabled) setInterval(() => void cctp.tick(), 5_000).unref();
   const transfer = (id: string) => {
     const t = store.one<Transfer>('select * from transfers where id = ?', id);

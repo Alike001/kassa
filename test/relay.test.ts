@@ -117,6 +117,62 @@ test("one cash-out's signed transfer cannot pay for another's", async () => {
   await assert.rejects(relay.send(second, signedFirst), refused(400, /not the one Kassa offered/));
 });
 
+// Stellar takes an account's transactions in order, one at a time. This stand-in network does the
+// same: a transaction with a used number, or sent while another is waiting, is turned away.
+function network(payer: string) {
+  let sequence = 100n, waiting: string | undefined, busy = 0;
+  const real = { ...rpc } as Record<string, unknown>, stubs = rpc as unknown as Record<string, unknown>;
+  const soon = () => new Promise((done) => setTimeout(done, 5));
+  Object.assign(stubs, {
+    getAccount: async () => { const now = String(sequence); await soon(); return new S.Account(payer, now); },
+    prepareTransaction: async (tx: S.Transaction) => { await soon(); return tx; },
+    sendTransaction: async (tx: S.Transaction) => {
+      const hash = Buffer.from(tx.hash()).toString('hex');
+      if (busy > 0) { busy--; return { status: 'TRY_AGAIN_LATER', hash }; }
+      if (waiting) return { status: 'TRY_AGAIN_LATER', hash };
+      if (BigInt(tx.sequence) !== sequence + 1n) return { status: 'ERROR', hash, errorResult: 'txBadSeq' };
+      waiting = hash;
+      return { status: 'PENDING', hash };
+    },
+    getTransaction: async (hash: string) => {
+      if (waiting === hash) { waiting = undefined; sequence++; }
+      return { status: 'SUCCESS', hash };
+    },
+  });
+  return {
+    sent: () => sequence - 100n,
+    turnAway: (times: number) => { busy = times; },
+    restore: () => { for (const name of ['getAccount', 'prepareTransaction', 'sendTransaction', 'getTransaction']) if (name in real) stubs[name] = real[name]; else delete stubs[name]; },
+  };
+}
+
+test('customers cashing out at the same moment are all paid for, one after another', async (t) => {
+  const { relay, cashOut, sign } = setup();
+  const key = S.Keypair.random();
+  relay.payer = async () => key;
+  const net = network(key.publicKey());
+  t.after(net.restore);
+  const ready = await Promise.all([1, 2, 3, 4].map(async () => { const c = cashOut(); return [c, await sign(await relay.offer(c))] as const; }));
+  const sent = await Promise.all(ready.map(([c, signed]) => relay.send(c, signed)));
+  assert.equal(new Set(sent.map((s) => s.hash)).size, 4);
+  assert.equal(net.sent(), 4n);
+});
+
+test('a transfer the network turned away is sent again; the same cash-out twice at once is sent once', async (t) => {
+  const { relay, cashOut, sign } = setup();
+  const key = S.Keypair.random();
+  relay.payer = async () => key;
+  const net = network(key.publicKey());
+  t.after(net.restore);
+  net.turnAway(1);
+  const c = cashOut();
+  const signed = await sign(await relay.offer(c));
+  const [first, second] = await Promise.allSettled([relay.send(c, signed), relay.send(c, signed)]);
+  assert.equal(first.status, 'fulfilled');
+  assert.equal(second.status, 'rejected');
+  assert.equal(net.sent(), 1n);
+});
+
 test('a cash-out is sent once: not again when sent, not twice at the same time, not after three failures', async () => {
   const { d, relay, cashOut, sign } = setup();
   const t = cashOut();

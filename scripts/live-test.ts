@@ -129,8 +129,8 @@ if (wants('crashes')) {
   await ben.bankTransfer(await referenceOf(config, ben, crashedIn.id), '30000').catch(() => {});
   assert.equal(await dead(server), 'SIGKILL');
   await restart();
-  await ben.done(crashedIn.id, 120);
-  assert.equal(await balance(ben.key.publicKey()) - before, 198_000_000n);
+  const credited = await ben.done(crashedIn.id, 120);
+  assert.equal(await balance(ben.key.publicKey()) - before, BigInt(Math.round(Number(credited.amount_out) * 1e7)));
   pass('killed right after sending on Stellar: the customer was credited once');
 }
 

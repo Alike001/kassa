@@ -13,7 +13,7 @@
 // signature carries a one-time nonce, so the network takes the transfer once.
 import { randomBytes } from 'node:crypto';
 import * as S from '@stellar/stellar-sdk';
-import { authAddress, broadcast, confirm, FailedOnChain, PASSPHRASE, patiently, rpc } from './chain.ts';
+import { authAddress, broadcast, confirm, FailedOnChain, PASSPHRASE, patiently, Rejected, rpc } from './chain.ts';
 import { save, type Config, type Secrets } from './config.ts';
 import { HttpError } from './http.ts';
 import { parse } from './money.ts';
@@ -22,6 +22,7 @@ import type { Store, Transfer } from './store.ts';
 
 const VALID_SECONDS = 60;
 const MAX_TRIES = 3;
+const SEND_TRIES = 4;
 
 const bytes = (x: { toXDR(): Uint8Array }) => Buffer.from(x.toXDR()).toString('base64');
 
@@ -30,6 +31,7 @@ export class Relay {
   readonly #config: Config;
   readonly #secrets: Secrets;
   #key?: S.Keypair;
+  #queue: Promise<unknown> = Promise.resolve();
 
   constructor(store: Store, config: Config, secrets: Secrets) {
     this.#store = store;
@@ -88,38 +90,63 @@ export class Relay {
     if (bytes(entry.rootInvocation) !== row.invocation) throw new HttpError(400, 'the signed transfer is not the one Kassa offered');
     if (authAddress(entry) !== t.account) throw new HttpError(400, 'the transfer must be signed by the cash-out account');
 
-    const key = await this.payer();
-    const func = S.xdr.HostFunction.hostFunctionTypeInvokeContract(this.#call(t));
-    const draft = new S.TransactionBuilder(await patiently(() => rpc.getAccount(key.publicKey())), { fee: '100000', networkPassphrase: PASSPHRASE })
-      .addOperation(S.Operation.invokeHostFunction({ func, auth: [entry] }))
-      .setTimeout(VALID_SECONDS)
-      .build();
-    let tx: S.Transaction;
-    try {
-      tx = await rpc.prepareTransaction(draft);
-    } catch (error) {
-      throw new HttpError(400, `the network would refuse this transfer: ${plain(String(error) + await simulationErrors(draft))}`);
-    }
-    const cap = parse(this.#config.relayFeeCap ?? '5');
-    if (BigInt(tx.fee) > cap) {
-      throw new HttpError(503, `the network fee is ${Number(tx.fee) / 1e7} XLM right now, above this server's cap of ${this.#config.relayFeeCap ?? '5'} XLM; send it from your wallet or try later`);
-    }
-    tx.sign(key);
-
     // Claim the row first, so two requests cannot both send.
-    if (!this.#store.run("update relays set state = 'sending', tries = tries + 1 where transfer = ? and state = 'offered'", t.id)) {
+    if (!this.#store.run("update relays set state = 'sending' where transfer = ? and state = 'offered'", t.id)) {
       throw new HttpError(409, 'this cash-out is being sent');
     }
     try {
-      const hash = await broadcast(tx);
-      this.#store.run('update relays set tx = ? where transfer = ?', hash, t.id);
-      await confirm(hash);
+      const hash = await this.withPayer((key) => this.#deliver(t, entry, key));
       this.#store.run("update relays set state = 'sent' where transfer = ?", t.id);
       return { hash };
     } catch (error) {
       this.#store.run("update relays set state = 'offered' where transfer = ?", t.id);
+      if (error instanceof HttpError) throw error;
       const reason = error instanceof FailedOnChain ? plain(error.message) : 'the network did not take it';
       throw new HttpError(502, `the transfer was not sent: ${reason}`);
+    }
+  }
+
+  /**
+   * Runs `use` with the fee-paying key, one caller at a time. Stellar takes an account's
+   * transactions strictly in order, so two sent together would cost one customer their turn.
+   */
+  withPayer<T>(use: (key: S.Keypair) => Promise<T>): Promise<T> {
+    const turn = this.#queue.then(async () => use(await this.payer()));
+    this.#queue = turn.catch(() => {});
+    return turn;
+  }
+
+  /** Builds, checks the fee, sends and confirms. Tries again only when the network never accepted it. */
+  async #deliver(t: Transfer, entry: S.xdr.SorobanAuthorizationEntry, key: S.Keypair) {
+    const func = S.xdr.HostFunction.hostFunctionTypeInvokeContract(this.#call(t));
+    this.#store.run('update relays set tries = tries + 1 where transfer = ?', t.id);
+    for (let attempt = 1; ; attempt++) {
+      const draft = new S.TransactionBuilder(await patiently(() => rpc.getAccount(key.publicKey())), { fee: '100000', networkPassphrase: PASSPHRASE })
+        .addOperation(S.Operation.invokeHostFunction({ func, auth: [entry] }))
+        .setTimeout(VALID_SECONDS)
+        .build();
+      let tx: S.Transaction;
+      try {
+        tx = await rpc.prepareTransaction(draft);
+      } catch (error) {
+        throw new HttpError(400, `the network would refuse this transfer: ${plain(String(error) + await simulationErrors(draft))}`);
+      }
+      const cap = parse(this.#config.relayFeeCap ?? '5');
+      if (BigInt(tx.fee) > cap) {
+        throw new HttpError(503, `the network fee is ${Number(tx.fee) / 1e7} XLM right now, above this server's cap of ${this.#config.relayFeeCap ?? '5'} XLM; send it from your wallet or try later`);
+      }
+      tx.sign(key);
+      let hash: string;
+      try {
+        hash = await broadcast(tx);
+      } catch (error) {
+        if (!(error instanceof Rejected) || attempt === SEND_TRIES) throw error;
+        await new Promise((done) => setTimeout(done, attempt * 1_000));
+        continue;
+      }
+      this.#store.run('update relays set tx = ? where transfer = ?', hash, t.id);
+      await confirm(hash);
+      return hash;
     }
   }
 

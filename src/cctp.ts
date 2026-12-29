@@ -152,16 +152,19 @@ interface IrisMessage {
   };
 }
 
+/** Gives the fee-paying key to one caller at a time (see relay.ts). */
+type WithPayer = <T>(use: (key: S.Keypair) => Promise<T>) => Promise<T>;
+
 export class Cctp {
   readonly #store: Store;
   readonly #config: Config;
-  readonly #payer: () => Promise<S.Keypair>;
+  readonly #withPayer: WithPayer;
   #busy = false;
 
-  constructor(store: Store, config: Config, payer: () => Promise<S.Keypair>) {
+  constructor(store: Store, config: Config, withPayer: WithPayer) {
     this.#store = store;
     this.#config = config;
-    this.#payer = payer;
+    this.#withPayer = withPayer;
     store.run(`create table if not exists cctp (
       source_domain integer not null, burn_tx text not null, transfer text not null,
       state text not null default 'waiting', stellar_tx text, note text, at integer not null,
@@ -248,8 +251,11 @@ export class Cctp {
     const problem = this.#problem(t, found);
     if (problem) return this.#set(row, 'refused', null, problem);
 
-    const key = await this.#payer();
-    const op = new S.Contract(FORWARDER).call('mint_and_forward', S.xdr.ScVal.scvBytes(unhex(found.message)), S.xdr.ScVal.scvBytes(unhex(found.attestation)));
+    return this.#withPayer((key) => this.#mint(row, found, key));
+  }
+
+  async #mint(row: Row, found: IrisMessage, key: S.Keypair) {
+    const op = new S.Contract(FORWARDER).call('mint_and_forward', S.xdr.ScVal.scvBytes(unhex(found.message)), S.xdr.ScVal.scvBytes(unhex(found.attestation!)));
     const draft = new S.TransactionBuilder(await patiently(() => rpc.getAccount(key.publicKey())), { fee: '100000', networkPassphrase: PASSPHRASE })
       .addOperation(op).setTimeout(60).build();
     let tx: S.Transaction;
