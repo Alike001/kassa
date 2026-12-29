@@ -17,7 +17,8 @@ const RUNS = {
   freeze: '199b95bca68eff166bdfee54e11f39fcfa91171b39ca014d6daad26222205a77',
   lie: '223f254e6af4ed8ab201be66e79b76d7ff7e2e0810c36da1b53567d0d9591b26',
   relay: '92452b9c14600b9d0e1c63ce4a0227c965111e8efdb10be15735fc66cd9437b2',
-  agent: 'dc1fe7eed9fde40a2383a17630a90c42b2dfdd0af16315b834fc225d0fba8ea8',
+  agentBank: 'c3331aad55c35034f4d3e91ba22e79557eab3c665e6415719d74cf13e77dc4fc',
+  agentMpesa: '824a98e677c8f0d359949aa414f5c26e3506a071520d252e14070c1322233ef3',
   agentLimit: '185f8e95c65f90f3d11e6c5f3ab1910658cbca8b8514fbcc430ffc1316d4b00c',
   guardRefused: 'efe520a9da7bc311df4d40f12a9eb1db0dfba00b3620ad589f4581e8ea8189f0',
 };
@@ -31,22 +32,20 @@ const file = (name: string) => `${repo}/blob/main/deployments/${name}`;
 
 const recorded = (
   <>
-    <span className="d">A recorded run (examples/agent.ts). Press Run for a live one.</span>{'\n\n'}
-    <span className="p">task</span>  Get about ₦10,000 into bank account 0123456789.{'\n\n'}
-    <span className="a">→ kassa_wallet</span>   <span className="d">14.19 TUSD · 20 of 20 left today</span>{'\n'}
-    <span className="a">→ kassa_rate</span>     <span className="d">₦1,394.88 · Reflector, checked by a 2nd source</span>{'\n'}
-    <span className="a">→ kassa_quote</span>    7.166 <span className="d">→</span> ₦9,895.72{'\n'}
-    <span className="a">→ kassa_quote</span>    7.24  <span className="d">→</span> ₦9,997.91{'\n'}
-    <span className="a">→ kassa_quote</span>    7.241 <span className="d">→</span> ₦9,999.29{'\n'}
-    <span className="a">→ kassa_cash_out</span> 7.241 TUSD to 0123456789 <span className="ok">completed</span> <span className="d">· tx {short(RUNS.agent)}</span>{'\n\n'}
-    <span className="p">agent</span> Paid ₦9,999.29 to 0123456789.
+    <span className="d">A recorded run of the tools, limit 10 a day. Press Run for a live one.</span>{'\n\n'}
+    <span className="a">→</span> Pay ₦100,000 to a bank in Nigeria{'\n'}
+    <span className="no">  Refused: over the daily limit. Nothing was sent.</span>{'\n\n'}
+    <span className="a">→</span> Pay ₦5,000 to bank account 0123456789{'\n'}
+    <span className="ok">  Paid ₦5,000.04</span> <span className="d">for 3.62 TUSD · tx {short(RUNS.agentBank)}</span>{'\n\n'}
+    <span className="a">→</span> Pay 4 dollars to M-Pesa 0712345678 in Kenya{'\n'}
+    <span className="ok">  Paid KSh 514.69</span> <span className="d">for 4 TUSD · tx {short(RUNS.agentMpesa)}</span>
   </>
 );
 
 const s = (t: string) => <span className="s">{t}</span>;
 const HOSTS = [
-  { name: 'Claude chat', copy: MCP_URL, body: <><span className="c">{'# claude.ai or the Claude app: Settings → Connectors → Add custom connector.\n# Name it Kassa, paste this address, press Add. Then ask in a new chat:\n# "Use Kassa to send ₦5,000 to bank account 0123456789 in Nigeria."\n'}</span>{MCP_URL}</> },
-  { name: 'ChatGPT', copy: MCP_URL, body: <><span className="c">{'# chatgpt.com: Plugins → + → Add custom MCP server. No authentication.\n# Name it Kassa, paste this address, create it. In a new chat type @ and pick it.\n# Your plan and workspace settings decide whether this menu is there.\n'}</span>{MCP_URL}</> },
+  { name: 'Claude chat', copy: MCP_URL, body: <><span className="c">{'# In claude.ai or the Claude app:\n# Settings → Connectors → Add custom connector.\n# Name it Kassa, paste this address, press Add. Then ask:\n# "Use Kassa to send ₦5,000 to bank account 0123456789 in Nigeria."\n'}</span>{MCP_URL}</> },
+  { name: 'ChatGPT', copy: MCP_URL, body: <><span className="c">{'# On chatgpt.com: Plugins → + → Add custom MCP server.\n# Name it Kassa, no authentication, paste this address.\n# Create and install it. In a new chat type @ and pick it.\n# Your plan and settings decide if this menu is there.\n'}</span>{MCP_URL}</> },
   { name: 'Any agent', copy: MCP_URL, body: <><span className="c">{'# Streamable HTTP. Each connection gets its own testnet wallet\n# and a limit of 20 dollars a day. No install, no key.\n'}</span>{MCP_URL}</> },
   { name: 'Claude Code', copy: `claude mcp add --transport http kassa ${MCP_URL}`, body: <><span className="c">$</span> claude mcp add --transport http kassa {MCP_URL}</> },
   { name: 'Cursor', copy: `{"mcpServers":{"kassa":{"url":"${MCP_URL}"}}}`, body: <><span className="c">{'// ~/.cursor/mcp.json\n'}</span>{'{ '}{s('"mcpServers"')}{': { '}{s('"kassa"')}{': {\n    '}{s('"url"')}{': '}{s(`"${MCP_URL}"`)}{'\n} } }'}</> },
