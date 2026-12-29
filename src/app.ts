@@ -50,7 +50,8 @@ export function createApp(engine: Engine, worker: Worker, config: Config, secret
   const auth = new Auth(store, config, secrets);
   const contractAuth = new ContractAuth(store, config, secrets, auth);
   const relay = new Relay(store, config, secrets);
-  const receipts = new Receipts(config, store, (account, bank) => worker.lookup(account, bank));
+  const receipts = new Receipts(config, store, (account, bank) => worker.lookup(account, bank),
+    [secrets.operator, secrets.relayer].filter((key) => key !== undefined).map((key) => S.Keypair.fromSecret(key).publicKey()));
   // Cash-out from another chain over Circle CCTP, for desks whose token is USDC.
   /** The rate to show a customer, or why the desk is not quoting. */
   const rateNow = () => {

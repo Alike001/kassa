@@ -1,19 +1,52 @@
 ---
-title: From Anchor Platform
-description: Point an Anchor Platform business server at Kassa, unchanged.
+title: Moving from Anchor Platform
+description: What is changing, what your options are, and how to try Kassa with the code you already have.
 ---
 
-On SDF's Anchor Platform, an anchor writes a *business server*. It shows the customer's form, moves the bank money, and reports to the platform through JSON-RPC calls such as `request_offchain_funds` and `notify_onchain_funds_sent`. Anchor Platform is [deprecated](https://github.com/stellar/anchor-platform): SDF puts its end of life no earlier than the end of Q1 2027.
+## What is changing
 
-Kassa answers the same calls, so that code can point at Kassa without changes:
+SDF has [deprecated Anchor Platform](https://github.com/stellar/anchor-platform/pull/2196). In its words:
 
-- the same signed link to your form, so your form page keeps working
-- the Platform API: `GET /transactions`, `GET /transactions/:id` and JSON-RPC on `POST /`
-- status events sent to your `POST /event`
+- End of life comes **no earlier than the end of Q1 2027**. SDF will announce the date at least 60 days before.
+- Until then it fixes only critical security problems.
+- After that, the releases you have can still be downloaded, but get no fixes of any kind.
 
-## Switch
+SDF gives no reason and names no replacement. Its own Disbursement Platform [stopped using Anchor Platform in version 6](https://github.com/stellar/stellar-disbursement-platform-backend/blob/main/CHANGELOG.md) and serves the sign-in and deposit endpoints itself.
 
-Add a `business` block to `config.json`:
+Nothing stops working the day it ends. The risk is running software that handles money and no longer gets security fixes.
+
+## Your options
+
+| Option | Good when | The cost |
+| --- | --- | --- |
+| Keep running it | You need time | No security fixes after end of life |
+| Build your own server | You have a team for Stellar's standards | You write and maintain all of it |
+| Use a hosted ramp | You do not want to run anything | Another company sits between you and your customers |
+| Move to Kassa | You want to run it yourself and keep the code you wrote | Testnet only and not audited today, and some calls are missing. See below |
+
+## Can you move today?
+
+You can test today. On Anchor Platform you wrote a *business server*: it shows the customer's form, moves the bank money, and reports through JSON-RPC calls. Kassa answers those calls, so that server can point at Kassa.
+
+| You use | On Kassa |
+| --- | --- |
+| Hosted deposits and withdrawals (SEP-24) | Yes |
+| Sign-in for normal and smart wallets (SEP-10, SEP-45) | Yes |
+| Your own form page, from the same signed link | Yes |
+| `GET /transactions`, `GET /transactions/:id`, JSON-RPC on `POST /` | Yes |
+| Status events to your `POST /event` | Yes |
+| Quotes and customer details (SEP-38, SEP-12) | Kassa answers these itself. It does not call your rate or customer callbacks |
+| Refunds through the API (`do_stellar_refund` and the `notify_refund` calls) | Not yet |
+| `notify_transaction_on_hold`, `notify_transaction_recovery`, trustline calls | Not yet |
+| SEP-6 and SEP-31 transfers, `PATCH /transactions` | Not yet |
+
+If you depend on a "Not yet" line, Kassa cannot replace your setup today. [Tell us which one](https://github.com/Alike001/kassa/issues).
+
+## Try it, step by step
+
+**1. Start a desk** on testnet: `npx kassa-kit start`. Stop it once it says it is open.
+
+**2. Add a `business` block** to `.kassa/config.json`:
 
 ```json
 "business": {
@@ -23,7 +56,19 @@ Add a `business` block to `config.json`:
 }
 ```
 
-Then give your business server the shared secrets from `secrets.json` (`interactive`, `platform`, `callback`). Without the `platform` secret, the Platform API listens on 127.0.0.1 only.
+**3. Share the secrets.** Add three values to `.kassa/secrets.json`, the same ones your business server uses now:
+
+| In Kassa | In Anchor Platform |
+| --- | --- |
+| `interactive` | `SECRET_SEP24_INTERACTIVE_URL_JWT_SECRET` |
+| `platform` | The one your server signs its calls with (`anchorToPlatformSecret` in SDF's reference server) |
+| `callback` | The one Anchor Platform signs events with (`platformToAnchorSecret`) |
+
+Without `platform`, the Platform API listens on 127.0.0.1 only.
+
+**4. Point your server at Kassa.** Change its Platform API address to port 8085 and start the desk again.
+
+**5. Run one cash-in and one cash-out** on testnet, and compare them with what you get today.
 
 ## What Kassa keeps
 
@@ -37,5 +82,3 @@ Then give your business server the shared secrets from `secrets.json` (`interact
 `npm run test:switch` starts SDF's reference business server from the `stellar/anchor-platform` Docker image with Kassa in the platform's place. It runs a cash-in and a cash-out from a wallet, makes a false payment claim and a vault payout, and checks the books. [Last result](https://github.com/Alike001/kassa/blob/main/deployments/ap-switch.json).
 
 For the Platform API, Kassa needs one process, about 115 MiB of memory and a SQLite file. Anchor Platform's quick-run uses three containers and about 1.2 GB. [How we measured](https://github.com/Alike001/kassa/blob/main/deployments/footprint.md).
-
-**Not supported yet:** refunds through the Platform API, SEP-6 and SEP-31 transfers, the rate and customer callbacks (Kassa answers SEP-38 and SEP-12 itself), and the older `PATCH /transactions`.

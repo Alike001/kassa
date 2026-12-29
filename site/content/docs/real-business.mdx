@@ -17,23 +17,78 @@ A company that is already allowed to move money where it operates: a fintech, an
 
 ## 2. Connect the bank
 
-The desk talks to its bank through a small web service at `bankUrl` in `config.json`. The practice bank is one. For a real bank you write your own, which calls your partner's API, and run Kassa with `npx kassa-kit server` so the practice bank does not start.
+Kassa never talks to your bank directly. It talks to a small **bank service** that you run, and that service talks to your partner. Kassa gives you the service; you fill in four functions.
+
+**1. Get the starter.** In the folder where your desk is set up:
+
+```sh
+npx kassa-kit new-bank
+```
+
+This writes `bank.mjs`, one file with no dependencies.
+
+**2. Fill in the four functions at the top** with your partner's API, then set `PRACTICE` to `false`.
+
+| Function | What your partner usually calls it |
+| --- | --- |
+| `accountHolder` | Name enquiry, or resolve account. This is where the real name comes from |
+| `sendPayout` | Transfer, or payout |
+| `findPayout` | Transfer status, looked up by your reference |
+| `readPartnerNotice` | Webhook for money that came in |
+
+The rest is already done: it only obeys requests signed by Kassa, sends one payout per reference, and passes on incoming payments signed.
+
+**3. Run it** next to your desk, on the address in `bankUrl` in `config.json`. Use `server` instead of `start`, so the practice bank stays off:
+
+```sh
+KASSA_BANK_SECRET=... KASSA_URL=https://your-desk PORT=8101 node bank.mjs
+npx kassa-kit server
+```
+
+`KASSA_BANK_SECRET` is the `bank` value in `secrets.json`. The port must match `bankUrl`.
+
+**4. Test it before any customer does:**
+
+```sh
+npx kassa-kit check-bank --account 0123456789 --bank 058
+```
+
+It says what works and what to fix, in plain words:
+
+```
+  ✓ Your bank service answers at http://localhost:8101
+  ✓ It refuses requests that Kassa did not sign
+  ✓ It says "no such payment" for a reference it has never seen
+  ! Account 0123456789 belongs to Practice Person, but the service says it is still practice
+      Connect your partner's name enquiry, then stop sending "practice": true.
+  ! A payout was not tested
+      Add --pay <amount> to send one to --account. With a live partner this moves real money.
+```
+
+The check moves no money unless you add `--pay`.
+
+**What this does not include:** ready-made code for a named bank or M-Pesa. No partner's API has been connected or tested yet. Your partner's sandbox is the place to start.
+
+<details>
+<summary>Writing the service in another language</summary>
 
 | Kassa asks | You answer |
 | --- | --- |
-| `GET /accounts/:number?bank=058` | `{ "name": "…", "bank": "…" }`: the account holder, from your partner's name enquiry. This is where the real name comes from. |
-| `POST /payments` with `reference`, `account`, `bank`, `amount` | Send the payout |
-| `GET /payments?reference=KASSA-12` | A list with the payment, or an empty list. Kassa asks this after a crash |
+| `GET /accounts/:number?bank=058` | `{ "name": "…", "bank": "…" }`, or 404 |
+| `POST /payments` with `reference`, `account`, `amount` and, in Nigeria, `bank` | Send the payout, once per reference |
+| `GET /payments?reference=KASSA-12` | A list with the payment, or `[]`. Leave out failed payouts |
 
-When a customer's transfer arrives, your service posts to the desk's `/bank/notice`:
+Each request carries `x-signature`: the hex HMAC-SHA256, keyed with the `bank` secret, of the method, a space, the path with its query, a newline and the body.
+
+When a customer's transfer arrives, post this to the desk's `/bank/notice`. Here `x-signature` is the HMAC of the body alone. Repeats of the same `id` are ignored.
 
 ```json
 { "id": "bank-tx-123", "reference": "KASSA-12", "amount": "20000", "payer": "0123456789" }
 ```
 
-Sign the body with HMAC-SHA256 using the `bank` secret from `secrets.json`, in the `x-signature` header. Repeats of the same `id` are ignored. Keep this service on a private network: Kassa's own requests to it are not signed.
+</details>
 
-Until the practice bank is replaced, every account name you see is made up.
+Until your partner is connected, every account name you see is made up.
 
 ## 3. Check customers
 

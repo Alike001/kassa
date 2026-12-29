@@ -13,7 +13,7 @@ const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCode
 /** A rate like 1394.7531135 shown as 1,394.75; anything else (a refusal) as it is. */
 export const twoPlaces = (rate: string) => (Number.isFinite(Number(rate)) ? Number(rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : rate);
 /** What each SEP-24 status means to the customer. */
-const STATUS: Record<string, string> = {
+export const STATUS: Record<string, string> = {
   incomplete: 'Waiting for your details', pending_user_transfer_start: 'Waiting for your payment', pending_anchor: 'Received, paying out',
   pending_stellar: 'Sending on Stellar', pending_external: 'Bank is paying', pending_trust: 'Add the token to your wallet', pending_user: 'Needs you',
   completed: 'Paid', refunded: 'Sent back', expired: 'Expired', error: 'Stopped, a person will look',

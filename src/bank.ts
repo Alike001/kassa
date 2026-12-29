@@ -17,26 +17,36 @@ export function signatureMatches(secret: string, body: string, signature: string
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-/** Client for the practice bank in fake-bank.ts. */
-export class PracticeBank implements Bank {
+/**
+ * Talks to a bank service over HTTP: the practice bank in fake-bank.ts, or a business's own
+ * (examples/bank.mjs). Every request is signed, so the service can refuse anyone but Kassa.
+ */
+export class HttpBank implements Bank {
   readonly #url: string;
-  constructor(url: string) {
-    this.#url = url;
+  readonly #secret: string;
+  constructor(url: string, secret: string) {
+    this.#url = url.replace(/\/$/, '');
+    this.#secret = secret;
   }
   async find(reference: string) {
-    const response = await this.#fetch(`/payments?reference=${encodeURIComponent(reference)}`);
-    return ((await response.json()) as { id: string }[])[0];
+    const found: unknown = await (await this.#ask('GET', `/payments?reference=${encodeURIComponent(reference)}`)).json();
+    if (!Array.isArray(found)) throw new Error('bank did not answer with a list of payments');
+    return found[0] as { id: string } | undefined;
   }
   async pay(payment: { reference: string; account: string; amount: string; bank?: string }) {
-    await this.#fetch('/payments', { method: 'POST', body: JSON.stringify(payment) });
+    await this.#ask('POST', '/payments', JSON.stringify(payment));
   }
   async lookup(account: string, bank?: string) {
-    const response = await fetch(`${this.#url}/accounts/${encodeURIComponent(account)}${bank ? `?bank=${encodeURIComponent(bank)}` : ''}`, { signal: AbortSignal.timeout(5_000) });
+    const response = await this.#ask('GET', `/accounts/${encodeURIComponent(account)}${bank ? `?bank=${encodeURIComponent(bank)}` : ''}`, '', 404);
     return response.ok ? (await response.json()) as { name: string; bank: string; practice?: boolean } : undefined;
   }
-  async #fetch(path: string, init?: RequestInit) {
-    const response = await fetch(this.#url + path, { ...init, signal: AbortSignal.timeout(10_000) });
-    if (!response.ok) throw new Error(`bank answered ${response.status}`);
+  async #ask(method: 'GET' | 'POST', path: string, body = '', allowed?: number) {
+    const { pathname, search } = new URL(this.#url + path);
+    const response = await fetch(this.#url + path, {
+      method, signal: AbortSignal.timeout(10_000), ...(body && { body }),
+      headers: { 'x-signature': sign(this.#secret, `${method} ${pathname}${search}\n${body}`), ...(body && { 'content-type': 'application/json' }) },
+    });
+    if (!response.ok && response.status !== allowed) throw new Error(`bank answered ${response.status}`);
     return response;
   }
 }

@@ -1,10 +1,12 @@
 #!/usr/bin/env -S node --no-warnings=ExperimentalWarning
 import { fork } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
 import * as S from '@stellar/stellar-sdk';
 import { join } from 'node:path';
 import { createApp } from './app.ts';
-import { PracticeBank } from './bank.ts';
+import { HttpBank } from './bank.ts';
+import { checkBank, report } from './check-bank.ts';
 import { home, load } from './config.ts';
 import { PriceGuard } from './prices.ts';
 import { parse } from './money.ts';
@@ -28,6 +30,9 @@ const HELP = `kassa <command>
   server  only run the server
   bank    only run the practice bank
   demo    add the public "try to rob this desk" practice (run init first)
+  new-bank [file]     write a starter bank service (bank.mjs) to connect your own bank or M-Pesa partner
+  check-bank [url]    test your bank service and say what to fix; moves no money unless you add --pay
+            --account <number>  --bank <code>  --pay <amount>
   mcp     Kassa as tools for AI agents (Model Context Protocol, stdio): claude mcp add kassa -- npx -y kassa-kit mcp
   admin   act as the vault's quantum-safe admin, signing with the ML-DSA key:
             admin cap <amount>     admin pause     admin resume
@@ -49,7 +54,7 @@ async function runServer() {
   const crashAt = process.env.KASSA_CRASH_AT as CrashPoint | undefined;
   // The practice page can ask for one crash, for one named payment.
   const armed = new Map<CrashPoint, string>();
-  const worker = new Worker(engine, new Vault(config, secrets.operator), new PracticeBank(config.bankUrl), (point, reference) => {
+  const worker = new Worker(engine, new Vault(config, secrets.operator), new HttpBank(config.bankUrl, secrets.bank), (point, reference) => {
     if (point === crashAt || armed.get(point) === reference) process.kill(process.pid, 'SIGKILL');
   });
   const port = Number(process.env.PORT ?? (new URL(config.url).port || 8100));
@@ -130,6 +135,29 @@ async function admin([action, ...args]: string[]) {
   console.log(`Done, signed with ${key.classic ? 'ML-DSA-65 and Ed25519' : 'ML-DSA-65'}: https://stellar.expert/explorer/testnet/tx/${hash}`);
 }
 
+/** Ends a command with one plain line instead of a stack trace. */
+function stop(message: string) {
+  console.error(message);
+  process.exitCode = 1;
+}
+
+function newBank(file = 'bank.mjs') {
+  if (existsSync(file)) return stop(`${file} already exists. Choose another name: npx kassa-kit new-bank my-bank.mjs`);
+  copyFileSync(new URL('../examples/bank.mjs', import.meta.url), file);
+  console.log(`Wrote ${file}. Fill in the four functions at the top with your partner's API, then run: npx kassa-kit check-bank`);
+}
+
+async function checkBankCommand(args: string[]) {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { account: { type: 'string' }, bank: { type: 'string' }, pay: { type: 'string' } } });
+  const desk = existsSync(join(home, 'config.json')) ? load() : undefined;
+  const url = positionals[0] ?? desk?.config.bankUrl;
+  const secret = process.env.KASSA_BANK_SECRET ?? desk?.secrets.bank;
+  if (!url || !secret) return stop('Run this in the folder where your desk is set up, or give the address of your bank service and set KASSA_BANK_SECRET.');
+  const checks = await checkBank(url.replace(/\/$/, ''), secret, values);
+  console.log(report(checks));
+  if (checks.some((c) => c.result === 'fail')) process.exitCode = 1;
+}
+
 switch (process.argv[2]) {
   case 'start':
   case 'up': {
@@ -149,6 +177,8 @@ switch (process.argv[2]) {
   case 'admin': await admin(process.argv.slice(3)); break;
   case 'upgrade': await (await import('./upgrade.ts')).upgrade((line) => console.log(line)); break;
   case 'mcp': (await import('./mcp.ts')).serveMcp(); break;
+  case 'new-bank': newBank(process.argv[3]); break;
+  case 'check-bank': await checkBankCommand(process.argv.slice(3)); break;
   case 'init': await init(); break;
   case 'server': await runServer(); break;
   case 'bank': await runBank(); break;

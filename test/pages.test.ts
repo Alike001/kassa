@@ -102,3 +102,23 @@ test('the Kenya practice page pays an M-Pesa number, never a Nigerian account', 
   assert.match(page, /0712345678/);
   assert.doesNotMatch(page, /0123456789/);
 });
+
+test('a receipt says what was paid in plain words, and keeps the ledger record one click away', async (t) => {
+  const d = desk();
+  const open = d.cashOut('10');
+  d.vault.receive(d.customer, 10n * 10_000_000n, String(open.n));
+  await d.start().tick();
+  const hash = 'cd'.repeat(32);
+  d.store.run('update transfers set stellar_tx = ? where id = ?', hash, open.id);
+  t.mock.method(globalThis, 'fetch', async (url: string) => Response.json(String(url).includes('/operations')
+    ? { _embedded: { records: [{ type: 'payment', source_account: d.customer, from: d.customer, to: config.till, amount: '10.0000000', asset_code: 'TUSD' }] } }
+    : { hash, ledger: 5, created_at: new Date().toISOString(), successful: true, source_account: d.customer, fee_charged: '100', memo_type: 'none', operation_count: 1 }));
+  const { body } = await new Receipts(config, d.store, async () => ({ name: 'Ada', bank: 'GTBank', practice: true })).page(hash);
+  const [plain, technical] = body.split('<details class="tech">');
+  assert.match(plain!, /✓ Paid/);
+  assert.match(plain!, /₦14,850\.00/);
+  assert.match(plain!, /arrived on Stellar\. Then the bank paid\./);
+  assert.match(plain!, /Ada is a made-up name/);
+  assert.doesNotMatch(plain!, /ledger|XLM/);
+  assert.match(technical!, /Network fee/);
+});

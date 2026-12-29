@@ -20,7 +20,7 @@ On Stellar, the business that turns tokens into bank money is called an **anchor
 | a wallet or app developer | `<CashOut />`: one React component, or hooks, or a plain client |
 | building an AI agent | seven tools at one URL, so the agent can pay a bank in Nigeria or M-Pesa in Kenya inside a daily limit |
 
-> **Status, said plainly.** Stellar testnet only. Not audited. **The bank, M-Pesa and identity checks are simulated** (a practice bank pays every request); everything on Stellar (vault, payments, signatures, oracle prices) is real. Details: [what is real, simulated or unfinished](#what-is-real-simulated-or-unfinished). Built during Stellar Hacks: Full Orbit, first commit 20 Dec 2026.
+> **Status, said plainly.** Stellar testnet only. Not audited. **The bank, M-Pesa and identity checks are simulated** (a practice bank pays every request; a business connects its own with [one file and a test command](https://kassa.iamalikex.tech/docs/real-business#2-connect-the-bank)); everything on Stellar (vault, payments, signatures, oracle prices) is real. Details: [what is real, simulated or unfinished](#what-is-real-simulated-or-unfinished). Built during Stellar Hacks: Full Orbit, first commit 20 Dec 2026.
 
 ## One payment, start to finish
 
@@ -90,7 +90,7 @@ No account, no wallet, nobody from the team around. [TESTING.md](TESTING.md) wal
 ```sh
 git clone https://github.com/Alike001/kassa && cd kassa
 npm install
-npm test           # 88 offline tests, about 5 s, no network
+npm test           # 94 offline tests, about 5 s, no network
 npm run proof      # checks the README's claims against Stellar testnet, about 1 minute
 npm start          # your own desk on testnet; or, without cloning: npx kassa-kit start
 ```
@@ -152,7 +152,7 @@ To start again from nothing, stop the server and delete `.kassa/`. The contracts
 | --- | --- |
 | `npm run proof -- cited` | Did the 24 transactions cited here go the way we say, attacks refused included, and did the desk pay the customer's fee? |
 | `npm run proof -- code` | Is the contract code running on Stellar byte for byte the code in [`contracts/wasm/`](contracts/wasm/)? |
-| `npm run proof -- offline` | Do the 88 offline tests pass? |
+| `npm run proof -- offline` | Do the 94 offline tests pass? |
 | `npm run proof -- saved` | Are our signed copies of 95 transactions intact, in case Stellar resets its testnet? |
 | `npm run proof -- live` | Can a wallet made this minute cash in and out on the live desk without spending XLM? |
 
@@ -162,7 +162,7 @@ Each claim has its own longer script too. They write their results, with transac
 
 | The claim | Run | You should see |
 | --- | --- | --- |
-| Money rules hold offline | `npm test` | 88 passed |
+| Money rules hold offline | `npm test` | 94 passed |
 | It is a standards-compliant anchor | `npm start`, then `npm run test:official` | SDF's own anchor suite: 86 of 86 |
 | Real payments work, crashes do not pay twice, a theft is caught | `npm run test:live` | 12 of 12, a vault frozen by itself |
 | A stolen key gets only the cap | `npm run vault:theft-test` | thief capped at 1,000 of 10,000; old key refused after rotation |
@@ -225,7 +225,7 @@ Every command in [Check it yourself](#check-it-yourself) was run on 28 Dec 2026,
 | Check | Result |
 | --- | --- |
 | `npm run proof` | 5 of 5 checks passed |
-| `npm test` (offline) | 88 of 88 (29 Dec) |
+| `npm test` (offline) | 94 of 94 (29 Dec) |
 | `cargo test` (vault and guard contracts) | 21 of 21 |
 | `npm run test:official`: SDF's anchor test suite | 86 of 86 |
 | `npm run test:live`: payments by M, memo and W address, dust held and sent back, operator approval, a brand-new wallet opened, two crashes, a theft spotted and frozen, books balanced | 12 of 12 |
@@ -335,7 +335,7 @@ sequenceDiagram
 | **Working product** (30): does it build, run and do what the README says? | `npm install && npm start` with no settings; `npm run proof` checks every claim from a clone; three live desks | [How to run](#how-to-run) |
 | **Innovation** (25): new for Stellar, or a real twist? | A vault a stolen server key cannot empty; a hybrid ML-DSA-65 + Ed25519 admin; an agent limit enforced by the chain; a public robbery page with the real key | [/rob](https://kassa.iamalikex.tech/rob), [`contracts/`](contracts/) |
 | **Market fit** (25): who is it for, would they use it? | Anchors that must replace the deprecated Anchor Platform (9 of 13 live anchors we read look like it), fintechs paying out to banks, and wallet and agent developers who want cash-out | [The problem](#the-problem), [Who it's for](#who-its-for) |
-| **Code quality** (20): would another developer trust it and build on it? | Small contracts (280 and 147 lines), one engine, 88 + 21 tests, SDF's 86-test suite, a typed npm package, CI on every push | [Code map](#code-map) |
+| **Code quality** (20): would another developer trust it and build on it? | Small contracts (280 and 147 lines), one engine, 94 + 21 tests, SDF's 86-test suite, a typed npm package, CI on every push | [Code map](#code-map) |
 | "Contract IDs or a few transaction hashes" | 3 desks, 11 contracts, 24 transactions, all checked by `npm run proof` | [On-chain references](#on-chain-references-stellar-testnet) |
 | "If something is unfinished or mocked, say so" | One table, below | [Real, simulated or unfinished](#what-is-real-simulated-or-unfinished) |
 
@@ -461,7 +461,7 @@ Kassa answers Anchor Platform's own API, so a business server moves over unchang
 | Vault, till, guard, token payments, sign-in, relay, oracle prices | **Real**, Stellar testnet |
 | CCTP from Arc | **Real**, testnet, end to end |
 | CCTP from Base and Ethereum | Wired, not yet run end to end |
-| Bank and M-Pesa | **Simulated**: a practice bank that pays every request. Paying real naira or shillings needs a licensed business and a bank or M-Pesa partner; Kassa's bank adapter is where that goes |
+| Bank and M-Pesa | **Simulated**: a practice bank that pays every request. Paying real naira or shillings needs a licensed business and a bank or M-Pesa partner; `npx kassa-kit new-bank` writes the service that connects one, and `check-bank` tests it. No real partner has been connected yet |
 | Account names | **Simulated**: the practice bank makes up a name for a test number. A real desk asks its bank's name-enquiry service |
 | Kenya desk (KES) | Real testnet desk, real oracle rate for the shilling ([kenya.json](deployments/kenya.json)); the M-Pesa payout is simulated |
 | Customer checks (KYC) | **Simulated**: complete details are accepted |
@@ -474,7 +474,7 @@ Known limits: the automatic freeze needs a running server; the till's approval l
 
 ## FAQ
 
-**Does it pay real naira?** No. The bank side is a practice bank that pays every request. Everything on Stellar is real testnet money and real contracts. A real desk plugs a licensed bank or M-Pesa partner into the bank adapter.
+**Does it pay real naira?** No. The bank side is a practice bank that pays every request. Everything on Stellar is real testnet money and real contracts. A real desk connects a licensed bank or M-Pesa partner with `npx kassa-kit new-bank`.
 
 **Do I need an API key or any environment variable to run it?** No. `npm install && npm start` makes its own testnet keys and funds them. The only optional key is your own free Groq key, for the agent playground.
 
