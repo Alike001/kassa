@@ -129,7 +129,7 @@ export default function HomePage() {
             <a className="big" href="#agent"><span className="num">02</span><span className="lab">About a minute</span><h3>Ask an AI agent</h3><p>Type a sentence. An agent with its own wallet pays a bank account, and stops at its daily limit.</p><span className="go">Open the playground →</span></a>
             <a className="big" href="/rob"><span className="num">03</span><span className="lab">One minute</span><h3>Rob the desk</h3><p>We published a practice vault&apos;s real key. Steal, underpay, replay, lie, or crash the server.</p><span className="go">Try to rob it →</span></a>
           </div>
-          <p className="try-more">Also: <a href="/desk/practice">the operator&apos;s desk</a> · <a href={`${usdcDesk}/demo/cctp`}>pay with USDC from Arc, Base or Ethereum</a> · <a href="/mcp">connect your own agent</a></p>
+          <p className="try-more">Also: <a href="/desk/practice">the operator&apos;s desk</a> · <a href={`${usdcDesk}/demo/cctp`}>pay with USDC from Arc, Base or Ethereum</a> · <a href="#hosts">connect your own agent</a></p>
         </div>
       </section>
 
