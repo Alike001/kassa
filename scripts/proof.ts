@@ -113,7 +113,7 @@ if (run('live')) {
   const proof = p ? JSON.parse(p) : null;
   line(r.status === 0 && !!proof, 'live', secs, proof
     ? `a new wallet got ${Number(proof.cashIn.got).toFixed(2)} TUSD in and cashed out ${proof.cashOut.sent} for ₦${proof.cashOut.paidOut}, spending 0 XLM`
-    : (r.stdout + r.stderr).trim().split('\n').slice(-2).join(' '));
+    : r.stderr.match(/^.*Error.*$/m)?.[0].trim() ?? 'the live cash-out stopped; run `npm run test:client` to see why');
   if (proof) console.log(`      ${'https://kassa.iamalikex.tech/tx/' + proof.cashOut.relayTx}`);
 }
 
