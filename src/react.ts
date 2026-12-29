@@ -41,15 +41,20 @@ export function useRate(kassa: Kassa | undefined, { refreshMs = 30_000 } = {}): 
 
 /** What a cash-out of `amount` tokens pays into a bank, after the fee. Waits `debounceMs` after typing stops. */
 export function useQuote(kassa: Kassa | undefined, amount: string, { debounceMs = 400, direction = 'out' as 'out' | 'in' } = {}) {
-  const [state, setState] = useState<Async<Awaited<ReturnType<Kassa['quote']>>>>({ loading: false });
+  // Each answer remembers what it was asked, so a cash-out's price is never read as a cash-in's while the next one loads.
+  const [state, setState] = useState<{ data?: Awaited<ReturnType<Kassa['quote']>>; error?: Error; kassa?: Kassa; amount?: string; direction?: 'out' | 'in' }>({});
+  const wanted = !!kassa && Number(amount) > 0;
   useEffect(() => {
-    if (!kassa || !(Number(amount) > 0)) { setState({ loading: false }); return; }
+    if (!kassa || !(Number(amount) > 0)) { setState({}); return; }
     let live = true;
-    setState((s) => ({ ...s, loading: true }));
-    const t = setTimeout(() => kassa.quote(amount, direction).then((data) => live && setState({ data, loading: false }), (error: Error) => live && setState({ error, loading: false })), debounceMs);
+    const asked = { kassa, amount, direction };
+    const t = setTimeout(() => kassa.quote(amount, direction).then((data) => live && setState({ data, ...asked }), (error: Error) => live && setState({ error, ...asked })), debounceMs);
     return () => { live = false; clearTimeout(t); };
   }, [kassa, amount, debounceMs, direction]);
-  return { quote: state.data, error: state.error, loading: state.loading };
+  const same = wanted && state.kassa === kassa && state.direction === direction;
+  const current = same && state.amount === amount;
+  // While someone types, the last price for the same direction stays up, marked as loading.
+  return { quote: same ? state.data : undefined, error: current ? state.error : undefined, loading: wanted && !current };
 }
 
 /** Follows one transfer until it ends, as the desk sees it. */

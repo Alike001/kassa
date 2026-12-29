@@ -3,6 +3,8 @@
 // (SEP-45, SEP-12, SEP-24, the relay); /demo/wallet/* only writes Stellar data
 // a real wallet would write itself.
 import type { Config } from '../config.ts';
+import { deskSwitch } from '../desk-page.ts';
+import { fiatOf } from '../money-marks.ts';
 import { parse, format } from '../money.ts';
 import { CHIP_JS, FONTS, NAV, PAPER } from '../paper.ts';
 
@@ -16,17 +18,24 @@ const ICONS = {
 const icon = (name: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 
 /** `rate` is the desk's rate now, fiat per token in Kassa units (it may be the live market rate). */
-export function walletPage(config: Config, rate: bigint): string {
+/** `selfRun`: this desk can run a transfer on itself ("Watch the desk do it"). */
+export function walletPage(config: Config, rate: bigint, selfRun = true): string {
   const token = escape(config.token.code);
   const fiat = escape(config.fiat.code);
+  const { payee } = fiatOf(config.fiat.code);
+  // Kenya pays an M-Pesa number, everywhere else a bank account.
+  const mpesa = config.fiat.code === 'KES';
+  const toWhere = mpesa ? 'an M-Pesa number' : 'a bank account';
+  const theBank = mpesa ? 'M-Pesa' : 'the bank';
+  const TheBank = mpesa ? 'M-Pesa' : 'The bank';
   // About 25 tokens' worth, rounded up to a whole 100 so the practice transfer is a plain number.
   const hundred = parse('100');
   const cashIn = format(((25n * rate + hundred - 1n) / hundred) * hundred);
   const steps = [
     ['open', 'Make a wallet', `Your device makes a passkey, kept by your fingerprint, face or screen lock. Kassa puts a smart wallet for it on Stellar testnet. Only your passkey can move its money.`, 'Make my wallet', 'Fixes: no seed phrase to write down'],
     ['login', 'Sign in to the desk', 'The desk sends a one-time challenge and your passkey signs it. No password, no key file.', 'Sign in', 'SEP-45: sign-in for smart wallets'],
-    ['in', `Cash in ${fiat} ${naira(cashIn)}`, `A practice bank transfer stands in for yours. When the desk sees it arrive, its vault sends ${token} to your wallet, less a 1% fee.`, 'Pay from my bank', 'SEP-24 cash-in · paid from the capped vault'],
-    ['out', `Cash out 10 ${token} to a bank`, `Your passkey signs only this one transfer. Your wallet has no XLM, so the desk sends it and pays the fee. Then the practice bank pays you in ${fiat}.`, 'Cash out', 'Fixes: no XLM needed for fees'],
+    ['in', `Cash in ${fiat} ${naira(cashIn)}`, `A practice ${mpesa ? 'M-Pesa payment' : 'bank transfer'} stands in for yours. When the desk sees it arrive, its vault sends ${token} to your wallet, less a 1% fee.`, `Pay from my ${mpesa ? 'M-Pesa' : 'bank'}`, 'SEP-24 cash-in · paid from the capped vault'],
+    ['out', `Cash out 10 ${token} to ${mpesa ? 'M-Pesa' : 'a bank'}`, `Your passkey signs only this one transfer. Your wallet has no XLM, so the desk sends it and pays the fee. Then ${mpesa ? 'practice M-Pesa' : 'the practice bank'} pays you in ${fiat}.`, 'Cash out', 'Fixes: no XLM needed for fees'],
   ] as const;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -41,6 +50,7 @@ h1{font-size:clamp(38px,5.6vw,64px);margin:16px 0 16px}
 .lede{font-size:18px;line-height:1.6;color:var(--ink-2);max-width:620px;margin:0 auto}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:40px 0 0;padding:6px;background:var(--paper-2);border:1px solid var(--line);border-radius:18px}
 .tabs [role=tab]{all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:13px;color:var(--muted);transition:background .15s,box-shadow .15s}
+.tabs [role=tab][hidden]{display:none}.desks{display:inline-flex;gap:4px;padding:4px;margin-bottom:18px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:14px}.desks a,.desks span{padding:6px 14px;border-radius:99px;text-decoration:none;color:var(--ink-2)}.desks span{background:var(--ink);color:var(--paper);font-weight:600}
 .tabs [role=tab]:hover{background:color-mix(in srgb,var(--card) 60%,transparent)}
 .tabs [role=tab][aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 20px -12px rgba(0,0,0,.25)}
 .tabs [role=tab]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -86,6 +96,7 @@ h2{font-size:clamp(26px,3.2vw,34px);margin:72px 0 8px}
 .purse .bal b{font-size:26px;letter-spacing:-.03em}.purse .bal span{color:var(--muted);font-size:13px}
 .purse .addr{margin-top:12px;font:11.5px 'Geist Mono',monospace;color:var(--muted);overflow-wrap:anywhere}
 .purse .addr a{color:var(--ink)}
+.purse .off{margin-top:14px;width:100%;background:var(--paper-2);color:var(--ink);border:1px solid var(--line-2);font-size:13.5px}
 .notes{margin-top:56px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .notes>div{background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:20px}
 .notes p{margin:8px 0 0;font-size:14.5px;line-height:1.6;color:var(--ink-2)}
@@ -97,13 +108,13 @@ footer a{color:var(--ink)}
 </style></head>
 <body>${NAV}<main class="page">
 <section class="hero">
-<div class="kicker">Try Kassa · live on Stellar testnet</div>
-<h1>Cash out from Stellar to a bank account.</h1>
+${deskSwitch(config, '/demo/wallet')}<div class="kicker">Try Kassa · live on Stellar testnet</div>
+<h1>Cash out from Stellar to ${toWhere}.</h1>
 <p class="lede">What a customer sees when a business runs Kassa. Pick a way in: every Stellar step is real and links to its transaction; the bank and the money are practice.</p>
 </section>
 
 <div class="tabs" role="tablist" aria-label="Ways to try">
-<button role="tab" id="tab-watch" aria-controls="p-watch" aria-selected="true"><span class="ti">${icon('play')}</span><span><b>Watch the desk do it</b><small>No setup · about 40 s</small></span></button>
+<button role="tab" id="tab-watch"${selfRun ? '' : ' hidden'} aria-controls="p-watch" aria-selected="true"><span class="ti">${icon('play')}</span><span><b>Watch the desk do it</b><small>No setup · about 40 s</small></span></button>
 <button role="tab" id="tab-diy" aria-controls="p-diy" aria-selected="false"><span class="ti">${icon('key')}</span><span><b>Passkey wallet</b><small>No seed phrase · no XLM · 2 min</small></span></button>
 <button role="tab" id="tab-own" aria-controls="p-own" aria-selected="false"><span class="ti">${icon('wallet')}</span><span><b>Your own wallet</b><small>Varial, xBull, Lobstr, Albedo…</small></span></button>
 </div>
@@ -111,11 +122,11 @@ footer a{color:var(--ink)}
 <section class="panel" role="tabpanel" id="p-watch" aria-labelledby="tab-watch">
 <div class="watch">
 <div><h2>Kassa runs both directions on itself.</h2>
-<p class="sub">It makes a brand-new wallet, cashes in ${fiat} ${naira(cashIn)} from the practice bank, then cashes 10 ${token} out to a bank account, using <code>kassa-kit/client</code>: the same code your app would use.</p>
-<ul class="fixes"><li>New wallet, made for this run</li><li>Network fee paid by the desk</li><li>Bank paid exactly once</li></ul>
+<p class="sub">It makes a brand-new wallet, cashes in ${fiat} ${mpesa ? '1,900' : '20,000'} from ${mpesa ? 'practice M-Pesa' : 'the practice bank'}, then cashes 5 ${token} out to ${toWhere}, using <code>kassa-kit/client</code>: the same code your app would use.</p>
+<ul class="fixes"><li>New wallet, made for this run</li><li>Network fee paid by the desk</li><li>${TheBank} pays exactly once</li></ul>
 <button class="go big" id="run-go">Run it for me</button></div>
 <section class="feed" id="feed"><div class="hd"><span id="feed-title">Press “Run it for me” to start</span><span id="feed-state">ready</span></div>
-<ol id="feed-list"><li class="ph"><span class="d"></span><span>Make a wallet</span><span></span></li><li class="ph"><span class="d"></span><span>Cash in from the practice bank</span><span></span></li><li class="ph"><span class="d"></span><span>Cash out to a bank account</span><span></span></li></ol><div class="wait" id="feed-wait" hidden>Waiting for Stellar testnet…</div></section>
+<ol id="feed-list"><li class="ph"><span class="d"></span><span>Make a wallet</span><span></span></li><li class="ph"><span class="d"></span><span>Cash in from ${mpesa ? 'practice M-Pesa' : 'the practice bank'}</span><span></span></li><li class="ph"><span class="d"></span><span>Cash out to ${toWhere}</span><span></span></li></ol><div class="wait" id="feed-wait" hidden>Waiting for Stellar testnet…</div></section>
 </div>
 </section>
 
@@ -148,16 +159,16 @@ ${steps.map(([id, title, text, label, solves], i) => `<section class="entry${i ?
 <div class="steps">
 <section class="entry now" id="w1"><div class="no">1</div><div><h3>Connect your wallet</h3><p>Pick your wallet. Kassa only sees your public address.</p><div class="result" id="w1-result"></div></div><div class="act"><button class="go" id="w1-go">Connect</button></div></section>
 <section class="entry" id="w2"><div class="no">2</div><div><h3>Add ${token} and sign in</h3><p>Your wallet adds the desk's token, then signs the desk's sign-in challenge (SEP-10). No password.</p><div class="result" id="w2-result"></div></div><div class="act"><button id="w2-go" disabled>Add and sign in</button></div></section>
-<section class="entry" id="w3"><div class="no">3</div><div><h3>Get practice ${token}</h3><p>Your practice bank sends ${fiat} ${naira(cashIn)}; the desk sends ${token} to your wallet.</p><div class="result" id="w3-result"></div></div><div class="act"><button id="w3-go" disabled>Cash in</button></div></section>
-<section class="entry" id="w4"><div class="no">4</div><div><h3>Cash out 10 ${token} to a bank</h3><p>Your wallet signs one payment to the desk. The desk checks it on chain and pays the bank once.</p><div class="result" id="w4-result"></div></div><div class="act"><button id="w4-go" disabled>Cash out</button></div></section>
+<section class="entry" id="w3"><div class="no">3</div><div><h3>Get practice ${token}</h3><p>Your practice ${mpesa ? 'M-Pesa' : 'bank'} sends ${fiat} ${naira(cashIn)}; the desk sends ${token} to your wallet.</p><div class="result" id="w3-result"></div></div><div class="act"><button id="w3-go" disabled>Cash in</button></div></section>
+<section class="entry" id="w4"><div class="no">4</div><div><h3>Cash out 10 ${token} to ${mpesa ? 'M-Pesa' : 'a bank'}</h3><p>Your wallet signs one payment to the desk. The desk checks it on chain and pays ${theBank} once.</p><div class="result" id="w4-result"></div></div><div class="act"><button id="w4-go" disabled>Cash out</button></div></section>
 </div>
-<aside class="purse"><div class="t">Your wallet</div><div class="bal"><b id="own-tokens">0.00</b><span>${token}</span></div><div class="addr" id="own-address">Not connected.</div></aside>
+<aside class="purse"><div class="t">Your wallet</div><div class="bal"><b id="own-tokens">0.00</b><span>${token}</span></div><div class="addr" id="own-address">Not connected.</div><button type="button" id="own-off" class="off" hidden>Disconnect or change wallet</button></aside>
 </div>
 </section>
 
 <div class="notes">
 <div><div class="kicker">What is real</div><p>The wallet contract, your passkey's signatures, the sign-in and every token transfer, all on Stellar testnet. The relay only ever pays for transfers to the desk itself.</p></div>
-<div><div class="kicker">What is practice</div><p>The bank, the ${fiat} and the ${token} token have no value. To keep this page small, the desk writes the Stellar data a wallet app would write; every signature still comes from your passkey.</p></div>
+<div><div class="kicker">What is practice</div><p>${TheBank}, the ${fiat} and the ${token} token have no value. To keep this page small, the desk writes the Stellar data a wallet app would write; every signature still comes from your passkey.</p></div>
 </div>
 <footer><a href="/">Kassa</a> · <a href="/docs/quickstart">Run your own desk</a> · <a href="/rob">Try to rob this desk</a> · <a href="/.well-known/stellar.toml">stellar.toml</a></footer>
 </main>
@@ -295,7 +306,7 @@ step('in', async (say) => {
   await api('/sep12/customer', 'PUT', { first_name: 'Practice', last_name: 'Customer', email_address: 'practice@example.com' });
   const { id, url } = await api('/sep24/transactions/deposit/interactive', 'POST', { asset_code: '${token}' });
   await call(url, 'POST', { amount: '${cashIn}' });
-  say('Your practice bank is sending ${fiat} ${naira(cashIn)}…');
+  say('Your practice ${mpesa ? 'M-Pesa' : 'bank'} is sending ${fiat} ${naira(cashIn)}…');
   await api('/demo/wallet/pay-in/' + id, 'POST', {});
   say('The desk saw the money arrive and is sending ${token}…');
   const done = await until(id, 'completed');
@@ -305,15 +316,15 @@ step('in', async (say) => {
 
 step('out', async (say) => {
   const { id, url } = await api('/sep24/transactions/withdraw/interactive', 'POST', { asset_code: '${token}' });
-  await call(url, 'POST', { amount: '10', bank_account: '0123456789' });
+  await call(url, 'POST', { amount: '10', bank_account: '${payee.example}' });
   say('The desk wrote the transfer; your passkey signs it…');
   const offer = await api('/relay/' + id);
   const { entry } = await signFor({ entry: offer.authorization_entry });
   say('The desk is sending it and paying the fee…');
   const { hash } = await api('/relay/' + id, 'POST', { authorization_entry: entry });
-  say('Sent in ' + hash.slice(0, 10) + '…; the bank is paying you…');
+  say('Sent in ' + hash.slice(0, 10) + '…; ${theBank} is paying you…');
   const done = await until(id, 'completed');
-  mark('out', '10 ${token} left your wallet in ' + tx(hash) + ' with no XLM spent. The bank paid you ${fiat} ' + Number(done.amount_out).toLocaleString('en-NG') + '.');
+  mark('out', '10 ${token} left your wallet in ' + tx(hash) + ' with no XLM spent. ${TheBank} paid you ${fiat} ' + Number(done.amount_out).toLocaleString('en-NG') + '.');
   await settle();
 });
 
@@ -341,6 +352,7 @@ const tabs = [...document.querySelectorAll('[role=tab]')];
 const show = (name) => { tabs.forEach((t) => { const on = t.id === 'tab-' + name; t.setAttribute('aria-selected', on); $(t.getAttribute('aria-controls')).hidden = !on; }); };
 tabs.forEach((t) => t.onclick = () => { const name = t.id.slice(4); show(name); history.replaceState(null, '', name === 'watch' ? location.pathname : '#' + name); });
 if (/^#(diy|own)$/.test(location.hash)) show(location.hash.slice(1));
+else if ($('tab-watch').hidden) show('diy');
 
 if (!window.PublicKeyCredential) { $('nopasskey').hidden = false; $('open-go').disabled = true; }
 if (wallet) {
@@ -355,23 +367,32 @@ if (wallet) {
 const $ = (id) => document.getElementById(id);
 ${CHIP_JS}
 const PASS = 'Test SDF Network ; September 2015';
-let kit, address, token;
+let kit, address, token, visit = 0;
 async function call(path, method = 'GET', body) {
   const r = await fetch(path, { method, headers: { ...(body && { 'content-type': 'application/json' }), ...(token && { authorization: 'Bearer ' + token }) }, body: body && JSON.stringify(body) });
   const text = await r.text(); let data; try { data = JSON.parse(text); } catch { data = text; }
   if (!r.ok) throw new Error((data && data.error) || 'the desk answered ' + r.status);
   return data;
 }
-// A wallet that cannot sign for testnet (MetaMask's Stellar snap, or a wallet left on mainnet) gets a plain answer and a way back to step 1.
-const sign = async (xdr) => {
+const WRONG_NET = 'Your wallet is on another network (mainnet). Open the wallet, switch it to Testnet, then press the button here again.';
+// Wallets that can say which network they are on are asked before anything is signed. Some cannot; those are left to refuse.
+async function onTestnet() {
+  const net = await kit.getNetwork().catch(() => undefined);
+  if (net?.networkPassphrase && net.networkPassphrase !== PASS) throw new Error(WRONG_NET);
+}
+// Switching network makes some wallets forget this site. Then the wallet is asked to connect once more and the signing goes on.
+const sign = async (xdr, again) => {
+  await onTestnet();
   try {
     return (await kit.signTransaction(xdr, { networkPassphrase: PASS, address })).signedTxXdr;
   } catch (e) {
     const said = String(e?.message || e);
-    if (/passphrase|network/i.test(said)) {
-      $('w1-go').disabled = false; $('w1-go').textContent = 'Pick another wallet';
-      throw new Error('This wallet would not sign for Stellar testnet (it said: ' + said + '). Switch it to testnet, or press Pick another wallet and choose Albedo, Varial, xBull or Lobstr.');
+    if (/not connected|requestaccess|not allowed|no account/i.test(said) && !again) {
+      const now = await kit.fetchAddress().catch(() => undefined);
+      if (now?.address === address) return sign(xdr, true);
+      throw new Error('Your wallet is no longer connected to this page. Press "Disconnect or change wallet", then connect again.');
     }
+    if (/passphrase|network/i.test(said)) throw new Error('This wallet would not sign for Stellar testnet (it said: ' + said + '). Switch it to Testnet and try again, or press "Disconnect or change wallet" and pick Albedo, Varial, xBull or Lobstr.');
     throw e;
   }
 };
@@ -390,27 +411,43 @@ function done(n, html) {
   $('w' + n).classList.add('done'); $('w' + n).classList.remove('now'); $('w' + n + '-go').classList.remove('go');
   const next = $('w' + (n + 1)); if (next) { next.classList.add('now'); $('w' + (n + 1) + '-go').disabled = false; $('w' + (n + 1) + '-go').classList.add('go'); }
 }
+// Back to step 1, with nothing left of the last wallet. Anything still running for it is ignored when it ends.
+$('own-off').onclick = async () => {
+  visit++; address = token = undefined;
+  await kit?.disconnect().catch(() => {});
+  for (const n of [1, 2, 3, 4]) {
+    $('w' + n).classList.remove('done', 'now'); $('w' + n + '-result').className = 'result'; $('w' + n + '-result').textContent = '';
+    $('w' + n + '-go').disabled = n > 1; $('w' + n + '-go').classList.toggle('go', n === 1);
+  }
+  $('w1').classList.add('now'); $('w1-go').textContent = 'Connect';
+  $('own-tokens').textContent = '0.00'; $('own-address').textContent = 'Not connected.'; $('own-off').hidden = true;
+};
 function step(n, run) {
   $('w' + n + '-go').onclick = async () => {
+    const mine = visit;
     const b = $('w' + n + '-go'); b.disabled = true;
-    const say = (t) => { $('w' + n + '-result').className = 'result'; $('w' + n + '-result').textContent = t; };
-    try { await run(say); } catch (e) { const r = $('w' + n + '-result'); r.className = 'result bad'; r.textContent = String(e.message || e).replace(/^Error: /, ''); b.disabled = false; }
+    const say = (t) => { if (mine !== visit) return; $('w' + n + '-result').className = 'result'; $('w' + n + '-result').textContent = t; };
+    try { await run(say, (html) => { if (mine === visit) done(n, html); }); } catch (e) { if (mine !== visit) return; const r = $('w' + n + '-result'); r.className = 'result bad'; r.textContent = String(e.message || e).replace(/^Error: /, ''); b.disabled = false; }
   };
 }
-step(1, async (say) => {
+step(1, async (say, done) => {
+  if (!kit) {
   say('Loading Stellar Wallets Kit…');
   const { StellarWalletsKit, Networks, defaultModules } = await import('/demo/swk.js');
   // MetaMask's Stellar support knows only mainnet (it answers "Unknown network passphrase" on testnet), so it is left out here.
   StellarWalletsKit.init({ modules: defaultModules().filter((m) => m.productName !== 'MetaMask'), network: Networks.TESTNET });
   kit = StellarWalletsKit;
-  say('Pick your wallet…');
-  ({ address } = await kit.authModal());
-  if (!address?.startsWith('G')) throw new Error('connect a classic Stellar account (G...)');
-  $('own-address').innerHTML = chip(address, 'account');
+  }
+  // Pressed again after switching network: ask the same wallet, not the list.
+  if (address) { say('Checking your wallet…'); ({ address } = await kit.fetchAddress()); }
+  else { say('Pick your wallet…'); ({ address } = await kit.authModal()); }
+  if (!address?.startsWith('G')) { address = undefined; throw new Error('connect a classic Stellar account (G...)'); }
+  $('own-address').innerHTML = chip(address, 'account'); $('own-off').hidden = false;
+  try { await onTestnet(); } catch (e) { $('w1-go').textContent = 'I switched, check again'; throw e; }
   await balance();
-  done(1, 'Connected ' + chip(address, 'account'));
+  done('Connected ' + chip(address, 'account'));
 });
-step(2, async (say) => {
+step(2, async (say, done) => {
   say('Getting your testnet account ready…');
   const ready = await call('/demo/wallet/own/prepare', 'POST', { address });
   if (!ready.ready) {
@@ -421,27 +458,27 @@ step(2, async (say) => {
   const { transaction } = await call('/auth?account=' + address);
   token = (await call('/auth', 'POST', { transaction: await sign(transaction) })).token;
   await call('/sep12/customer', 'PUT', { first_name: 'Practice', last_name: 'Customer', email_address: 'practice@example.com' });
-  done(2, 'Signed in as ' + address.slice(0, 6) + '… with a signature from your wallet (SEP-10)');
+  done('Signed in as ' + address.slice(0, 6) + '… with a signature from your wallet (SEP-10)');
 });
-step(3, async (say) => {
+step(3, async (say, done) => {
   const { id, url } = await call('/sep24/transactions/deposit/interactive', 'POST', { asset_code: '${token}' });
   await call(url, 'POST', { amount: '${cashIn}' });
-  say('Your practice bank is sending ${fiat} ${naira(cashIn)}…');
+  say('Your practice ${mpesa ? 'M-Pesa' : 'bank'} is sending ${fiat} ${naira(cashIn)}…');
   await call('/demo/wallet/pay-in/' + id, 'POST', {});
   say('The desk saw the money and is sending ${token}…');
   const t = await until(id);
-  done(3, t.amount_out + ' ${token} arrived in ' + chip(t.stellar_transaction_id));
+  done(t.amount_out + ' ${token} arrived in ' + chip(t.stellar_transaction_id));
   await balance();
 });
-step(4, async (say) => {
+step(4, async (say, done) => {
   const { id, url } = await call('/sep24/transactions/withdraw/interactive', 'POST', { asset_code: '${token}' });
-  await call(url, 'POST', { amount: '10', bank_account: '0123456789' });
+  await call(url, 'POST', { amount: '10', bank_account: '${payee.example}' });
   const { xdr } = await call('/demo/wallet/own/payment/' + id, 'POST', {});
   say('Approve the payment of 10 ${token} to the desk in your wallet…');
   const { hash } = await call('/demo/wallet/own/submit', 'POST', { xdr: await sign(xdr) });
-  say('Sent in ' + hash.slice(0, 8) + '…; the desk is checking it and paying your bank…');
+  say('Sent in ' + hash.slice(0, 8) + '…; the desk is checking it and paying you…');
   const t = await until(id);
-  done(4, '10 ${token} left your wallet in ' + chip(hash) + '. The bank paid you ${fiat} ' + Number(t.amount_out).toLocaleString('en-NG') + '.');
+  done('10 ${token} left your wallet in ' + chip(hash) + '. ${TheBank} paid you ${fiat} ' + Number(t.amount_out).toLocaleString('en-NG') + '.');
   await balance();
 });
 </script>

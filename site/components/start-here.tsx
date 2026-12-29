@@ -5,7 +5,7 @@ const ROLES = [
     icon: icon('M3 10h18M5 10v8m4-8v8m6-8v8m4-8v8M3 20h18M12 3l9 5H3z'),
     who: 'I run a business',
     what: 'Run an anchor desk',
-    links: [['Run a desk in 30 seconds', '/docs/quickstart'], ['Configure it', '/docs/server'], ['How money is protected', '/docs/security'], ['Move from Anchor Platform', '/docs/anchor-platform']],
+    links: [['Run a desk in 30 seconds', '/docs/quickstart'], ['Configure it', '/docs/server'], ['How money is protected', '/docs/security'], ['From practice to real money', '/docs/real-business'], ['Move from Anchor Platform', '/docs/anchor-platform']],
   },
   {
     icon: icon('m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14'),
@@ -17,7 +17,7 @@ const ROLES = [
     icon: icon('M12 4v4M9 13h.01M15 13h.01M9 17h6M7 8h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z'),
     who: 'I build AI agents',
     what: 'Let an agent pay a bank',
-    links: [['Add Kassa to any agent', '/docs/agent'], ['The limits it cannot pass', '/docs/agent#limits'], ['Try the playground', '/#agent']],
+    links: [['Add it to Claude or ChatGPT', '/docs/agent#add-it-to-a-chat'], ['The limits it cannot pass', '/docs/agent#limits'], ['Try the playground', '/#agent']],
   },
 ];
 

@@ -337,7 +337,7 @@ export class Robbery {
   resume() {
     for (const a of this.#engine.store.all<Attempt>("select * from demo_attempts where state = 'running'")) {
       if (a.method === 'kill') void this.#run(a.id, 'kill', JSON.parse(a.detail));
-      else this.#finish(a.id, 'failed', 'INTERRUPTED', { note: 'The server restarted during this attempt.' });
+      else this.#finish(a.id, 'failed', 'INTERRUPTED', { note: 'Someone pressed "Kill it" at the same moment, which restarts this server. Press the button again.' });
     }
   }
 

@@ -1,18 +1,18 @@
 // The operator's screen. It shows what needs a person (transfers over the
 // automatic limit, money that arrived wrong, payouts that are stuck) and
 // whether the money held matches the books. It reads /desk/api with the desk key.
-import type { Config } from './config.ts';
+import { knownDesks, type Config } from './config.ts';
 import { CHIP_JS, FONTS, NAV, PAPER } from './paper.ts';
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Other practice desks to switch to, from KASSA_DESKS="Nigeria=https://…,Kenya=https://…". */
-function deskSwitch(config: Config): string {
-  const desks = (process.env.KASSA_DESKS ?? '').split(',').map((d) => d.split('=')).filter((d): d is [string, string] => d.length === 2 && /^https?:\/\//.test(d[1]!));
+export function deskSwitch(config: Config, path = '/desk/practice'): string {
+  const desks = Object.entries(knownDesks());
   if (desks.length < 2) return '';
   const here = new URL(config.url).origin;
   return `<nav class="desks" aria-label="Practice desks">${desks.map(([name, url]) => new URL(url).origin === here
-    ? `<span aria-current="page">${escape(name)}</span>` : `<a href="${escape(url)}/desk/practice">${escape(name)}</a>`).join('')}</nav>`;
+    ? `<span aria-current="page">${escape(name)}</span>` : `<a href="${escape(url)}${path}">${escape(name)}</a>`).join('')}</nav>`;
 }
 
 export function deskPage(config: Config, practice: boolean): string {
@@ -29,6 +29,7 @@ ${PAPER}
 h1{font-weight:700;font-size:clamp(40px,6vw,60px);line-height:1;margin:12px 0 6px}
 h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:uppercase;margin:44px 0 6px;color:var(--muted)}
 .hint{color:var(--faint);font-size:16px;margin:0 0 6px}
+.howto{margin:18px 0 8px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px 18px;font-size:14.5px;line-height:1.55;color:var(--ink-2)}.howto summary{cursor:pointer;font-weight:600;color:var(--ink)}.howto ol{margin:12px 0 0;padding-left:20px;display:grid;gap:8px}.howto p{margin:12px 0 0;color:var(--muted)}.howto b{color:var(--ink)}
 .books{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;margin-top:24px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px;box-shadow:0 18px 40px -30px rgba(40,30,20,.35)}
 .books .sum{display:flex;flex-wrap:wrap;align-items:center;gap:10px;flex:1}.books .sum i{font:400 20px 'Geist Mono',monospace;color:var(--muted);font-style:normal}.bt{padding:10px 14px;border-radius:12px;background:var(--paper-2);min-width:120px}.bt span{display:block;font:500 10.5px 'Geist Mono',monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}.bt b{display:block;margin-top:3px;font:650 20px 'Geist Mono',monospace;font-variant-numeric:tabular-nums}.bt.held,.bt.exp{background:color-mix(in srgb,var(--paid) 10%,var(--paper-2))}.books .stamp{font:600 12px 'Geist Mono',monospace;text-transform:uppercase;letter-spacing:.06em;padding:6px 12px;border-radius:999px}
 .alarm{background:var(--refused-bg);border:1px solid var(--refused);border-radius:12px;color:var(--refused);padding:12px 16px;margin:10px 0;font-weight:600}
@@ -65,7 +66,14 @@ table .hide{display:none}table{font-size:12.5px}td{white-space:nowrap;padding-ri
 </style></head><body>${NAV}<main class="page">
 ${deskSwitch(config)}<div class="kicker">${escape(config.name)} · operator desk</div>
 <h1>The desk</h1>
-<p class="hint">Everything that needs a person. The rest Kassa does by itself.</p>
+<p class="hint">The screen a business&apos;s staff keep open. Kassa pays ordinary transfers by itself; only what needs a person shows up here.</p>
+<details class="howto"${practice ? ' open' : ''}><summary>How a real business uses this screen</summary><ol>
+<li><b>Morning check.</b> Look at the top line. “Balanced” means the money held on Stellar equals what the books say. If it says “Off”, stop and find out why before paying anyone.</li>
+<li><b>Approve big payouts.</b> Cash-outs over the limit wait under “Waiting for you”. Staff check the customer, then press Approve. Small ones are paid without waiting.</li>
+<li><b>Sort out mistakes.</b> A customer who sent the wrong amount shows under “Money that arrived wrong”. Kassa sends most back by itself; staff can press “Send it back”.</li>
+<li><b>Handle a silent ${payer === 'M-Pesa' ? 'M-Pesa' : 'bank'}.</b> If ${payer === 'M-Pesa' ? 'M-Pesa' : 'the bank'} never confirmed a payout, staff check its statement first, then press “Not paid: send again”. That is what stops a double payment.</li>
+<li><b>Act on an alarm.</b> A red box means theft, a wrong balance or a stuck system. The vault may already be frozen; only the owner&apos;s offline keys open it again.</li>
+</ol><p>${practice ? 'This is a practice desk, so anyone can open it and the money is test money. ' : ''}On a real desk only staff with the desk key get in, and the owner&apos;s keys are never on this server.</p></details>
 <form class="login" id="login" hidden><input id="key" type="password" placeholder="Desk key (from secrets.json)" autocomplete="current-password"><button>Open the desk</button></form>
 <div id="desk" hidden>
  <div class="books"><div class="sum" id="sum">…</div><span class="stamp" id="stamp"></span></div>

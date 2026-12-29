@@ -242,3 +242,11 @@ test('limits at their exact edges: 1 and 500 are allowed, 100 pays by itself, an
   assert.equal(d.status(justOver.id), 'pending_anchor');
   assert.equal(d.bank.payments.length, 1);
 });
+
+test('the bank is told which bank the customer picked', async () => {
+  const d = desk();
+  const t = d.engine.confirm(d.engine.open('withdrawal', d.customer, d.customer).id, '10', '0123456789', '058');
+  d.vault.receive(d.customer, 10n * ONE, String(t.n));
+  await d.start().tick();
+  assert.equal(d.bank.payments[0]?.bank, '058');
+});

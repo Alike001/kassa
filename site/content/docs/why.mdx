@@ -1,0 +1,42 @@
+---
+title: Why Kassa
+description: Why anchors matter to Stellar, what other networks do, and what Kassa adds.
+---
+
+## Is Stellar removing anchors?
+
+No. It is retiring one piece of software.
+
+- **What is ending:** Anchor Platform, the server SDF (Stellar's foundation) maintained for anchors to run. Its [deprecation notice](https://github.com/stellar/anchor-platform/pull/2196), merged on 13 December 2026, says it is no longer under active development. End of life is expected no earlier than the end of Q1 2027, with 60 days' notice of the date. The notice gives no reason and names no replacement.
+- **What is not ending:** anchors. Stellar's docs still call them [the on- and off-ramps that connect the network to traditional finance](https://developers.stellar.org/docs/tools/ramps). SDF's May 2026 plan for Latin America asks for ["more anchors"](https://stellar.org/blog/foundation-news/bringing-stellar-to-the-regions-that-matter), and says developers choose networks by which ones "have the anchors, the tooling, and the local presence".
+
+So the businesses stay, and the server many were told to use is going away. Kassa is a server for them.
+
+## What Kassa does for Stellar
+
+- **For a business:** a desk in one command, and a way to keep the code it wrote for Anchor Platform.
+- **For wallets and apps:** one more place to cash out that speaks the standards they already use, plus a ready-made component.
+- **For customers:** no XLM, no memo to forget, and a price and a name shown before they pay.
+
+## What other networks do
+
+| | What it is | What it shows |
+| --- | --- | --- |
+| [Paycrest](https://docs.paycrest.io) | A network of verified providers that pays naira, Kenyan, Ugandan and Tanzanian shillings for stablecoins. Its [token list](https://docs.paycrest.io/resources/supported-stablecoins) covers nine networks, and Stellar is not one (checked 29 Dec 2026). | People do want stablecoins paid out to African banks and mobile money. |
+| [FiatConnect](https://github.com/fiatconnect) (Celo) | An open standard so one wallet can reach many cash-out companies. | A shared standard saves every app from custom work. Stellar already has one, in its SEPs; Kassa follows them. |
+| [BTCPay Server](https://btcpayserver.org) (Bitcoin) | A free payment server that merchants host themselves. | Businesses will run open-source money software when it is theirs and easy to install. |
+
+Kassa takes the third shape, on Stellar, for cash-out and cash-in: **software a business runs itself**, with no company in the middle, and nothing to join.
+
+That also means Kassa brings no customers, bank accounts or cash of its own. If you want payouts today without running anything, a hosted provider is the better choice.
+
+## When to choose Kassa
+
+- You move money locally and want to serve Stellar wallets yourself.
+- You run Anchor Platform and need somewhere to go.
+- You are building a wallet, app or agent and want a cash-out to test against now.
+
+## When not to
+
+- You need real money to move this month. Kassa is [testnet only](/docs/limits).
+- You have no licence or bank partner and are not looking for one.

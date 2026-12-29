@@ -100,7 +100,7 @@ When the sources disagree by more than 2% or go stale, `quoting` turns `null` an
 
 ### 9. The agent (3 min)
 
-On the front page, scroll to **Try the agent** (https://kassa.iamalikex.tech/#agent). Type: `Pay 5 dollars to bank account 0123456789`. The agent checks its wallet, prices the payout and pays it, with a transaction link. Then ask it to pay 50: it stops at its daily limit of 20.
+On the front page, scroll to **Try the agent** (https://kassa.iamalikex.tech/#agent) and press the examples in turn: ₦5,000 to a bank in Nigeria, KSh 500 to M-Pesa in Kenya, a price only, and ₦100,000. Each payment ends with a receipt. The last one is refused before anything moves, because the agent may spend 20 dollars a day. To use it from Claude or ChatGPT: https://kassa.iamalikex.tech/docs/agent
 
 To use Kassa from your own AI tool, add `https://kassa.iamalikex.tech/mcp` as an MCP server (Claude, Cursor, VS Code, ChatGPT) or run `npx -y kassa-kit mcp`, then ask it to cash out 5 tokens.
 

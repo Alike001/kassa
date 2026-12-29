@@ -11,8 +11,10 @@ import { mcpPage } from './mcp-page.ts';
 import { randomUUID } from 'node:crypto';
 import * as S from '@stellar/stellar-sdk';
 import { fromKeypair, Kassa, type Transfer } from '../client.ts';
+import { knownDesks } from '../config.ts';
 import { HttpError, type Reply, type Request } from '../http.ts';
 import { Agent, answer } from '../mcp.ts';
+import { fiatOf } from '../money-marks.ts';
 
 const SESSION_MS = 60 * 60_000;
 const MAX_SESSIONS = 300;
@@ -23,22 +25,24 @@ const MAX_AGENTS = 3;
 const MODEL = process.env.KASSA_AI_MODEL ?? 'openai/gpt-oss-120b';
 const AI_URL = process.env.KASSA_AI_URL ?? 'https://api.groq.com/openai/v1';
 
-/** `text` is the raw record (tool name and JSON); `plain` says the same in a sentence for the page. */
-export interface Step { at: string; text: string; plain?: string; tx?: string; kind?: 'tool' | 'result' | 'agent' | 'error' | 'done' }
+/** `text` is the raw record (tool name and JSON); `plain` says the same in a sentence for the page; `receipt` links it at the desk that paid. */
+export interface Step { at: string; text: string; plain?: string; tx?: string; receipt?: string; kind?: 'tool' | 'result' | 'agent' | 'error' | 'done' }
 export interface Run { id: string; kind: 'run' | 'agent'; task?: string; state: 'running' | 'done' | 'failed'; steps: Step[]; started: string }
 
 const short = (s: string, n = 200) => (s.length > n ? s.slice(0, n) + '…' : s);
-const naira = (n: unknown) => `₦${Number(n).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
 const tokens = (n: unknown) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const cash = (n: unknown, code?: string) => { const f = fiatOf(code); return `${f.symbol}${Number(String(n).replace(/,/g, '')).toLocaleString(f.locale, { maximumFractionDigits: 2 })}`; };
 
 /** What the agent is about to do, in a sentence. */
 function intent(name: string, a: Record<string, string>): string {
+  const code = /kenya/i.test(a.country ?? '') ? 'KES' : 'NGN';
+  const much = a.pays ? cash(a.pays, code) : `${tokens(a.amount)} TUSD`;
   switch (name) {
-    case 'kassa_wallet': return 'Checks its wallet';
-    case 'kassa_rate': return "Reads today's rate";
-    case 'kassa_quote': return `Prices a cash-out of ${tokens(a.amount)} TUSD`;
-    case 'kassa_practice_top_up': return `Tops up with ${naira(a.naira)} of practice money`;
-    case 'kassa_cash_out': return `Sends ${tokens(a.amount)} TUSD to the desk for bank account ${a.bank_account}`;
+    case 'kassa_wallet': return 'Checks its wallet and its daily limit';
+    case 'kassa_rate': return `Reads today's rate${a.country ? ` for ${a.country}` : ''}`;
+    case 'kassa_quote': return `Prices ${much}${a.country ? ` in ${a.country}` : ''}, sending nothing`;
+    case 'kassa_practice_top_up': return `Adds ${cash(a.local ?? a.naira, code)} of practice money`;
+    case 'kassa_cash_out': return `Asks Kassa to pay ${much} to ${code === 'KES' ? 'M-Pesa number' : 'bank account'} ${a.account ?? a.bank_account ?? ''}. Kassa checks the daily limit first`;
     default: return 'Looks up its transfers';
   }
 }
@@ -46,21 +50,27 @@ function intent(name: string, a: Record<string, string>): string {
 /** What came back, in a sentence. */
 function outcome(name: string, r: any): string {
   switch (name) {
-    case 'kassa_wallet': return `Holds ${tokens(r.tokens)} ${r.token}; may still spend ${r.leftToday} of its ${r.dailyLimit} TUSD a day`;
-    case 'kassa_rate': return `1 TUSD = ${naira(r.rate)}, from Stellar's oracle, checked by a second source`;
-    case 'kassa_quote': return `${tokens(r.sell)} TUSD pays ${naira(r.buy)} after a ${tokens(r.fee)} TUSD fee`;
+    case 'kassa_wallet': return `May still spend ${tokens(r.leftToday)} of its ${r.dailyLimit} TUSD a day`;
+    case 'kassa_rate': return `${r.summary}, from Stellar's oracle, checked by a second source`;
+    case 'kassa_quote': return r.summary;
     case 'kassa_practice_top_up': return `Received ${tokens(r.amountOut)} TUSD from the desk's vault`;
-    case 'kassa_cash_out': return `Paid: the bank sent ${naira(r.amountOut)}. Kassa paid the network fee`;
+    case 'kassa_cash_out': return `Paid: ${cash(r.amountOut, r.currency)} went to ${r.paidTo}. Kassa paid the network fee`;
     default: return 'Found them';
   }
 }
 
 export class Live {
   readonly #desk: string;
+  /** Every desk an agent here can pay through: this one, and its sister desks in other countries. */
+  readonly #desks: Record<string, string>;
   readonly #sessions = new Map<string, { agent: Agent; seen: number }>();
   readonly #runs = new Map<string, Run>();
 
-  constructor(desk: string) { this.#desk = desk; }
+  constructor(desk: string) {
+    this.#desk = desk;
+    const known = knownDesks();
+    this.#desks = Object.values(known).includes(desk) ? known : { 'this desk': desk };
+  }
 
   // ---- MCP over HTTP ----------------------------------------------------------
 
@@ -82,13 +92,13 @@ export class Live {
     if (msg.method === 'initialize') {
       if (this.#sessions.size >= MAX_SESSIONS) throw new HttpError(503, 'too many agents are connected; try again in a few minutes');
       sessionId = randomUUID();
-      session = { agent: new Agent({ desk: this.#desk, limit: AGENT_LIMIT }), seen: Date.now() };
+      session = { agent: new Agent({ desks: this.#desks, limit: AGENT_LIMIT }), seen: Date.now() };
       this.#sessions.set(sessionId, session);
     } else if (!session) {
       return { status: id ? 404 : 400, body: { jsonrpc: '2.0', id: msg.id ?? null, error: { code: -32000, message: id ? 'session expired; connect again' : 'start with initialize' } } };
     }
     session.seen = Date.now();
-    const reply = await answer(session.agent, msg, this.#desk, AGENT_LIMIT);
+    const reply = await answer(session.agent, msg);
     const headers = { 'mcp-session-id': sessionId, 'access-control-expose-headers': 'mcp-session-id' };
     return reply ? { body: reply, headers } : { status: 202, body: '', headers };
   }
@@ -137,24 +147,28 @@ export class Live {
       say({ text: 'Signed in with SEP-10: the wallet signed the desk\'s challenge' });
       await kassa.customer({ first_name: 'Practice', last_name: 'Customer', email_address: 'practice@example.com' });
 
-      const cashIn = await kassa.cashIn({ amount: '20000' });
-      say({ text: `Cash-in opened: pay NGN 20,000 by bank, get ${cashIn.amountOut ?? 'tokens'} ${code}` });
+      const fiat = fiatOf(kassa.desk.fiat);
+      const from = fiat.code === 'KES' ? 'practice M-Pesa' : 'practice bank';
+      // About 14 dollars of local money, in round numbers.
+      const local = fiat.code === 'KES' ? 1900 : 20000;
+      const cashIn = await kassa.cashIn({ amount: String(local) });
+      say({ text: `Cash-in opened: pay ${cash(local, fiat.code)}, get ${cashIn.amountOut ?? 'tokens'} ${code}` });
       const paid = await fetch(`${this.#desk}/demo/wallet/pay-in/${cashIn.id}`, { method: 'POST', headers: { authorization: `Bearer ${kassa.token}` } });
       if (!paid.ok) throw new Error(`the practice bank did not pay (${paid.status})`);
-      say({ text: 'The practice bank sent NGN 20,000 with the transfer\'s reference' });
+      say({ text: `The ${from} sent ${cash(local, fiat.code)} with the transfer's reference` });
       const inDone = await kassa.wait(cashIn.id, 'completed');
       say({ kind: 'result', text: `${inDone.amountOut} ${code} arrived from the vault`, tx: inDone.stellarTx });
 
       const xlmOf = async () => (await horizon.loadAccount(key.publicKey())).balances.find((b) => b.asset_type === 'native')!.balance;
       const xlmBefore = await xlmOf();
       const quote = await kassa.quote('5');
-      say({ text: `Quote: 5 ${code} pays NGN ${Number(quote.buy).toLocaleString('en-NG')} after a ${quote.fee} ${code} fee` });
-      const cashOut = await kassa.cashOut({ amount: '5', bankAccount: '0123456789' });
+      say({ text: `Quote: 5 ${code} pays ${cash(quote.buy, fiat.code)} after a ${quote.fee} ${code} fee` });
+      const cashOut = await kassa.cashOut({ amount: '5', bankAccount: fiat.payee.example });
       const { hash } = await kassa.pay(cashOut);
       say({ kind: 'result', text: `The wallet signed one transfer; Kassa's relay sent it and paid the fee`, tx: hash });
       const outDone = await kassa.wait(cashOut.id, 'completed');
       const xlmAfter = await xlmOf();
-      say({ kind: 'done', text: `The bank paid NGN ${Number(outDone.amountOut).toLocaleString('en-NG')} to 0123456789. The wallet's XLM: ${xlmBefore} before the cash-out, ${xlmAfter} after${xlmAfter === xlmBefore ? ', so it paid no fee' : ''}.` });
+      say({ kind: 'done', text: `${fiat.code === 'KES' ? 'M-Pesa' : 'The bank'} paid ${cash(outDone.amountOut, fiat.code)} to ${fiat.payee.example}. The wallet's XLM: ${xlmBefore} before the cash-out, ${xlmAfter} after${xlmAfter === xlmBefore ? ', so it paid no fee' : ''}.` });
     });
   }
 
@@ -165,21 +179,21 @@ export class Live {
     const text = task.trim().slice(0, 300);
     if (!text) throw new HttpError(400, 'tell the agent what to do');
     return this.#start('agent', text, async (say) => {
-      const agent = new Agent({ desk: this.#desk, limit: AGENT_LIMIT });
+      const agent = new Agent({ desks: this.#desks, limit: AGENT_LIMIT, onStep: (text, receipt) => say({ kind: 'result', text, plain: text, receipt }) });
       say({ text: `New agent wallet ${agent.address.slice(0, 8)}…, daily limit ${AGENT_LIMIT} TUSD`, plain: `A new agent wallet on Stellar testnet, allowed to spend ${AGENT_LIMIT} TUSD a day` });
       const tools = agent.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
       type M = { role: string; content: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[]; tool_call_id?: string };
       const messages: M[] = [
-        { role: 'system', content: 'You move money for the user through a Kassa desk on Stellar testnet. The token is TUSD, the practice dollar: 1 TUSD is 1 dollar. When the user asks for an amount in dollars or TUSD, cash out exactly that many TUSD (the fee comes out of it; never add extra to cover it). When the user asks for an amount in naira, quote to find the TUSD that pays about that much. The wallet starts empty: check it, and top up with practice naira only if it lacks TUSD. Never try to get around the daily limit; if a request is over it, say so. Finish with one short sentence. Use bank account 0123456789 if the user names none.' },
+        { role: 'system', content: `You move money for the user with Kassa's tools, on Stellar testnet. The token is TUSD, the practice dollar: 1 TUSD is 1 dollar. Countries: ${agent.countries.join(', ')}. Naira, a bank or a Nigerian account means Nigeria; shillings, KSh, KES or M-Pesa means Kenya; if nothing says which, use ${agent.countries[0]}. To pay someone, call kassa_cash_out once: it checks the daily limit, prices the payment and tops up practice money by itself. Pass \`pays\` when the user names naira or shillings, and \`amount\` when they name dollars or TUSD, exactly as they said it. To only price something, call kassa_quote. If the user names no account, use 0123456789 in Nigeria and 0712345678 in Kenya. If a tool refuses, do not try a smaller amount or another way round: say why it was refused and stop. Finish with one short sentence.` },
         { role: 'user', content: text },
       ];
-      let paid: { amount: string; bank: string; out: string } | undefined;
+      let paid: { summary: string } | undefined;
       for (let turn = 0; turn < 12; turn++) {
         const message = await this.#ask(key, messages, tools);
         messages.push(message);
         if (!message.tool_calls?.length) {
           const said = message.content ?? '';
-          const plain = paid ? `Done: ${tokens(paid.amount)} TUSD sent, and the bank paid ${naira(paid.out)} to account ${paid.bank}.` : said;
+          const plain = paid ? `Done. ${paid.summary.replace(/ Receipt: .*$/, '')}` : said;
           say({ kind: 'agent', text: said, plain });
           return;
         }
@@ -189,10 +203,10 @@ export class Live {
           say({ kind: 'tool', text: `${call.function.name} ${JSON.stringify(args)}`, plain: intent(call.function.name, args) });
           let content: string;
           try {
-            const result = await agent.call(call.function.name, args) as { stellarTx?: string; paidTx?: string };
+            const result = await agent.call(call.function.name, args) as { stellarTx?: string; paidTx?: string; receipt?: string; summary?: string };
             content = JSON.stringify(result);
-            if (call.function.name === 'kassa_cash_out') paid = { amount: args.amount ?? '', bank: args.bank_account ?? '0123456789', out: String((result as { amountOut?: string }).amountOut ?? '') };
-            say({ kind: 'result', text: short(content), plain: outcome(call.function.name, result), tx: result?.paidTx ?? result?.stellarTx });
+            if (call.function.name === 'kassa_cash_out') paid = { summary: result.summary ?? '' };
+            say({ kind: 'result', text: short(content, 400), plain: outcome(call.function.name, result), tx: result?.paidTx ?? result?.stellarTx, receipt: result?.receipt });
           } catch (error) {
             content = `error: ${(error as Error).message}`;
             say({ kind: 'error', text: short(content), plain: (error as Error).message.replace(/^refused: /, 'Refused: ') });

@@ -1,19 +1,39 @@
 ---
-title: kassa mcp
-description: Let an AI agent cash out to a bank account, within a daily limit.
+title: AI agents
+description: Let an AI agent pay a bank account or M-Pesa, within a daily limit. Works in Claude, ChatGPT and coding tools.
 ---
 
-`kassa mcp` serves Kassa as tools over the [Model Context Protocol](https://modelcontextprotocol.io), the standard most AI agents use, both hosted over HTTP and locally on stdio. The agent gets its own Stellar wallet, and can price, cash out and track transfers at any Kassa desk.
+An agent with Kassa can pay a bank account in Nigeria or an M-Pesa number in Kenya when you ask it to. It has its own wallet and a daily limit, and the limit is checked before anything moves.
 
-## Add it
+## Add it to a chat
 
-Kassa works with any agent that speaks MCP: Claude, Cursor, VS Code, Gemini CLI, Codex, ChatGPT and others. There are two ways in.
+You need one address: `https://kassa.iamalikex.tech/mcp`. No install and no key. It is practice money on testnet.
+
+**Claude** (claude.ai or the app)
+1. Open **Settings**, then **Connectors**.
+2. Press **Add custom connector**, name it Kassa and paste the address. Press **Add**.
+3. In a new chat ask: *"Use Kassa to send ₦5,000 to bank account 0123456789 in Nigeria."*
+
+The free plan allows one custom connector. On Team and Enterprise plans an owner adds it. ([Claude help](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp))
+
+**ChatGPT** (on the web)
+1. Open **Plugins**, press **+**, then **Add custom MCP server**.
+2. Name it Kassa, paste the address, choose no authentication, accept the warning and create it. Then install it.
+3. In a new chat type **@**, pick Kassa, and ask: *"Send KSh 500 to M-Pesa number 0712345678 in Kenya."*
+
+Your plan and workspace settings decide whether you see this. ([OpenAI guide](https://developers.openai.com/api/docs/guides/developer-mode))
+
+Things to try: *"What would ₦20,000 cost me in dollars?"*, *"How much may you still spend today?"*, and *"Send ₦100,000 to 0123456789"*, which it refuses.
+
+## Add it to a coding tool
+
+Kassa speaks the [Model Context Protocol](https://modelcontextprotocol.io) (MCP), the standard most agents use, hosted over HTTP or on your machine.
 
 ### Hosted: paste one URL
 
 `https://kassa.iamalikex.tech/mcp` serves the same tools over Streamable HTTP. Each connection gets its own testnet wallet and a limit of 20 tokens a day. Nothing to install and no key. Open the URL in a browser for a copy-paste page.
 
-<Tabs items={['Claude Code', 'Cursor', 'VS Code', 'Gemini CLI', 'ChatGPT, claude.ai', 'Any client']}>
+<Tabs items={['Claude Code', 'Cursor', 'VS Code', 'Gemini CLI', 'Any client']}>
 <Tab value="Claude Code">
 ```sh
 claude mcp add --transport http kassa https://kassa.iamalikex.tech/mcp
@@ -36,9 +56,6 @@ In `~/.gemini/settings.json`:
 ```json
 { "mcpServers": { "kassa": { "httpUrl": "https://kassa.iamalikex.tech/mcp" } } }
 ```
-</Tab>
-<Tab value="ChatGPT, claude.ai">
-Add a custom connector (in ChatGPT, under developer mode) with the URL `https://kassa.iamalikex.tech/mcp`.
 </Tab>
 <Tab value="Any client">
 Any MCP client that supports Streamable HTTP: point it at `https://kassa.iamalikex.tech/mcp`. Replies are plain JSON; the session id comes back in `Mcp-Session-Id`.
@@ -71,7 +88,7 @@ In the client's MCP config (`mcpServers`; VS Code calls it `servers`):
     "kassa": {
       "command": "npx",
       "args": ["-y", "kassa-kit", "mcp"],
-      "env": { "KASSA_DESK": "https://kassa.iamalikex.tech", "KASSA_AGENT_LIMIT": "20" }
+      "env": { "KASSA_AGENT_LIMIT": "20" }
     }
   }
 }
@@ -84,7 +101,7 @@ Run `npx -y kassa-kit mcp` as a stdio server, with the variables below.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `KASSA_DESK` | `https://kassa.iamalikex.tech` | The desk to use. |
+| `KASSA_DESK` | the practice desks in Nigeria and Kenya | Set it to use your own desk only. |
 | `KASSA_AGENT_SECRET` | none | The agent wallet's secret key. Without it, a new testnet wallet is made and kept in `.kassa-agent.json` in the working folder. |
 | `KASSA_AGENT_LIMIT` | `20` | The most tokens the agent may cash out in any 24 hours. |
 
@@ -92,19 +109,19 @@ Run `npx -y kassa-kit mcp` as a stdio server, with the variables below.
 
 | Tool | Does |
 | --- | --- |
+| `kassa_cash_out` | Pays `account` in `country`. Give `amount` in dollars, or `pays` in naira or shillings. Checks the daily limit first; over it, nothing moves. Tops up practice money by itself, waits until the money is paid and returns the receipt. |
+| `kassa_quote` | The same sums, sending nothing. |
+| `kassa_wallet` | The agent's address, what it holds, and how much of today's limit is left. |
 | `kassa_rate` | The desk's rate now and the oracle prices its price guard checked. |
-| `kassa_quote` | What a cash-out of `amount` tokens pays into a bank, after the fee. |
-| `kassa_wallet` | The agent's address, balances, and how much of today's limit is left. |
-| `kassa_cash_out` | Cashes out `amount` to `bank_account`. Refused above the limit. Waits until the bank is paid. |
 | `kassa_transfer` | One transfer by id. |
 | `kassa_transfers` | The agent's transfers, newest first. |
-| `kassa_practice_top_up` | Testnet only: cash in practice naira so the wallet has tokens. |
+| `kassa_practice_top_up` | Testnet only: adds practice money by hand. |
 
 ## Limits
 
 Up to three limits stand between an agent and the money:
 
-1. **The agent's own limit, in the tools.** `kassa_cash_out` counts what the agent cashed out in the last 24 hours and refuses anything above `KASSA_AGENT_LIMIT`, whatever the prompt says. The refusal comes back to the model as a tool error it can explain.
+1. **The agent's own limit, in the tools.** `kassa_cash_out` counts what the agent cashed out in the last 24 hours, over all countries together, and refuses anything above `KASSA_AGENT_LIMIT`, whatever the prompt says. The refusal comes back to the model as a tool error it can explain.
 2. **The agent's limit, on chain.** Give the agent an [OpenZeppelin smart account](https://github.com/OpenZeppelin/stellar-contracts) and its key can move the desk's token only under a rule guarded by OpenZeppelin's spending-limit policy. Then the chain itself refuses an over-limit transfer, even if the agent skips Kassa's tools. Kassa's relay passes the refusal on in plain words.
 3. **The desk's vault cap.** The vault contract pays out at most its daily cap, and no key on the server can raise it. [How](/docs/security).
 
@@ -124,6 +141,6 @@ The hosted playground's agents use a classic wallet for speed, so for them only 
 GROQ_API_KEY=… node examples/agent.ts "Get about ₦10,000 into bank account 0123456789."
 ```
 
-On the live desk, `gpt-oss-120b` checked its wallet, read the rate, quoted six amounts until it reached ₦9,999.29, and cashed out 7.241 tokens. [The full run](https://github.com/Alike001/kassa/blob/main/deployments/agent-run.txt) and its [transaction](https://kassa.iamalikex.tech/tx/dc1fe7eed9fde40a2383a17630a90c42b2dfdd0af16315b834fc225d0fba8ea8).
+On 25 December, with an earlier version of the tools, `gpt-oss-120b` checked its wallet, read the rate, quoted six amounts until it reached ₦9,999.29, and cashed out 7.241 tokens. [The full run](https://github.com/Alike001/kassa/blob/main/deployments/agent-run.txt) and its [transaction](https://kassa.iamalikex.tech/tx/dc1fe7eed9fde40a2383a17630a90c42b2dfdd0af16315b834fc225d0fba8ea8).
 
-`npm run test:mcp` drives the server the way an MCP host does: it tops up, cashes out 5 with a limit of 10, and checks that a cash-out of 6 is refused.
+`npm run test:mcp` drives the server the way an MCP host does: with a limit of 10, it is refused ₦100,000, pays ₦5,000 to a bank in Nigeria and 4 tokens to M-Pesa in Kenya, and is refused 6 more.

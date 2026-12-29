@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Alike001/kassa/actions/workflows/ci.yml/badge.svg)](https://github.com/Alike001/kassa/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/kassa-kit)](https://www.npmjs.com/package/kassa-kit) [![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-fdda24)](https://kassa.iamalikex.tech) [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-**Open-source software that lets a business pay Stellar dollars out to local banks, from a vault a stolen server key can't empty.**
+**Open-source software a business runs to turn Stellar dollars into money in a bank or on M-Pesa, and back. A stolen server key can't empty it.**
 
 **[Try it live](https://kassa.iamalikex.tech) · [Run it](#how-to-run) · [Rob it](https://kassa.iamalikex.tech/rob) · [Docs](https://kassa.iamalikex.tech/docs) · [npm](https://www.npmjs.com/package/kassa-kit) · [Transactions](#on-chain-references-stellar-testnet)**
 
@@ -18,7 +18,7 @@ On Stellar, the business that turns tokens into bank money is called an **anchor
 | --- | --- |
 | a fintech, exchange or remittance company | `npx kassa-kit start`: a whole cash-out desk in one Node process, with a capped vault |
 | a wallet or app developer | `<CashOut />`: one React component, or hooks, or a plain client |
-| building an AI agent | seven tools at one URL, so the agent can pay a bank account inside a daily limit |
+| building an AI agent | seven tools at one URL, so the agent can pay a bank in Nigeria or M-Pesa in Kenya inside a daily limit |
 
 > **Status, said plainly.** Stellar testnet only. Not audited. **The bank, M-Pesa and identity checks are simulated** (a practice bank pays every request); everything on Stellar (vault, payments, signatures, oracle prices) is real. Details: [what is real, simulated or unfinished](#what-is-real-simulated-or-unfinished). Built during Stellar Hacks: Full Orbit, first commit 20 Dec 2026.
 
@@ -36,7 +36,7 @@ Three people meet that gap (the people are examples; the gaps are real and linke
 
 - **Tolu, a freelance designer in Lagos**, is paid in USDC by a client abroad. Getting it into her bank as naira means an exchange, an app or a stranger on a P2P market, each with its own rate and fee. **With Kassa** her wallet sends one payment to a local desk, naira lands in her bank at a rate checked against two oracles, and she needs no XLM for the fee. About 15 seconds on the practice desk ([a receipt](https://kassa.iamalikex.tech/tx/9e9c7d7f4e349d03f14775206fdc442042bfc44b1eed51a95ac54f8201c05645)).
 - **A fintech in Abuja wants to be the desk that pays her.** On Stellar that business is an anchor, and the server anchors run, SDF's Anchor Platform, is several Java services and was deprecated in December 2026. Most desks also pay out of a hot wallet that one stolen key can empty. **With Kassa** it is `npx kassa-kit start`: one process, the same Platform API, and a vault that lets a stolen key take only the daily cap. [/rob](https://kassa.iamalikex.tech/rob) publishes a real key so you can try.
-- **A wallet developer wants a "cash out" button.** Wallet kits stop at "connect"; speaking SEP-10, 12, 24 and 38 to an anchor is weeks of work per app. **With Kassa** it is one component, `<CashOut />`, and one line gives an AI agent the same power within a daily limit.
+- **A wallet developer wants a "cash out" button.** Wallet kits stop at "connect"; to reach a bank the app must build sign-in, customer details, transfers and quotes (SEP-10, 12, 24 and 38) itself. **With Kassa** it is one component, `<CashOut />`, and one line gives an AI agent the same power within a daily limit.
 
 The same kit already pays shillings to M-Pesa in Kenya: one desk per currency, not a rewrite.
 
@@ -44,6 +44,7 @@ The facts behind it:
 
 - **Cash-out is the gap.** Exchanges take USDC on Stellar, but turning it into naira in a Nigerian bank still runs through an exchange, an app or a vendor. Three of Africa's largest payment companies tried stablecoin rails and each kept bank rails as well: "The blockchain worked, but the off-ramp did not" ([TechCabal, Oct 2026](https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/)). That article measures costs above 8% for transfers of about $100,000 in the CFA region. We have no measured figure for naira, so we don't give one.
 - **The demand is confirmed, and still unmet.** On 16 Dec 2026 Onafriq announced USDC cash-out for Stellar wallets, with SDF's Chief Business Officer quoted in the release and first transactions targeted for late Q1 or early Q2 2027 ([announcement](https://brandspurng.com/2026/12/16/onafriq-stellar-usdc-cash-out-nigeria/)). Onafriq is one company's network that wallets connect to. Kassa is the software any licensed business can run to offer the same thing itself, with its own bank partner and its own vault.
+- **Other networks already have it.** Paycrest pays naira and shillings for stablecoins on nine networks; Stellar is not on [its list](https://docs.paycrest.io/resources/supported-stablecoins) (checked 29 Dec 2026). Kassa is a different shape, software a business runs itself: [how they compare](https://kassa.iamalikex.tech/docs/why).
 - **Anchors need a new server.** SDF's Anchor Platform is deprecated, with end of life no earlier than the end of Q1 2027 and no firm date yet ([stellar/anchor-platform](https://github.com/stellar/anchor-platform)). More below.
 - **2026 changed what an anchor needs.** USDC now crosses into Stellar by Circle's CCTP, and a draft standard asks anchors to take it ([#2032](https://github.com/stellar/stellar-protocol/discussions/2032)). Post-quantum signers are coming in Q1 2027 ([stellar.org](https://stellar.org/blog/foundation-news/stellars-quantum-preparedness-update)). Agents hold wallets.
 
@@ -89,7 +90,7 @@ No account, no wallet, nobody from the team around. [TESTING.md](TESTING.md) wal
 ```sh
 git clone https://github.com/Alike001/kassa && cd kassa
 npm install
-npm test           # 82 offline tests, about 5 s, no network
+npm test           # 88 offline tests, about 5 s, no network
 npm run proof      # checks the README's claims against Stellar testnet, about 1 minute
 npm start          # your own desk on testnet; or, without cloning: npx kassa-kit start
 ```
@@ -151,7 +152,7 @@ To start again from nothing, stop the server and delete `.kassa/`. The contracts
 | --- | --- |
 | `npm run proof -- cited` | Did the 24 transactions cited here go the way we say, attacks refused included, and did the desk pay the customer's fee? |
 | `npm run proof -- code` | Is the contract code running on Stellar byte for byte the code in [`contracts/wasm/`](contracts/wasm/)? |
-| `npm run proof -- offline` | Do the 82 offline tests pass? |
+| `npm run proof -- offline` | Do the 88 offline tests pass? |
 | `npm run proof -- saved` | Are our signed copies of 95 transactions intact, in case Stellar resets its testnet? |
 | `npm run proof -- live` | Can a wallet made this minute cash in and out on the live desk without spending XLM? |
 
@@ -161,7 +162,7 @@ Each claim has its own longer script too. They write their results, with transac
 
 | The claim | Run | You should see |
 | --- | --- | --- |
-| Money rules hold offline | `npm test` | 82 passed |
+| Money rules hold offline | `npm test` | 88 passed |
 | It is a standards-compliant anchor | `npm start`, then `npm run test:official` | SDF's own anchor suite: 86 of 86 |
 | Real payments work, crashes do not pay twice, a theft is caught | `npm run test:live` | 12 of 12, a vault frozen by itself |
 | A stolen key gets only the cap | `npm run vault:theft-test` | thief capped at 1,000 of 10,000; old key refused after rotation |
@@ -224,7 +225,7 @@ Every command in [Check it yourself](#check-it-yourself) was run on 28 Dec 2026,
 | Check | Result |
 | --- | --- |
 | `npm run proof` | 5 of 5 checks passed |
-| `npm test` (offline) | 82 of 82 (29 Dec) |
+| `npm test` (offline) | 88 of 88 (29 Dec) |
 | `cargo test` (vault and guard contracts) | 21 of 21 |
 | `npm run test:official`: SDF's anchor test suite | 86 of 86 |
 | `npm run test:live`: payments by M, memo and W address, dust held and sent back, operator approval, a brand-new wallet opened, two crashes, a theft spotted and frozen, books balanced | 12 of 12 |
@@ -334,7 +335,7 @@ sequenceDiagram
 | **Working product** (30): does it build, run and do what the README says? | `npm install && npm start` with no settings; `npm run proof` checks every claim from a clone; three live desks | [How to run](#how-to-run) |
 | **Innovation** (25): new for Stellar, or a real twist? | A vault a stolen server key cannot empty; a hybrid ML-DSA-65 + Ed25519 admin; an agent limit enforced by the chain; a public robbery page with the real key | [/rob](https://kassa.iamalikex.tech/rob), [`contracts/`](contracts/) |
 | **Market fit** (25): who is it for, would they use it? | Anchors that must replace the deprecated Anchor Platform (9 of 13 live anchors we read look like it), fintechs paying out to banks, and wallet and agent developers who want cash-out | [The problem](#the-problem), [Who it's for](#who-its-for) |
-| **Code quality** (20): would another developer trust it and build on it? | Small contracts (280 and 147 lines), one engine, 82 + 21 tests, SDF's 86-test suite, a typed npm package, CI on every push | [Code map](#code-map) |
+| **Code quality** (20): would another developer trust it and build on it? | Small contracts (280 and 147 lines), one engine, 88 + 21 tests, SDF's 86-test suite, a typed npm package, CI on every push | [Code map](#code-map) |
 | "Contract IDs or a few transaction hashes" | 3 desks, 11 contracts, 24 transactions, all checked by `npm run proof` | [On-chain references](#on-chain-references-stellar-testnet) |
 | "If something is unfinished or mocked, say so" | One table, below | [Real, simulated or unfinished](#what-is-real-simulated-or-unfinished) |
 
@@ -377,11 +378,13 @@ The amount, what the bank gets as you type, sign-in, the payment on Stellar, a l
 
 ### Give an agent a cash-out
 
-Any MCP host, over HTTP. Each session gets its own testnet wallet with a 20-token daily limit:
+In **Claude** (Settings → Connectors → Add custom connector) or **ChatGPT** (Plugins → + → Add custom MCP server), paste `https://kassa.iamalikex.tech/mcp`, then ask it to *"send ₦5,000 to bank account 0123456789 in Nigeria"* or *"send KSh 500 to M-Pesa 0712345678"*. [Steps](https://kassa.iamalikex.tech/docs/agent). The limit is checked before anything moves, and each session gets its own testnet wallet with 20 tokens a day.
+
+In a coding tool:
 
 ```sh
 claude mcp add --transport http kassa https://kassa.iamalikex.tech/mcp   # Claude Code
-# Cursor, VS Code, Gemini CLI, ChatGPT, claude.ai: add the same URL
+# Cursor, VS Code, Gemini CLI: add the same URL
 ```
 
 Or on your machine over stdio: `npx -y kassa-kit mcp`. With no MCP host, [`examples/agent.ts`](examples/agent.ts) drives the same tools from any OpenAI-compatible model.

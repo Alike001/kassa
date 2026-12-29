@@ -1,9 +1,8 @@
 // An AI agent that pays a bank account by itself, with Kassa's agent tools.
 //
 // The model gets a plain instruction ("get about ₦10,000 into account 0123456789")
-// and the same tools `kassa mcp` serves. It checks its wallet, tops up with
-// practice naira if it must, gets a quote, cashes out, and stays inside its daily
-// limit. Every step is a real Stellar testnet transaction.
+// and the same tools `kassa mcp` serves. It pays a bank account in Nigeria or an
+// M-Pesa number in Kenya, and stays inside its daily limit. Every step is a real Stellar testnet transaction.
 //
 //   GROQ_API_KEY=... node examples/agent.ts "Get about ₦10,000 into bank account 0123456789"
 //
@@ -20,7 +19,7 @@ const agent = new Agent({ persist: true });
 const tools = agent.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
 type Message = { role: string; content: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[]; tool_call_id?: string };
 const messages: Message[] = [
-  { role: 'system', content: 'You move money for the user through a Kassa desk on Stellar testnet. Check your wallet first. Top up only if the wallet lacks tokens. Quote before you cash out so the bank gets about what the user asked. Never try to beat the daily limit. Finish with one short sentence: what was paid and the Stellar transaction.' },
+  { role: 'system', content: `You move money for the user with Kassa's tools, on Stellar testnet with practice money. Countries: ${agent.countries.join(', ')}. To pay someone, call kassa_cash_out once: it checks the daily limit, prices the payment and tops up practice money by itself. Pass \`pays\` for naira or shillings and \`amount\` for dollars. If a tool refuses, say why and stop. Finish with one short sentence: what was paid and the receipt.` },
   { role: 'user', content: task },
 ];
 

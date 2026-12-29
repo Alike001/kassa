@@ -12,7 +12,8 @@ export const TOKENS = `:root{--paper:#fcfcfa;--paper-2:#f4f4f1;--card:#ffffff;--
 --paid:#7dd3a6;--paid-bg:#15261d;--waiting:#e6c25a;--refused:#ff9466;--refused-bg:#2c1910;color-scheme:dark}}`;
 
 /** Where the header's links go: this desk when it serves the site, otherwise the live practice site
- *  (a fresh clone, the Kenya and USDC desks), so no menu link leads to a page this desk does not have. */
+ *  (a fresh clone, the Kenya and USDC desks), so no menu link leads to a page this desk does not have.
+ *  The logo always goes to this desk's own front page. */
 const SITE = (process.env.KASSA_SITE_URL ?? (Site.find() ? '' : 'https://kassa.iamalikex.tech')).replace(/\/$/, '');
 const ICON = {
   bank: '<path d="M3 10h18M5 10v8m4-8v8m6-8v8m4-8v8M3 20h18M12 3l9 5H3z"/>',
@@ -32,7 +33,7 @@ const item = (href: string, icon: keyof typeof ICON, title: string, text: string
 
 /** One header on every page, the same as the docs': Docs, Try it, Build, Get started. */
 export const NAV = `<nav class="knav" aria-label="Kassa">
-<a class="klogo" href="${SITE}/"><span>K</span>kassa</a>
+<a class="klogo" href="/"><span>K</span>kassa</a>
 <div class="klinks">
 <a href="${SITE}/docs">Docs</a>
 <div class="kmenu"><button type="button" aria-haspopup="true">Try it <i></i></button><div class="kpanel">

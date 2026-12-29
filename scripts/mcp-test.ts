@@ -1,6 +1,6 @@
 // Drives `kassa mcp` the way an MCP host (Claude, Cursor) does, over stdio, against
-// a live desk: the agent tops up with practice naira, cashes out to a bank, and is
-// refused when it goes over its daily limit. Writes deployments/agent.json.
+// the live desks: the agent pays a bank in Nigeria and M-Pesa in Kenya (practice money is
+// topped up by itself), and is refused when it goes over its daily limit. Writes deployments/agent.json.
 //
 //   npm run test:mcp
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -17,12 +17,14 @@ const tool = async (name: string, args: Record<string, string> = {}) => { const 
 const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'drive', version: '0' } });
 console.log('server:', init.result.serverInfo, '\ntools:', (await rpc('tools/list')).result.tools.map((t: { name: string }) => t.name).join(', '), '\n');
 await tool('kassa_wallet');
-await tool('kassa_practice_top_up', { naira: '20000' });
-await tool('kassa_quote', { amount: '5' });
-const out = await tool('kassa_cash_out', { amount: '5', bank_account: '0123456789' });
-const over = await tool('kassa_cash_out', { amount: '6', bank_account: '0123456789' });
+await tool('kassa_quote', { country: 'Nigeria', pays: '5000' });
+// Over the limit: refused before anything moves.
+const first = await tool('kassa_cash_out', { country: 'Nigeria', pays: '100000', account: '0123456789' });
+const bank = await tool('kassa_cash_out', { country: 'Nigeria', pays: '5000', account: '0123456789' });
+const mpesa = await tool('kassa_cash_out', { country: 'Kenya', amount: '4', account: '0712345678' });
+const over = await tool('kassa_cash_out', { country: 'Kenya', amount: '6', account: '0712345678' });
 await tool('kassa_wallet');
-if (out.isError || !over.isError) { console.log('UNEXPECTED'); process.exit(1); }
-writeFileSync(join(import.meta.dirname, '../deployments/agent.json'), JSON.stringify({ ran: new Date().toISOString(), desk: 'https://kassa.iamalikex.tech', dailyLimit: 10, calls: log }, null, 2) + '\n');
-console.log('MCP tools work: one cash-out paid, one over the limit refused. Written to deployments/agent.json');
+if (!first.isError || bank.isError || mpesa.isError || !over.isError) { console.log('UNEXPECTED'); process.exit(1); }
+writeFileSync(join(import.meta.dirname, '../deployments/agent.json'), JSON.stringify({ ran: new Date().toISOString(), desks: { Nigeria: 'https://kassa.iamalikex.tech', Kenya: 'https://kes.kassa.iamalikex.tech' }, dailyLimit: 10, calls: log }, null, 2) + '\n');
+console.log('MCP tools work: a bank in Nigeria and M-Pesa in Kenya paid, two over the limit refused. Written to deployments/agent.json');
 p.kill(); process.exit(0);

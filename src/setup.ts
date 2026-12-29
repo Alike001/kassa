@@ -28,6 +28,12 @@ export async function deployVault(owner: S.Keypair, admin: string, operator: str
 export async function fund(account: string) {
   const response = await patiently(() => fetch(`https://friendbot.stellar.org/?addr=${account}`));
   if (!response.ok) throw new Error(`testnet faucet answered ${response.status}`);
+  // The server that answers reads can be a few seconds behind the faucet.
+  for (let i = 0; i < 20; i++) {
+    if (await rpc.getAccountEntry(account).then(() => true, () => false)) return;
+    await new Promise((done) => setTimeout(done, 1_000));
+  }
+  throw new Error('Stellar testnet has not shown the new account after 20 seconds; run the command again');
 }
 
 /**

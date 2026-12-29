@@ -7,6 +7,9 @@ import { deskPage } from '../src/desk-page.ts';
 import { formPage } from '../src/pages.ts';
 import { pricesPage } from '../src/prices-page.ts';
 import { Receipts, explorers } from '../src/receipt.ts';
+import { cctpBlock } from '../src/cctp-page.ts';
+import { robberyPage } from '../src/demo/page.ts';
+import { walletPage } from '../src/demo/wallet-page.ts';
 import { config, desk } from './helpers.ts';
 
 const kenya = { ...config, fiat: { code: 'KES', country: 'KE' }, name: 'Kassa Kenya practice desk' };
@@ -82,4 +85,20 @@ test('a receipt never asks Stellar about something that is not a transaction has
   assert.match(body, /64 letters and digits/);
   assert.equal(receipts.link('ab'.repeat(32)), `${config.url}/tx/${'ab'.repeat(32)}`);
   assert.deepEqual(explorers('h').map(([name]) => name), ['Stellar’s own record (Horizon)', 'stellar.expert', 'Stellar Index']);
+});
+
+test('the scripts written into the pages parse', () => {
+  const t = desk().engine.open('withdrawal', 'G', 'G');
+  const pages = { rob: robberyPage(config, 'key'), wallet: walletPage(config, 14000000000n), kenya: walletPage(kenya, 1300000000n), desk: deskPage(config, true), form: formPage(config, t, 'token', true, '1500'), cctp: cctpBlock(t) };
+  for (const [name, html] of Object.entries(pages)) {
+    for (const [, body] of html.matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g)) {
+      assert.doesNotThrow(() => new Function(`return async () => {${body}\n}`), `${name} page`);
+    }
+  }
+});
+
+test('the Kenya practice page pays an M-Pesa number, never a Nigerian account', () => {
+  const page = walletPage(kenya, 1300000000n);
+  assert.match(page, /0712345678/);
+  assert.doesNotMatch(page, /0123456789/);
 });

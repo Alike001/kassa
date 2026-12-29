@@ -4,13 +4,14 @@
 // with its testnet transaction; the raw tool calls are one click away.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-type Step = { text: string; plain?: string; tx?: string; kind?: string };
+type Step = { text: string; plain?: string; tx?: string; receipt?: string; kind?: string };
 type State = 'idle' | 'running' | 'done' | 'failed';
 
 const IDEAS: [label: string, task: string][] = [
-  ['Send ₦5,000 to a bank', 'Send about ₦5,000 to bank account 0123456789'],
-  ['Just price ₦50,000', "What would ₦50,000 cost me in tokens? Don't send anything."],
-  ['Try ₦100,000 (over its limit)', 'Pay ₦100,000 to bank account 0123456789'],
+  ['Nigeria: send ₦5,000 to a bank', 'Send ₦5,000 to bank account 0123456789 in Nigeria'],
+  ['Kenya: send KSh 500 to M-Pesa', 'Send KSh 500 to M-Pesa number 0712345678 in Kenya'],
+  ['Only ask the price', "What would ₦20,000 cost me in dollars? Don't send anything."],
+  ['Go over its limit', 'Pay ₦100,000 to bank account 0123456789 in Nigeria'],
 ];
 const explorer = (h: string) => `/tx/${h}`; // the desk's receipt
 
@@ -20,7 +21,7 @@ function Line({ step }: { step: Step }) {
     <li className={`pl ${step.kind ?? 'info'}`}>
       <span className="ic">{icon}</span>
       <span className="tx">{step.plain ?? step.text}</span>
-      {step.tx && <a className="chip" href={explorer(step.tx)} target="_blank" rel="noreferrer">{step.tx.slice(0, 4)}…{step.tx.slice(-4)} ↗</a>}
+      {(step.receipt || step.tx) && <a className="chip" href={step.receipt ?? explorer(step.tx!)} target="_blank" rel="noreferrer">receipt ↗</a>}
     </li>
   );
 }
@@ -79,7 +80,7 @@ export function Playground({ recorded }: { recorded: ReactNode }) {
       {running && (
         <div className="progress" role="status">
           <div className="bar"><i style={{ width: `${Math.min(95, (seconds / 70) * 100)}%` }} /></div>
-          <span>{phase} <em>Usually about a minute: the model thinks, then Stellar confirms.</em></span>
+          <span>{phase} <em>Usually under a minute: the model thinks, then Stellar confirms.</em></span>
         </div>
       )}
       {note && <p className="pnote">{note}</p>}

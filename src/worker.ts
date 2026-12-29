@@ -200,7 +200,9 @@ export class Worker {
         continue;
       }
       store.run("update bank_payouts set state = 'sent' where reference = ?", payout.reference);
-      await this.#bank.pay({ reference: payout.reference, account: payout.account, amount: format(BigInt(payout.amount)) });
+      const n = /^KASSA-(\d+)$/.exec(payout.reference)?.[1];
+      const bank = n && store.one<{ bank_code: string | null }>('select bank_code from transfers where n = ?', Number(n))?.bank_code;
+      await this.#bank.pay({ reference: payout.reference, account: payout.account, amount: format(BigInt(payout.amount)), ...(bank && { bank }) });
       this.#crash('bank-paid', payout.reference);
       this.#engine.bankPayoutDone(payout.reference);
     }

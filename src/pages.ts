@@ -100,7 +100,7 @@ a.addEventListener('input',go);go();
 const ba=document.getElementById('bank_account'),bk=document.getElementById('bank_code'),pn=document.getElementById('payee');let seq=0;
 if(ba){const look=async()=>{const n=++seq,v=ba.value.replace(/\D/g,'');if(v.length<9||(bk&&!bk.value)){pn.textContent=bk&&!bk.value&&v.length>=10?'Pick the bank first.':'';pn.className='payee';return}
 pn.textContent='Checking the name on this account…';pn.className='payee';
-try{const r=await fetch('/payee?account='+v+(bk?'&bank='+bk.value:''));if(n!==seq)return;const j=await r.json();if(r.ok){pn.innerHTML='Pays <b></b> · <span></span>'+(j.practice?' <i>(practice name)</i>':'');pn.querySelector('b').textContent=j.name;pn.querySelector('span').textContent=j.bank;pn.className='payee ok'}else{pn.textContent=j.error||'No account with that number.';pn.className='payee bad'}}catch{pn.textContent=''}};
+try{const r=await fetch('/payee?account='+v+(bk?'&bank='+bk.value:''));if(n!==seq)return;const j=await r.json();if(r.ok){pn.innerHTML='Pays <b></b> · <span></span>'+(j.practice?'<small style="display:block;font-weight:400;opacity:.75">Made-up test name. On a real desk this is the name the bank has on file.</small>':'');pn.querySelector('b').textContent=j.name;pn.querySelector('span').textContent=j.bank;pn.className='payee ok'}else{pn.textContent=j.error||'No account with that number.';pn.className='payee bad'}}catch{pn.textContent=''}};
 ba.addEventListener('input',look);if(bk)bk.addEventListener('change',look);look()}})()`;
   return layout(config.name, cashOut ? 'Cash out' : 'Cash in', `
 ${problem ? `<p role="alert"><strong>${escape(problem)}</strong></p>` : ''}

@@ -11,8 +11,16 @@ export function cctpBlock(t: Transfer) {
 <label for="cctp-chain">Your USDC is on</label>
 <select id="cctp-chain"></select>
 <button id="cctp-pay" type="button">Pay with my wallet</button>
+<div id="cctp-wallets" role="group" aria-label="Pick a wallet" hidden></div>
+<button id="cctp-change" type="button" class="cctp-link" hidden>Use another wallet</button>
 <p id="cctp-status" role="status"></p>
 </section>
+<style>
+#cctp-wallets{display:grid;gap:8px;margin:12px 0 0}#cctp-wallets[hidden],#cctp-change[hidden]{display:none}
+#cctp-wallets button{display:flex;align-items:center;gap:10px;width:100%;margin:0;justify-content:flex-start;background:var(--card);color:var(--ink);border:1px solid var(--line-2);font-weight:600}
+#cctp-wallets img{width:24px;height:24px;border-radius:6px}
+.cctp-link{background:none!important;border:0!important;color:var(--muted)!important;padding:8px 0!important;text-decoration:underline;font-size:13.5px;width:auto!important;margin:4px 0 0!important}
+</style>
 <script type="module">
 const id = ${JSON.stringify(t.id)};
 const $ = (s) => document.querySelector(s);
@@ -38,6 +46,25 @@ const calldata = {
   },
 };
 
+// Every installed wallet announces itself (EIP-6963). window.ethereum is only whichever loaded last, so it is the fallback.
+const wallets = new Map();
+let chosen;
+addEventListener('eip6963:announceProvider', (e) => { const d = e.detail; if (d?.info?.uuid && d.provider) wallets.set(d.info.rdns || d.info.uuid, d); });
+dispatchEvent(new Event('eip6963:requestProvider'));
+function pick() {
+  const box = $('#cctp-wallets');
+  box.replaceChildren(...[...wallets.values()].map((w) => {
+    const b = document.createElement('button'); b.type = 'button';
+    if (/^data:image\\//.test(w.info.icon ?? '')) { const i = document.createElement('img'); i.src = w.info.icon; i.alt = ''; b.append(i); }
+    b.append(w.info.name);
+    b.onclick = () => { chosen = w; box.hidden = true; $('#cctp-pay').hidden = false; $('#cctp-pay').textContent = 'Pay with ' + w.info.name; $('#cctp-change').hidden = false; pay(w.provider); };
+    return b;
+  }));
+  box.hidden = false; $('#cctp-pay').hidden = true; $('#cctp-change').hidden = true;
+  say('Pick the wallet that holds your USDC.');
+}
+$('#cctp-change').addEventListener('click', pick);
+
 async function receipt(eth, hash) {
   for (;;) {
     const r = await eth.request({ method: 'eth_getTransactionReceipt', params: [hash] });
@@ -58,12 +85,19 @@ async function watch() {
   }
 }
 
-$('#cctp-pay').addEventListener('click', async () => {
-  const eth = window.ethereum;
-  if (!eth) return say('Open this page in a browser with a wallet such as MetaMask.');
+$('#cctp-pay').addEventListener('click', () => {
+  if (chosen) return pay(chosen.provider);
+  if (wallets.size > 1) return pick();
+  const only = [...wallets.values()][0]?.provider ?? window.ethereum;
+  if (!only) return say('Open this page in a browser with a wallet such as MetaMask.');
+  pay(only);
+});
+
+async function pay(eth) {
   const s = info.sources.find((x) => String(x.domain) === $('#cctp-chain').value);
   try {
-    $('#cctp-pay').disabled = true;
+    $('#cctp-pay').disabled = $('#cctp-change').disabled = true;
+    say('Approve the connection in your wallet…');
     const [from] = await eth.request({ method: 'eth_requestAccounts' });
     const chainId = '0x' + s.chainId.toString(16);
     try {
@@ -92,9 +126,9 @@ $('#cctp-pay').addEventListener('click', async () => {
   } catch (error) {
     say(error.code === 4001 ? 'You cancelled in your wallet.' : 'That did not work: ' + (error.message ?? error));
   } finally {
-    $('#cctp-pay').disabled = false;
+    $('#cctp-pay').disabled = $('#cctp-change').disabled = false;
   }
-});
+}
 if (info.burns.length) watch();
 </script>`;
 }

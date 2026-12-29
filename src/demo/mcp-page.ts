@@ -5,22 +5,23 @@ import { FONTS, NAV, PAPER } from '../paper.ts';
 const esc = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function mcpPage(url: string): string {
-  const hosts: [name: string, where: string, text: string][] = [
+  const hosts: [name: string, where: string, text: string, copy?: string][] = [
+    ['Claude (chat)', 'claude.ai or the Claude app', `1. Open Settings, then Connectors.\n2. Press "Add custom connector".\n3. Name it Kassa and paste this address:\n\n${url}\n\n4. Press Add. In a new chat, ask:\n   "Use Kassa to send ₦5,000 to bank account 0123456789 in Nigeria."\n\nThe free plan allows one custom connector.`, url],
+    ['ChatGPT (chat)', 'chatgpt.com, in a browser', `1. Open Plugins, press +, then "Add custom MCP server".\n   (Older menu: Settings, Apps, Advanced settings, Developer mode, Create app.)\n2. Name it Kassa, choose no authentication, and paste this address:\n\n${url}\n\n3. Accept the warning, create it, then install it from your plugins.\n4. In a new chat, type @ and pick Kassa.\n\nWhether you see this depends on your ChatGPT plan and workspace settings.`, url],
     ['Claude Code', 'terminal', `claude mcp add --transport http kassa ${url}`],
     ['Cursor', '~/.cursor/mcp.json', JSON.stringify({ mcpServers: { kassa: { url } } }, null, 2)],
     ['VS Code', '.vscode/mcp.json', JSON.stringify({ servers: { kassa: { type: 'http', url } } }, null, 2)],
     ['Gemini CLI', '~/.gemini/settings.json', JSON.stringify({ mcpServers: { kassa: { httpUrl: url } } }, null, 2)],
-    ['ChatGPT, claude.ai', 'Settings → Connectors → Add custom connector', url],
     ['Codex (local)', '~/.codex/config.toml', '[mcp_servers.kassa]\ncommand = "npx"\nargs = ["-y", "kassa-kit", "mcp"]'],
   ];
   const tools: [string, string][] = [
+    ['kassa_cash_out', 'pay a bank account in Nigeria or an M-Pesa number in Kenya. It checks the daily limit first, and tops up practice money by itself'],
+    ['kassa_quote', 'what an amount costs and what arrives, sending nothing'],
     ['kassa_wallet', 'its own testnet wallet: balance, address, what is left of today\'s limit'],
-    ['kassa_practice_top_up', 'practice naira in, tokens out, so it has something to send'],
     ['kassa_rate', 'today\'s rate from Stellar\'s oracles, checked by a second source'],
-    ['kassa_quote', 'what an amount pays in naira after the fee'],
-    ['kassa_cash_out', 'send tokens and have a bank account paid, within the daily limit'],
     ['kassa_transfer', 'the state of one cash-in or cash-out'],
     ['kassa_transfers', 'its recent cash-ins and cash-outs'],
+    ['kassa_practice_top_up', 'add practice money by hand'],
   ];
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kassa agent tools (MCP) · connect your agent</title>${FONTS}
@@ -52,12 +53,12 @@ h2{font-size:22px;letter-spacing:-.02em;margin:48px 0 14px}
 </style></head><body>${NAV}<main>
 <div class="kicker">Agent tools · Model Context Protocol</div>
 <h1>Give any AI agent a cash-out.</h1>
-<p class="lede">This address is an MCP server: paste it into your agent and it can price, send and track a cash-out from Stellar to a bank account. Each connection gets its own testnet wallet with a daily limit. No install, no key.</p>
+<p class="lede">This address is an MCP server: paste it into your agent and it can price, send and track a payment to a bank account in Nigeria or an M-Pesa number in Kenya. It works in chat apps such as Claude and ChatGPT, and in coding tools. Each connection gets its own testnet wallet with a daily limit. No install, no key.</p>
 <div class="url"><code id="u">${esc(url)}</code><button class="go" data-copy="${esc(url)}">Copy</button></div>
 <p class="note">Streamable HTTP, JSON replies. Practice money on Stellar testnet; the bank is simulated.</p>
 <h2>Connect from</h2>
 <div class="tabs" role="tablist">${hosts.map(([name], i) => `<button role="tab" aria-selected="${i === 0}" data-tab="${i}">${esc(name)}</button>`).join('')}</div>
-${hosts.map(([, where, text], i) => `<div class="panel" data-panel="${i}"${i ? ' hidden' : ''}><div class="where"><span>${esc(where)}</span><button data-copy="${esc(text)}">Copy</button></div><pre>${esc(text)}</pre></div>`).join('')}
+${hosts.map(([, where, text, copy = text], i) => `<div class="panel" data-panel="${i}"${i ? ' hidden' : ''}><div class="where"><span>${esc(where)}</span><button data-copy="${esc(copy)}">Copy${copy === text ? '' : ' address'}</button></div><pre>${esc(text)}</pre></div>`).join('')}
 <h2>What your agent can do</h2>
 <div class="tools">${tools.map(([name, text]) => `<div><b>${name}</b><p>${esc(text)}</p></div>`).join('')}</div>
 <div class="safe"><b>It cannot spend everything.</b> The tools refuse any cash-out over the agent's daily limit (20 tokens on this desk), and the desk's vault has its own daily cap that no key on the server can raise.</div>

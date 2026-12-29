@@ -78,10 +78,10 @@ export class FakeVault {
 
 /** Pays every request, even repeats, so double payouts show up. */
 export class FakeBank implements Bank {
-  readonly payments: { reference: string; account: string; amount: string }[] = [];
+  readonly payments: { reference: string; account: string; amount: string; bank?: string }[] = [];
   failure: 'before' | 'after' | undefined;
   find = async (reference: string) => (this.payments.some((p) => p.reference === reference) ? { id: 'x' } : undefined);
-  async pay(payment: { reference: string; account: string; amount: string }) {
+  async pay(payment: { reference: string; account: string; amount: string; bank?: string }) {
     if (this.failure === 'before') throw new Error('timeout');
     this.payments.push(payment);
     if (this.failure === 'after') throw new Error('timeout');

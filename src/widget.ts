@@ -67,7 +67,7 @@ const CSS = `
 .kw-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--kw-mute);margin:10px 2px 14px}
 .kw-field{display:block;font-size:12px;color:var(--kw-mute);margin-bottom:14px}
 .kw-in.kw-sel{appearance:auto;cursor:pointer;font-family:inherit}
-.kw-holder{display:block;margin-top:6px;font-size:12.5px;color:var(--kw-mute)}.kw-holder b{color:var(--kw-ink,inherit);font-weight:600}.kw-holder.kw-bad{color:#d9483b}
+.kw-holder{display:block;margin-top:6px;font-size:12.5px;color:var(--kw-mute)}.kw-made{display:block;font-size:11.5px;font-weight:400;color:var(--kw-mute);margin-top:2px}.kw-holder b{color:var(--kw-ink,inherit);font-weight:600}.kw-holder.kw-bad{color:#d9483b}
 .kw-in{all:unset;box-sizing:border-box;display:block;width:100%;margin-top:6px;border:1px solid var(--kw-line);border-radius:calc(var(--kw-r) - 6px);padding:10px 12px;font:15px/1.3 ui-monospace,monospace;color:var(--kw-ink);background:var(--kw-bg)}
 .kw-in:focus,.kw-amt:focus-visible{outline:2px solid var(--kw-accent);outline-offset:1px}
 .kw-btn{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;background:var(--kw-accent);color:var(--kw-on);font-weight:650;font-size:15px;padding:13px;border-radius:calc(var(--kw-r) - 6px);transition:filter .15s,transform .1s}
@@ -156,7 +156,7 @@ export function CashOut(props: CashOutProps): ReactElement {
   const [typed, setTyped] = useState(Boolean(props.defaultAmount));
   const [limits, setLimits] = useState<{ min: number; max: number }>();
   const [payee, setPayee] = useState<string>();
-  const { quote, loading } = useQuote(kassa, amount, { debounceMs: 250, direction: dir });
+  const { quote, loading, error: quoteError } = useQuote(kassa, amount, { debounceMs: 250, direction: dir });
   const [stage, setStage] = useState<Stage>('form');
   const [steps, setSteps] = useState<Step[]>([]);
   const [receipt, setReceipt] = useState<Transfer>();
@@ -313,8 +313,8 @@ export function CashOut(props: CashOutProps): ReactElement {
     const range = limits && (dir === 'out'
       ? `${limits.min} to ${limits.max} ${code}`
       : r > 0 ? `${cash(Math.ceil(limits.min * r * 1.02))} to ${cash(Math.floor(limits.max * r))}` : `${limits.min} to ${limits.max} ${code} worth`);
-    const outside = !!limits && Number(amount) > 0 && Number.isFinite(tokens) && (tokens < limits.min || tokens > limits.max);
-    const ok = Number(amount) > 0 && !!quote && !outside && (dir === 'in' || (payeeOk && holder !== null));
+    const outside = !!limits && !loading && (typed || !!rate) && Number(amount) > 0 && Number.isFinite(tokens) && (tokens < limits.min || tokens > limits.max);
+    const ok = Number(amount) > 0 && !!quote && !loading && !outside && (dir === 'in' || (payeeOk && holder !== null));
     const got = dir === 'out' ? cash(quote?.buy) : `${money(quote?.buy)} ${code}`;
     const input = h('input', { className: 'kw-amt', value: amount, inputMode: 'decimal', 'aria-label': `Amount in ${dir === 'out' ? code || 'tokens' : f.code}`, onChange: (e: { target: { value: string } }) => { setTyped(true); setAmount(e.target.value.replace(/[^\d.]/g, '')); } });
     body = h('div', null,
@@ -329,7 +329,8 @@ export function CashOut(props: CashOutProps): ReactElement {
           h('span', { className: 'kw-out', 'aria-live': 'polite' }, !ready || (loading && !quote) ? sk(150) : got),
           dir === 'out' ? fiatPill : tokenPill)),
       h('div', { className: 'kw-meta' }, h('span', null, rate ? `1 ${code} = ${cash(rate)}` : sk(120)), h('span', null, quote ? `fee ${quote.fee} ${dir === 'out' ? code : f.code}` : '')),
-      outside ? h('p', { className: 'kw-err', role: 'alert' }, `This desk takes ${range} per transfer.`) : null,
+      outside ? h('p', { className: 'kw-err', role: 'alert' }, `This desk takes ${range} per transfer.`)
+        : quoteError && (typed || !!rate) ? h('p', { className: 'kw-err', role: 'alert' }, `No price right now: ${quoteError.message}`) : null,
       dir === 'out' && f.banks
         ? h('label', { className: 'kw-field' }, 'Bank',
           h('select', { className: 'kw-in kw-sel', value: bankCode, onChange: (e: { target: { value: string } }) => setBankCode(e.target.value) },
@@ -338,7 +339,7 @@ export function CashOut(props: CashOutProps): ReactElement {
       dir === 'out'
         ? h('label', { className: 'kw-field' }, f.payee.label,
           h('input', { className: 'kw-in', value: bank, inputMode: 'numeric', maxLength: f.banks ? 10 : 13, placeholder: f.payee.placeholder, onChange: (e: { target: { value: string } }) => setPayee(e.target.value.replace(/\D/g, '')) }),
-          holder ? h('span', { className: 'kw-holder' }, 'Pays ', h('b', null, holder.name), ` · ${holder.bank}${holder.practice ? ' (practice name)' : ''}`)
+          holder ? h('span', { className: 'kw-holder' }, 'Pays ', h('b', null, holder.name), ` · ${holder.bank}`, holder.practice ? h('small', { className: 'kw-made' }, 'Made-up test name. On a real desk this is the name the bank has on file.') : null)
             : holder === null ? h('span', { className: 'kw-holder kw-bad' }, f.banks ? 'No account with that number at this bank.' : 'No M-Pesa account with that number.')
             : bank.length >= (f.banks ? 10 : 9) && !f.account(bank) ? h('span', { className: 'kw-holder kw-bad' }, f.accountRule)
             : f.banks && !bankCode && bank.length === 10 ? h('span', { className: 'kw-holder kw-bad' }, 'Pick the bank first.') : null)

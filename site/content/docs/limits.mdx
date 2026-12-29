@@ -12,11 +12,13 @@ description: What runs for real, what is simulated, and what is not built.
 | Vault, guard, till, token payments, sign-in, fee relay, CCTP mint | Real, on Stellar testnet |
 | Exchange rate | Real: Stellar mainnet oracles, through the price guard |
 | Bank | Simulated. A separate practice bank that pays every request, even repeats, so mistakes show |
+| Account names | Made up by the practice bank. A real desk shows the name its bank partner returns ([how](/docs/real-business#2-connect-the-bank)) |
 | Customer checks (KYC) | Simulated. Complete details are accepted automatically |
-| Money | Testnet tokens and practice naira |
+| Money | Testnet tokens, practice naira and practice shillings |
 
 ## Known limits
 
+- Testnet only: the network is fixed in the code. No real bank or M-Pesa has been connected.
 - The automatic freeze needs a running server. If a thief also stops the server, they can take one day's cap each day until the owner steps in.
 - The till's approval lasts about 180 days, and the owner must renew it.
 - If Kassa is offline for longer than the RPC server keeps history, it stops and raises an alarm instead of skipping payments. Catching up from an archive is not built.

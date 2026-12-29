@@ -1,0 +1,73 @@
+---
+title: Use every feature
+description: What each part is for in real life, and how to try it in a minute.
+---
+
+Everything here runs on practice money, so nothing can go wrong. Each part has the same three lines: who uses it in real life, how to try it, and what you should see.
+
+## Cash out and cash in
+
+**In real life:** a freelancer paid in USDC sends it to a local business and gets naira or shillings. Or a customer pays by bank transfer and gets USDC.
+
+**Try it:**
+1. Open the [front page](https://kassa.iamalikex.tech). Pick **Nigeria** or **Kenya** above the box.
+2. Pick **Cash out** or **Cash in** and press the yellow button.
+
+**You should see:** each step tick off, then "Paid" and a link to the receipt. It takes under a minute. You do not need a wallet; the page makes a practice one.
+
+> The name next to the account number is made up by the practice bank. It is not looked up anywhere. [How a real desk gets the real name](/docs/real-business#2-connect-the-bank).
+
+## Your own wallet
+
+**In real life:** a customer connects the wallet they already have.
+
+**Try it:** open [the wallet page](https://kassa.iamalikex.tech/demo/wallet#own), switch your wallet to **Testnet**, press **Connect**, then press each button in order. Albedo works with nothing installed. **Passkey wallet** on the same page uses your fingerprint or face instead.
+
+**If it goes wrong:** press **Disconnect or change wallet** and connect again. If your wallet was on mainnet, the page tells you to switch.
+
+## USDC from another chain
+
+**In real life:** a customer holds USDC on another chain and wants it in a bank, without a bridge.
+
+**Try it:**
+1. Get free test USDC at [faucet.circle.com](https://faucet.circle.com). Pick **Arc Testnet**.
+2. Open [the USDC desk](https://usdc.kassa.iamalikex.tech/demo/cctp), enter an amount and an account, and press **Continue**.
+3. Under "Or pay from another chain" pick Arc, press **Pay with my wallet**, and choose your wallet from the list.
+
+**You should see:** two approvals in your wallet the first time, then "Paid".
+
+## The AI agent
+
+**In real life:** an assistant that pays a supplier or sends money home when asked, with a limit it cannot pass.
+
+**Try it:** press one of the examples in [the playground](https://kassa.iamalikex.tech/#agent), or [add Kassa to Claude or ChatGPT](/docs/agent).
+
+**You should see:** the agent pay a Nigerian bank or a Kenyan M-Pesa number. Ask for ₦100,000 and it refuses before moving anything, because its limit is 20 dollars a day.
+
+## The staff screen
+
+**In real life:** the person on duty at the business keeps this open. Ordinary transfers never need them.
+
+**Try it:** open [the operator desk](https://kassa.iamalikex.tech/desk/practice), press **Send 150.00**, wait a few seconds, then press **Approve**.
+
+**You should see:** the payout wait for you because it is over 100, then go through.
+
+## Rob the desk
+
+**In real life:** this is what an attacker, a crash or a mistake looks like to the business.
+
+**Try it:** open [the rob page](https://kassa.iamalikex.tech/rob) and press any of the six buttons.
+
+**You should see:** a plain answer: what happened, and what it means for a real business. The transactions are under "Technical record".
+
+## The rate page
+
+**In real life:** customers and auditors can see where the price came from.
+
+**Try it:** open [/prices](https://kassa.iamalikex.tech/prices).
+
+## Your own desk
+
+**In real life:** this is what a business installs.
+
+**Try it:** `npx kassa-kit start`, then open `http://localhost:8100`. [Quickstart](/docs/quickstart).

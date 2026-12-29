@@ -1,0 +1,66 @@
+---
+title: How it works
+description: The parts of a Kassa desk, and what happens in a cash-out and a cash-in.
+---
+
+A Kassa **desk** sits between two worlds: Stellar on one side, a bank or M-Pesa on the other. A business runs the desk. Customers reach it from a wallet, an app or an AI agent.
+
+```
+ customer                      the business's Kassa desk                 bank side
+┌──────────────┐   sign in,   ┌───────────────────────────┐   pay,     ┌───────────┐
+│ wallet       │   request    │ server (one process)      │   notify   │ bank or   │
+│ app widget   │ ───────────▶ │  prices · books · payouts │ ─────────▶ │ M-Pesa    │
+│ AI agent     │              │  staff screen             │ ◀───────── │ partner   │
+└──────┬───────┘              └─────────────┬─────────────┘            └─────┬─────┘
+       │ tokens                             │ asks to pay                    │ money
+       ▼                                    ▼                                ▼
+┌──────────────┐  only moves  ┌───────────────────────────┐            the customer's
+│ till         │ ───────────▶ │ vault contract            │            account
+│ (locked)     │   this way   │  daily limit · pays once  │
+└──────────────┘              └───────────────────────────┘
+        on Stellar                     on Stellar
+```
+
+## The parts
+
+| Part | What it is | Why it is there |
+| --- | --- | --- |
+| **Server** | One Node process with a SQLite file | Talks to wallets using Stellar's standards, keeps the books, sends payouts |
+| **Vault** | A contract on Stellar that holds the desk's tokens | Pays out at most a daily limit and never the same payment twice, even if the server is hacked |
+| **Till** | The Stellar account customers pay into. Its own key is switched off | Money that lands there can only go to the vault |
+| **Owner's keys** | Two keys kept off the server: a normal one and a quantum-safe one | Only both together can change the limit, or open the vault after it froze |
+| **Price guard** | Compares two sources before every quote | A wrong or old price stops the desk from quoting instead of losing money |
+| **Staff screen** | A web page at `/desk` | Approve big payouts, sort out mistakes, see alarms |
+
+## Cash out: Stellar to bank
+
+1. **Sign in.** The wallet signs a one-time message. No password.
+2. **Ask.** The customer enters an amount and an account. The desk shows the name on the account and the exact money that will arrive.
+3. **Pay.** The wallet signs one token transfer. Kassa can send it and pay the network fee, so the customer needs no XLM.
+4. **Check.** The desk reads the payment from Stellar. The amount and the reference must match exactly. If not, the money is held and sent back.
+5. **Approve.** Small payouts go straight on. Larger ones wait for a person.
+6. **Pay the bank once.** The payout is written down first, then sent. After a crash, Kassa asks the bank before it does anything.
+7. **Receipt.** The customer gets a link that shows the Stellar transaction and what was paid.
+
+## Cash in: bank to Stellar
+
+1. The customer asks for an amount and gets bank details with a reference, such as `KASSA-12`.
+2. The bank tells the desk when the money arrives, in a signed message.
+3. The desk writes the payout down, and the vault sends the tokens to the customer's wallet.
+
+## Paying from another chain
+
+A desk that runs on Circle's USDC can also take USDC held on Arc, Base or Ethereum. The customer burns it there, Circle confirms, and it is minted on Stellar for that one cash-out. [How](/docs/cctp).
+
+## Where to look in the code
+
+| File | Does |
+| --- | --- |
+| `src/app.ts` | The public API: every page and endpoint |
+| `src/engine.ts` | The money rules. No network, so each rule is tested on its own |
+| `src/worker.ts` | Sends what the engine wrote down, every 3 seconds |
+| `src/prices.ts` | The price guard |
+| `src/relay.ts` | Pays customers' network fees, for transfers to this desk only |
+| `contracts/vault`, `contracts/guard` | The two contracts, in Rust |
+
+[How money is protected](/docs/security) goes through each thing that can go wrong.

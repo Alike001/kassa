@@ -1,53 +1,71 @@
 {
-  "ran": "2026-12-28T07:17:25.339Z",
-  "desk": "https://kassa.iamalikex.tech",
+  "ran": "2026-12-29T15:13:55.828Z",
+  "desks": {
+    "Nigeria": "https://kassa.iamalikex.tech",
+    "Kenya": "https://kes.kassa.iamalikex.tech"
+  },
   "dailyLimit": 10,
   "calls": [
     {
       "tool": "kassa_wallet",
       "args": {},
       "refused": false,
-      "result": "{\n  \"address\": \"GCPGLWNXXKD5LCOJIFGFHH4KQZITQBCF5FDYX2S2E74MAV5FYQGZ4TBO\",\n  \"desk\": \"https://kassa.iamalikex.tech\",\n  \"token\": \"TUSD\",\n  \"tokens\": \"0.0000000\",\n  \"xlm\": \"9999.9999900\",\n  \"dailyLimit\": 10,\n  \"leftToday\": 10\n}"
-    },
-    {
-      "tool": "kassa_practice_top_up",
-      "args": {
-        "naira": "20000"
-      },
-      "refused": false,
-      "result": "{\n  \"id\": \"e782a8e1-41ed-4fbe-af9c-c9159251f6c9\",\n  \"kind\": \"cash-in\",\n  \"status\": \"completed\",\n  \"amountIn\": \"20000\",\n  \"amountOut\": \"14.1877131\",\n  \"fee\": \"200\",\n  \"stellarTx\": \"d8a8d2b0cc281e262ac10eb4a45582b990c54423cc48daa66a5c6f516a41711d\"\n}"
+      "result": "{\n  \"address\": \"GA4KLVVBOQVKH7KSP2BZPHETFDH5ML5G7YAZLUV3QIJYFXRNJJJSEVAW\",\n  \"dailyLimit\": 10,\n  \"leftToday\": 10,\n  \"holds\": [\n    {\n      \"desk\": \"Nigeria\",\n      \"tokens\": \"0\",\n      \"token\": \"TUSD\",\n      \"paysOut\": \"NGN\"\n    },\n    {\n      \"desk\": \"Kenya\",\n      \"tokens\": \"0\",\n      \"token\": \"TUSD\",\n      \"paysOut\": \"KES\"\n    }\n  ]\n}"
     },
     {
       "tool": "kassa_quote",
       "args": {
-        "amount": "5"
+        "country": "Nigeria",
+        "pays": "5000"
       },
       "refused": false,
-      "result": "{\n  \"sell\": \"5\",\n  \"buy\": \"6908.09\",\n  \"price\": \"0.00071655117406\",\n  \"fee\": \"0.05\"\n}"
+      "result": "{\n  \"tokens\": \"3.623\",\n  \"token\": \"TUSD\",\n  \"arrives\": \"5000.04\",\n  \"currency\": \"NGN\",\n  \"fee\": \"0.03623\",\n  \"leftToday\": 10,\n  \"withinDailyLimit\": true,\n  \"summary\": \"3.62 TUSD pays ₦5,000.04 after a 0.04 TUSD fee\"\n}"
     },
     {
       "tool": "kassa_cash_out",
       "args": {
-        "amount": "5",
-        "bank_account": "0123456789"
-      },
-      "refused": false,
-      "result": "{\n  \"id\": \"ec4c1377-9308-47f2-8e21-43cc614c066e\",\n  \"kind\": \"cash-out\",\n  \"status\": \"completed\",\n  \"amountIn\": \"5\",\n  \"amountOut\": \"6908.09\",\n  \"fee\": \"0.05\",\n  \"stellarTx\": \"34d56742ae368b3a27eafc3e320d2abadcead3a87b394e1be33d9f3c3f79913a\",\n  \"paidTx\": \"34d56742ae368b3a27eafc3e320d2abadcead3a87b394e1be33d9f3c3f79913a\",\n  \"receipt\": \"https://kassa.iamalikex.tech/tx/34d56742ae368b3a27eafc3e320d2abadcead3a87b394e1be33d9f3c3f79913a\"\n}"
-    },
-    {
-      "tool": "kassa_cash_out",
-      "args": {
-        "amount": "6",
-        "bank_account": "0123456789"
+        "country": "Nigeria",
+        "pays": "100000",
+        "account": "0123456789"
       },
       "refused": true,
-      "result": "refused: that is over the agent's daily limit (5 of 10 left in the last 24 hours)"
+      "result": "refused: ₦100,000 takes 72.46 TUSD, over this agent's daily limit (10 of 10 left). Nothing was sent."
+    },
+    {
+      "tool": "kassa_cash_out",
+      "args": {
+        "country": "Nigeria",
+        "pays": "5000",
+        "account": "0123456789"
+      },
+      "refused": false,
+      "result": "{\n  \"id\": \"723a867f-05c2-454f-b9fe-513d58b10018\",\n  \"kind\": \"cash-out\",\n  \"status\": \"completed\",\n  \"amountIn\": \"3.623\",\n  \"amountOut\": \"5000.04\",\n  \"fee\": \"0.03623\",\n  \"stellarTx\": \"c3331aad55c35034f4d3e91ba22e79557eab3c665e6415719d74cf13e77dc4fc\",\n  \"currency\": \"NGN\",\n  \"paidTo\": \"0123456789\",\n  \"leftToday\": 6.377,\n  \"receipt\": \"https://kassa.iamalikex.tech/tx/c3331aad55c35034f4d3e91ba22e79557eab3c665e6415719d74cf13e77dc4fc\",\n  \"paidTx\": \"c3331aad55c35034f4d3e91ba22e79557eab3c665e6415719d74cf13e77dc4fc\",\n  \"summary\": \"Paid ₦5,000.04 to bank account 0123456789 for 3.62 TUSD (practice money on testnet). Receipt: https://kassa.iamalikex.tech/tx/c3331aad55c35034f4d3e91ba22e79557eab3c665e6415719d74cf13e77dc4fc\"\n}"
+    },
+    {
+      "tool": "kassa_cash_out",
+      "args": {
+        "country": "Kenya",
+        "amount": "4",
+        "account": "0712345678"
+      },
+      "refused": false,
+      "result": "{\n  \"id\": \"bc6c2e58-d441-46a2-a948-2beb5d855717\",\n  \"kind\": \"cash-out\",\n  \"status\": \"completed\",\n  \"amountIn\": \"4\",\n  \"amountOut\": \"514.69\",\n  \"fee\": \"0.04\",\n  \"stellarTx\": \"824a98e677c8f0d359949aa414f5c26e3506a071520d252e14070c1322233ef3\",\n  \"currency\": \"KES\",\n  \"paidTo\": \"0712345678\",\n  \"leftToday\": 2.377,\n  \"receipt\": \"https://kes.kassa.iamalikex.tech/tx/824a98e677c8f0d359949aa414f5c26e3506a071520d252e14070c1322233ef3\",\n  \"paidTx\": \"824a98e677c8f0d359949aa414f5c26e3506a071520d252e14070c1322233ef3\",\n  \"summary\": \"Paid KSh 514.69 to M-Pesa 0712345678 for 4 TUSD (practice money on testnet). Receipt: https://kes.kassa.iamalikex.tech/tx/824a98e677c8f0d359949aa414f5c26e3506a071520d252e14070c1322233ef3\"\n}"
+    },
+    {
+      "tool": "kassa_cash_out",
+      "args": {
+        "country": "Kenya",
+        "amount": "6",
+        "account": "0712345678"
+      },
+      "refused": true,
+      "result": "refused: 6 TUSD, over this agent's daily limit (2.38 of 10 left). Nothing was sent."
     },
     {
       "tool": "kassa_wallet",
       "args": {},
       "refused": false,
-      "result": "{\n  \"address\": \"GCPGLWNXXKD5LCOJIFGFHH4KQZITQBCF5FDYX2S2E74MAV5FYQGZ4TBO\",\n  \"desk\": \"https://kassa.iamalikex.tech\",\n  \"token\": \"TUSD\",\n  \"tokens\": \"9.1877131\",\n  \"xlm\": \"9999.9999900\",\n  \"dailyLimit\": 10,\n  \"leftToday\": 5\n}"
+      "result": "{\n  \"address\": \"GA4KLVVBOQVKH7KSP2BZPHETFDH5ML5G7YAZLUV3QIJYFXRNJJJSEVAW\",\n  \"dailyLimit\": 10,\n  \"leftToday\": 2.377,\n  \"holds\": [\n    {\n      \"desk\": \"Nigeria\",\n      \"tokens\": \"0.0720337\",\n      \"token\": \"TUSD\",\n      \"paysOut\": \"NGN\"\n    },\n    {\n      \"desk\": \"Kenya\",\n      \"tokens\": \"0.0827098\",\n      \"token\": \"TUSD\",\n      \"paysOut\": \"KES\"\n    }\n  ]\n}"
     }
   ]
 }

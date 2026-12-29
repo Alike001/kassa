@@ -3,19 +3,23 @@
   "pages": [
     "---Start---",
     "index",
+    "use-it",
     "quickstart",
+    "why",
+    "---How it works---",
+    "how-it-works",
+    "security",
+    "cctp",
+    "standards",
     "---Build---",
     "server",
     "client",
     "react",
     "agent",
     "anchor-platform",
-    "---How it works---",
-    "security",
-    "cctp",
-    "standards",
-    "---Honest---",
-    "proof",
-    "limits"
+    "---Going real---",
+    "real-business",
+    "limits",
+    "proof"
   ]
 }

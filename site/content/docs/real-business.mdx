@@ -1,0 +1,65 @@
+---
+title: From practice to a real business
+description: What a company must add before Kassa can move real money, and what it already does.
+---
+
+**Kassa cannot move real money today.** It runs on Stellar testnet, has not been audited, and ships with a practice bank. This page is the honest list of what stands between that and a real desk.
+
+## Who would run it
+
+A company that is already allowed to move money where it operates: a fintech, an exchange, a remittance or payout company. Kassa is software. It is not a licence, a bank account or a pool of cash.
+
+## 1. Bring what software cannot give you
+
+- a licence, or a licensed partner, in your country
+- a bank or mobile-money partner with an API for payouts
+- your own money on both sides: tokens in the vault for cash-ins, local money for cash-outs
+
+## 2. Connect the bank
+
+The desk talks to its bank through a small web service at `bankUrl` in `config.json`. The practice bank is one. For a real bank you write your own, which calls your partner's API, and run Kassa with `npx kassa-kit server` so the practice bank does not start.
+
+| Kassa asks | You answer |
+| --- | --- |
+| `GET /accounts/:number?bank=058` | `{ "name": "…", "bank": "…" }`: the account holder, from your partner's name enquiry. This is where the real name comes from. |
+| `POST /payments` with `reference`, `account`, `bank`, `amount` | Send the payout |
+| `GET /payments?reference=KASSA-12` | A list with the payment, or an empty list. Kassa asks this after a crash |
+
+When a customer's transfer arrives, your service posts to the desk's `/bank/notice`:
+
+```json
+{ "id": "bank-tx-123", "reference": "KASSA-12", "amount": "20000", "payer": "0123456789" }
+```
+
+Sign the body with HMAC-SHA256 using the `bank` secret from `secrets.json`, in the `x-signature` header. Repeats of the same `id` are ignored. Keep this service on a private network: Kassa's own requests to it are not signed.
+
+Until the practice bank is replaced, every account name you see is made up.
+
+## 3. Check customers
+
+Kassa collects a name and an email through Stellar's standard (SEP-12) and accepts complete details automatically. A real business must check identity with its own provider. If you already have a business server built for SDF's Anchor Platform, [it can keep doing that](/docs/anchor-platform).
+
+## 4. Set the limits
+
+In `config.json`: the fee, the smallest and largest transfer, and the amount above which a person must approve. On the vault: the daily limit, set with the owner's keys. A good daily limit is what the business could afford to lose in the worst case.
+
+## 5. Take the owner's keys off the server
+
+Move `owner.json` to a machine that is not online. The server keeps working without it.
+
+## 6. A normal day
+
+1. **Morning:** staff open the [operator desk](/docs/server#the-operator-desk) and check that it says "Balanced".
+2. **All day:** customers cash in and out. Kassa pays small ones by itself. Large ones wait for a person.
+3. **A customer sends the wrong amount:** Kassa sends it back, and staff can see it.
+4. **The bank goes quiet:** staff check the bank statement before pressing "send again".
+5. **An alarm:** the vault freezes itself if money leaves that the books did not ask for. The owner investigates, replaces the server key and opens it again.
+
+## What Kassa itself still needs before mainnet
+
+- an audit of the two contracts and the server
+- a mainnet setting: the network is fixed to testnet in the code today
+- a tested connection to one real bank or mobile-money partner
+- a customer-check step that can say no
+
+Until these exist, use Kassa to build, test and learn. That is what the practice desks are for.

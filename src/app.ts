@@ -383,8 +383,8 @@ DUST_HANDLING = "credit_destination"
 
   // The practice desk also serves the front page and docs, when they are built.
   const site = robbery ? Site.find() : undefined;
-  // Hosted agent tools (/mcp), "run it for me" and the agent playground, on the practice desk only.
-  const live = robbery ? new Live(config.url) : undefined;
+  // Hosted agent tools (/mcp), "run it for me" and the agent playground, on public practice desks only.
+  const live = publicDesk ? new Live(config.url) : undefined;
   const practiceLive = () => live ?? (() => { throw new HttpError(404, 'this desk has no practice'); })();
 
   const routes: [string, RegExp, (request: Request, id: string) => Promise<Reply> | Reply][] = [
@@ -424,7 +424,7 @@ DUST_HANDLING = "credit_destination"
       practiceWallet();
       let rate: bigint;
       try { rate = engine.pricing.rate; } catch { rate = parse('1400'); }
-      return html(walletPage(config, rate));
+      return html(walletPage(config, rate, Boolean(live)));
     }],
     ['POST', /^\/demo\/wallet\/start$/, async (r) => ({ body: await practiceWallet().start(r.body) })],
     ['POST', /^\/demo\/wallet\/finish$/, async (r) => ({ body: await practiceWallet().finish(r.body) })],

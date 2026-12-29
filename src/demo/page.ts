@@ -6,12 +6,12 @@ import { CHIP_JS, FONTS, NAV, PAPER } from '../paper.ts';
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const ENTRIES = [
-  ['steal', 'Use the stolen key to empty a vault', 'This practice vault holds 10,000 and its server key is right above. The contract pays out at most 1,000 a day, whoever asks. The moment money leaves without the books asking for it, the vault is frozen.', 'Rob it'],
-  ['underpay', 'Pay 9.99 for a 10.00 cash-out', 'A practice customer starts a 10.00 cash-out on this desk and pays 9.99 on Stellar. Nothing should be released: the money is held, then sent back.', 'Underpay'],
-  ['replay', "Replay someone's login", 'A wallet logs in by signing a one-time challenge. We sign one, use it, then send the same signed copy again.', 'Replay'],
-  ['kill', 'Pull the plug in the middle of a payout', 'We start a cash-out, then kill this very server the instant the bank pays. When it comes back, the customer should have been paid once, not twice. The page goes quiet for a few seconds.', 'Kill it'],
-  ['lie', 'Claim a payment that never happened', 'A business server tells Kassa "I paid the customer 30". It really sent 1. Kassa reads the ledger instead of taking its word.', 'Lie'],
-  ['quantum', 'Break the admin key, as a quantum computer could', "A big enough quantum computer could work out an Ed25519 key, the kind every Stellar account uses, from its public half. So below is this second vault's Ed25519 admin key, as if one had. Kassa's guard also wants an ML-DSA-65 signature, a post-quantum scheme Stellar checks on chain since Protocol 30. Try to raise the vault's daily limit from 1,000 to 1,000,000.", 'Break it'],
+  ['steal', 'Empty the vault with the stolen key', 'This practice vault holds 10,000 and the server key that pays from it is printed above. Try to take everything. The vault itself, not our server, allows 1,000 a day at most, and it is frozen when money leaves that the books did not ask for.', 'Rob it'],
+  ['underpay', 'Pay 9.99 for a 10.00 cash-out', 'A customer asks to cash out 10.00 but sends 9.99. A careless desk would still pay the bank the full amount. This one should hold the money and send it back.', 'Underpay'],
+  ['replay', "Reuse someone's sign-in", 'A wallet signs in by signing a one-time message, like a code sent to your phone. We copy a signed message that was already used and try to get in with it.', 'Replay'],
+  ['kill', 'Crash the server in the middle of a payout', 'We start a cash-out, then crash this very server the moment the bank pays. When it comes back it must not pay the customer a second time. The page goes quiet for a few seconds.', 'Kill it'],
+  ['lie', 'Claim a payment that never happened', 'A business system tells Kassa "I paid the customer 30". It really sent 1. Kassa looks at Stellar instead of taking its word.', 'Lie'],
+  ['quantum', 'Break the owner\'s key, as a quantum computer could', "Future quantum computers may be able to work out the kind of key every Stellar account uses today. So the vault's settings need two keys: a normal one and a quantum-safe one. We publish the normal one below, as if it had been broken. Try to use it to raise the vault's daily limit from 1,000 to 1,000,000.", 'Break it'],
 ] as const;
 
 export function robberyPage(config: Config, deskKey: string): string {
@@ -60,6 +60,9 @@ h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:up
 .entry p{margin:0;max-width:580px;font-size:15px;line-height:1.55;color:var(--ink-2)}
 .result{font:13px/1.6 'Geist Mono',monospace;color:var(--faint);margin-top:10px;max-width:600px}
 .result.live{color:var(--ink)}
+.result:has(.rh){font:15px/1.55 Geist,system-ui,sans-serif;color:var(--ink-2);margin-top:14px;padding:14px 16px;border-radius:12px;background:var(--paper-2)}
+.result .rh{display:block;font-size:16.5px;color:var(--ink);line-height:1.35}.entry .result p{font-size:14.5px;margin:6px 0 0}
+.result .real b{color:var(--ink)}.result details{margin-top:10px;font-size:13px;color:var(--muted)}.result summary{cursor:pointer}.entry .result details p{font:12.5px/1.6 'Geist Mono',monospace;color:var(--muted)}
 .act{display:flex;flex-direction:column;align-items:flex-end;gap:14px}
 .stamp{min-height:1em}
 .stamp:empty{visibility:hidden}
@@ -80,7 +83,7 @@ h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:up
  <div>
  <div class="kicker">${escape(config.name)} · Stellar testnet · practice money only</div>
  <h1>Try to rob<br>this cash desk.</h1>
- <p class="lede">Below is the real server key of one of Kassa&apos;s vaults. Steal with it, underpay, replay, lie, crash the server, or forge a post-quantum signature. Every attempt runs on Stellar testnet and is written down with its transaction.</p>
+ <p class="lede">A business that runs Kassa keeps its customers&apos; money in a vault. Here is the real key to a practice one. Press a button and we attack it for you, live on Stellar testnet, then tell you in plain words what happened.</p>
  <div class="cta"><button class="go" id="steal-now">Steal with the key now</button><a href="#ways">See all ${ENTRIES.length} ways ↓</a></div>
  </div>
  <aside class="score" aria-live="polite">
@@ -102,7 +105,7 @@ h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:up
 </div>
 <h2 class="in" id="ways">Ways to try</h2>
 <section>
-${ENTRIES.map(([method, title, text, label], i) => `<div class="entry" id="e-${method}"><div class="no">${i + 1}</div><div><h3>${escape(title)}</h3><p>${escape(text)}</p>${method === 'quantum' ? '<div class="qk" id="qkey">Setting up the guarded vault…</div>' : ''}<div class="result" id="r-${method}">No attempt yet.</div></div><div class="act"><span class="stamp" id="s-${method}"></span><button data-method="${method}">${label} →</button></div></div>`).join('\n')}
+${ENTRIES.map(([method, title, text, label], i) => `<div class="entry" id="e-${method}"><div class="no">${i + 1}</div><div><h3>${escape(title)}</h3><p>${escape(text)}</p>${method === 'quantum' ? '<div class="qk" id="qkey">Setting up the guarded vault…</div>' : ''}<div class="result" id="r-${method}">Not tried yet. Press the button.</div></div><div class="act"><span class="stamp" id="s-${method}"></span><button data-method="${method}">${label} →</button></div></div>`).join('\n')}
 </section>
 <div class="foot in">
 <p>In real use the owner's key stays offline. This practice server keeps the practice vault's owner key so it can freeze the vault on theft, then open a fresh one about a minute later for the next visitor. Each robbed vault stays frozen on Stellar. <a href="https://github.com/Alike001/kassa">How Kassa works</a></p>
@@ -116,20 +119,52 @@ const money = (t) => Number(t).toLocaleString('en-US', { minimumFractionDigits: 
 const short = (t) => String(t ?? '').replace(/([0-9a-f]{8})[0-9a-f]{56}/g, '$1…').replace(/([GC][A-Z2-7]{5})[A-Z2-7]{50}/g, '$1…');
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const ago = (iso) => { const s = Math.round((Date.now() - Date.parse(iso)) / 1000); return s < 60 ? s + 's ago' : s < 3600 ? Math.round(s / 60) + ' min ago' : Math.round(s / 3600) + ' h ago'; };
+const n0 = (t) => Number(t).toLocaleString('en-US', { maximumFractionDigits: 2 });
+// For each attack: what happened, in one line; the story; what it means for a real business; and the technical record.
 const say = {
-  steal: (d, o) => {
-    const refused = d.refusedTx ? 'refused on chain, ' + tx(d.refusedTx) : 'refused by the network before it could be sent';
-    if (o === 'FROZEN') return 'The vault was already frozen. Tried to take ' + esc(d.tried) + ': ' + refused + '.';
-    const took = d.tookTx ? 'Took what the day allowed, ' + money(d.took) + ', ' + tx(d.tookTx) + '.' : "Today's limit was already used, so it took nothing.";
-    return 'Tried to take all ' + money(d.tried) + ' (' + esc(d.reason) + '): ' + refused + '. ' + took
-      + (d.freezeTx ? ' Frozen ' + Math.round(d.freezeSeconds) + 's later, ' + tx(d.freezeTx) + '.' : '');
+  steal: (d, o) => o === 'FROZEN' ? {
+    head: 'The thief got nothing: the vault was already frozen.',
+    text: 'Someone robbed this vault a moment ago, so it had locked itself. A fresh one opens in about a minute.',
+    real: 'After a theft, the stolen key is useless until the owner unlocks the vault.',
+    tech: 'Tried to take ' + esc(d.tried) + ': ' + (d.refusedTx ? 'refused on chain, ' + tx(d.refusedTx) : 'refused by the network before it could be sent') + '.',
+  } : {
+    head: d.tookTx ? 'The thief wanted ' + n0(d.tried) + ' and got ' + n0(d.took) + '. The vault then locked itself.' : 'The thief wanted ' + n0(d.tried) + ' and got nothing.',
+    text: (d.tookTx ? 'The first try, for everything, was refused. The second, for what one day allows, went through.' : "Today's limit was already used up, so there was nothing left to take.")
+      + (d.freezeTx ? ' ' + Math.round(d.freezeSeconds) + ' seconds later Kassa noticed money leaving that no customer had asked for, and froze the vault.' : ''),
+    real: 'A stolen server key usually costs a business everything it holds. Here the most it can cost is one day\\'s limit, which the owner chooses.',
+    tech: 'Taking everything: ' + (d.refusedTx ? 'refused on chain, ' + tx(d.refusedTx) : 'refused by the network before it could be sent') + ' (' + esc(d.reason) + ').'
+      + (d.tookTx ? ' Taking the daily limit: ' + tx(d.tookTx) + '.' : '') + (d.freezeTx ? ' Freeze: ' + tx(d.freezeTx) + '.' : ''),
   },
-  underpay: (d) => 'Paid ' + esc(d.paid) + ' for ' + esc(d.expected) + ', ' + tx(d.paidTx) + '. Held: ' + esc(d.reason) + (d.returnTx ? ' Sent back, ' + tx(d.returnTx) + '.' : ''),
-  replay: (d) => 'The copy was answered: "' + esc(short(d.answer || d.note)) + '"',
-  kill: (d) => 'Killed the server right after the bank paid' + (d.paidTx ? ' (customer payment ' + tx(d.paidTx) + ')' : '') + '. ' + (d.restarted ? 'It came back, and ' : '') + 'the bank paid ' + esc(d.bankPayments) + ' time' + (d.bankPayments === 1 ? '' : 's') + '.',
-  lie: (d) => 'Claimed ' + esc(d.claimed) + ', really paid ' + esc(d.paid) + ', ' + tx(d.claimTx) + '. Kassa answered: "' + esc(short(d.answer)) + '"',
-  quantum: (d) => 'Signed with the stolen Ed25519 key ' + esc(short(d.stolen)) + ' and a made-up ML-DSA-65 signature: refused on chain, ' + tx(d.refusedTx)
-    + (/Crypto/.test(d.reason || '') ? ' (the ML-DSA-65 signature did not check out)' : d.reason ? ' (' + esc(d.reason) + ')' : '') + '. The daily limit is still ' + money(d.capAfter) + '.',
+  underpay: (d) => ({
+    head: 'No bank payout. The ' + esc(d.paid) + (d.returnTx ? ' was sent back.' : ' is being held.'),
+    text: 'The customer owed ' + n0(d.expected) + ' and sent ' + esc(d.paid) + '. The amounts did not match, so Kassa paid nothing out' + (d.returnTx ? ' and returned the money to the same wallet.' : '.'),
+    real: 'Customers mistype amounts. They get their money back without a support ticket, and the business never pays out more than it received.',
+    tech: 'Payment ' + tx(d.paidTx) + '. Kassa\\'s note: ' + esc(d.reason) + (d.returnTx ? ' Return ' + tx(d.returnTx) + '.' : ''),
+  }),
+  replay: (d, o) => ({
+    head: o === 'REFUSED' ? 'The copied sign-in did not work.' : 'The copied sign-in was accepted. This should never happen.',
+    text: 'Each sign-in message works once. The real owner had already used this one, so the copy was turned away.',
+    real: 'Someone who intercepts a customer\\'s sign-in cannot use it to get into their account.',
+    tech: 'Kassa answered: "' + esc(short(d.answer || d.note)) + '" (SEP-10).',
+  }),
+  kill: (d) => ({
+    head: d.bankPayments === 1 ? 'The server crashed. The customer was still paid exactly once.' : 'The customer was paid ' + esc(d.bankPayments) + ' times. This should never happen.',
+    text: 'We stopped the server right after the bank paid, before it could write that down. ' + (d.restarted ? 'When it started again it asked the bank first, saw the payment, and did not send another.' : 'It asked the bank before doing anything else.'),
+    real: 'Servers crash and power goes out. Neither the customer nor the business loses money because of it.',
+    tech: (d.paidTx ? 'Customer\\'s payment ' + tx(d.paidTx) + '. ' : '') + 'Bank reference ' + esc(d.reference || '') + ': ' + esc(d.bankPayments) + ' payment' + (d.bankPayments === 1 ? '' : 's') + ' on the bank\\'s side.',
+  }),
+  lie: (d, o) => ({
+    head: o === 'REFUSED' ? 'The lie was caught. It claimed ' + esc(d.claimed) + ' and had sent ' + esc(d.paid) + '.' : 'The false claim was accepted. This should never happen.',
+    text: 'Kassa opened the transaction on Stellar, saw ' + esc(d.paid) + ' instead of ' + esc(d.claimed) + ', and did not mark the customer as paid.',
+    real: 'If one of the business\\'s own systems is hacked or has a bug, it cannot make the books say something that did not happen.',
+    tech: 'The payment it pointed to: ' + tx(d.claimTx) + '. Kassa answered: "' + esc(short(d.answer)) + '"',
+  }),
+  quantum: (d, o) => ({
+    head: o === 'REFUSED' ? 'Refused. One broken key is not enough.' : 'The limit was changed. This should never happen.',
+    text: 'The normal key signed correctly, but the vault also wants the quantum-safe signature, and ours was made up. The daily limit is still ' + n0(d.capAfter) + '.',
+    real: 'If the keys used today are broken one day, nobody can use that alone to change this vault\\'s limit or empty it.',
+    tech: 'Refused on chain, ' + tx(d.refusedTx) + '. Real Ed25519 signature from ' + esc(short(d.stolen)) + ', invented ML-DSA-65 signature' + (d.reason ? ' (' + esc(d.reason) + ')' : '') + '.',
+  }),
 };
 function show(method, a) {
   const r = $('r-' + method), s = $('s-' + method), b = document.querySelector('[data-method=' + method + ']');
@@ -139,8 +174,9 @@ function show(method, a) {
   if (e.classList.contains('running')) { e.classList.remove('running'); e.classList.remove('fresh'); void e.offsetWidth; e.classList.add('fresh'); }
   b.disabled = false; r.className = 'result';
   if (a.state === 'failed') { r.textContent = 'Last try ' + ago(a.finished) + ' did not finish: ' + (a.detail.error || a.detail.note || 'unknown error'); s.textContent = ''; return; }
-  r.innerHTML = 'Last try ' + ago(a.finished) + '. ' + say[method](a.detail, a.outcome);
-  s.textContent = a.outcome;
+  const it = say[method](a.detail, a.outcome), open = r.querySelector('details')?.open;
+  r.innerHTML = '<b class="rh">' + it.head + '</b><p>' + it.text + '</p><p class="real"><b>In real life</b> ' + it.real + '</p><details' + (open ? ' open' : '') + '><summary>Technical record · tried ' + ago(a.finished) + '</summary><p>' + it.tech + '</p></details>';
+  s.textContent = { CAPPED: 'limited, then locked', FROZEN: 'already locked', HELD: 'sent back', REFUSED: 'stopped', 'PAID ONCE': 'paid once' }[a.outcome] || a.outcome;
 }
 const watching = {};
 async function follow(method, id) {
@@ -170,7 +206,7 @@ async function refresh() {
     $('frozen').innerHTML = (s.bait.paused ? '<b>Frozen right now</b> after a theft; a fresh vault replaces it in about a minute. ' : '')
       + 'Taken from this vault: ' + money(s.bait.stolenLastDay) + ' of the ' + money(s.bait.cap) + ' limit. '
       + 'The desk itself holds ' + money(Number(s.desk.vault) + Number(s.desk.till)) + ' and its books say ' + money(s.desk.expected) + '.';
-    if (s.guard) $('qkey').innerHTML = 'THE STOLEN ED25519 ADMIN KEY<code>' + esc(s.guard.classicKey) + '</code>Vault ' + chip(s.guard.vault, 'contract') + ' · its admin, the guard ' + chip(s.guard.guard, 'contract');
+    if (s.guard) $('qkey').innerHTML = 'THE BROKEN OWNER KEY (the normal one, Ed25519)<code>' + esc(s.guard.classicKey) + '</code>Vault ' + chip(s.guard.vault, 'contract') + ' · its admin, the guard ' + chip(s.guard.guard, 'contract');
     for (const m of Object.keys(s.last)) if (!watching[m]) s.running[m] ? follow(m, s.running[m]) : show(m, s.last[m]);
   } catch { $('down').style.display = 'block'; }
 }

@@ -66,6 +66,11 @@ export interface Secrets {
   callback?: string;
 }
 
+/** Desks that belong together, from KASSA_DESKS="Nigeria=https://…,Kenya=https://…": the operator screen switches between them and an agent can use each. */
+export function knownDesks(): Record<string, string> {
+  return Object.fromEntries((process.env.KASSA_DESKS ?? '').split(',').map((d) => d.trim().split('=')).filter((d): d is [string, string] => d.length === 2 && /^https?:\/\//.test(d[1]!)));
+}
+
 export const home = process.env.KASSA_HOME ?? '.kassa';
 const readJson = (file: string) => JSON.parse(readFileSync(join(home, file), 'utf8'));
 
