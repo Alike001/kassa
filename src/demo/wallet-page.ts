@@ -370,7 +370,7 @@ const sign = async (xdr) => {
     const said = String(e?.message || e);
     if (/passphrase|network/i.test(said)) {
       $('w1-go').disabled = false; $('w1-go').textContent = 'Pick another wallet';
-      throw new Error('This wallet would not sign for Stellar testnet (it said: ' + said + '). Switch it to testnet, or press Pick another wallet and choose Albedo, Freighter, xBull or Lobstr.');
+      throw new Error('This wallet would not sign for Stellar testnet (it said: ' + said + '). Switch it to testnet, or press Pick another wallet and choose Albedo, Varial, xBull or Lobstr.');
     }
     throw e;
   }
