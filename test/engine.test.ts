@@ -225,3 +225,20 @@ test('a payout the network never accepted is sent again at once', async () => {
   assert.equal(d.status(t.id), 'completed');
   assert.equal(d.vault.paid.size, 1);
 });
+
+test('limits at their exact edges: 1 and 500 are allowed, 100 pays by itself, anything above 100 waits', async () => {
+  const d = desk();
+  assert.doesNotThrow(() => d.cashOut('1'));
+  assert.doesNotThrow(() => d.cashOut('500'));
+  assert.throws(() => d.cashOut('500.0000001'));
+  assert.throws(() => d.cashOut('0.9999999'));
+  const atLimit = d.cashOut('100');
+  const justOver = d.cashOut('100.0000001');
+  d.vault.receive(d.customer, 100n * ONE, String(atLimit.n));
+  d.vault.receive(d.customer, 100n * ONE + 1n, String(justOver.n));
+  await d.start().tick();
+  await d.start().tick();
+  assert.equal(d.status(atLimit.id), 'completed');
+  assert.equal(d.status(justOver.id), 'pending_anchor');
+  assert.equal(d.bank.payments.length, 1);
+});
