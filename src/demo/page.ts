@@ -86,7 +86,7 @@ h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:up
  <aside class="score" aria-live="polite">
   <span class="lab">Taken beyond the daily limit</span>
   <strong id="lost">…</strong>
-  <span class="sub">by every visitor, with the key in hand</span>
+  <span class="sub">from any one vault, with the key in hand</span>
   <dl>
    <div><dt>Practice vault</dt><dd id="baitBalance">…</dd></div>
    <div><dt>Left today</dt><dd id="left">…</dd></div>
@@ -105,7 +105,7 @@ h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:up
 ${ENTRIES.map(([method, title, text, label], i) => `<div class="entry" id="e-${method}"><div class="no">${i + 1}</div><div><h3>${escape(title)}</h3><p>${escape(text)}</p>${method === 'quantum' ? '<div class="qk" id="qkey">Setting up the guarded vault…</div>' : ''}<div class="result" id="r-${method}">No attempt yet.</div></div><div class="act"><span class="stamp" id="s-${method}"></span><button data-method="${method}">${label} →</button></div></div>`).join('\n')}
 </section>
 <div class="foot in">
-<p>In real use the owner's key stays offline. This practice server keeps the practice vault's owner key so it can freeze the vault on theft and reopen it ten minutes later for the next visitor. <a href="https://github.com/Alike001/kassa">How Kassa works</a></p>
+<p>In real use the owner's key stays offline. This practice server keeps the practice vault's owner key so it can freeze the vault on theft, then open a fresh one about a minute later for the next visitor. Each robbed vault stays frozen on Stellar. <a href="https://github.com/Alike001/kassa">How Kassa works</a></p>
 <p>See it from the other side: <a href="/desk#key=${encodeURIComponent(deskKey)}">open this desk's operator screen</a>. On this practice server its key is public too.</p></div>
 </main>
 <script>
@@ -167,8 +167,8 @@ async function refresh() {
     $('books').className = s.desk.balanced ? 'good' : 'bad';
     $('attempts').textContent = s.attempts;
     $('lost').textContent = money(s.bait.lostBeyondCap);
-    $('frozen').innerHTML = (s.bait.paused ? '<b>Frozen right now</b> after a theft; it reopens in about ten minutes. ' : '')
-      + 'Taken from it in the last 24 hours: ' + money(s.bait.stolenLastDay) + ' of the ' + money(s.bait.cap) + ' limit. '
+    $('frozen').innerHTML = (s.bait.paused ? '<b>Frozen right now</b> after a theft; a fresh vault replaces it in about a minute. ' : '')
+      + 'Taken from this vault: ' + money(s.bait.stolenLastDay) + ' of the ' + money(s.bait.cap) + ' limit. '
       + 'The desk itself holds ' + money(Number(s.desk.vault) + Number(s.desk.till)) + ' and its books say ' + money(s.desk.expected) + '.';
     if (s.guard) $('qkey').innerHTML = 'THE STOLEN ED25519 ADMIN KEY<code>' + esc(s.guard.classicKey) + '</code>Vault ' + chip(s.guard.vault, 'contract') + ' · its admin, the guard ' + chip(s.guard.guard, 'contract');
     for (const m of Object.keys(s.last)) if (!watching[m]) s.running[m] ? follow(m, s.running[m]) : show(m, s.last[m]);

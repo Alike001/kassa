@@ -3,8 +3,8 @@
 //
 // The stolen-key attack targets a separate practice vault, whose operator key
 // is published on the page. This demo server keeps that vault's owner key so
-// it can freeze the vault and reopen it every few minutes; a real anchor keeps
-// its owner key offline. The other attacks run against the desk itself.
+// it can freeze a robbed vault and open a fresh one for the next visitor; a real
+// anchor keeps its owner key offline. The other attacks run against the desk itself.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,7 +16,7 @@ import { home, save, type Config, type Secrets } from '../config.ts';
 import { bankReference, type Engine } from '../engine.ts';
 import { format } from '../money.ts';
 import { Platform } from '../platform.ts';
-import { deployVault, fund } from '../setup.ts';
+import { deployVault, fund, refill } from '../setup.ts';
 import type { Held, Transfer } from '../store.ts';
 import type { CrashPoint, Worker } from '../worker.ts';
 import { refusedOnChain } from './onchain.ts';
@@ -24,7 +24,8 @@ import { GuardKey, deployGuard, forgedOnChain } from '../guard.ts';
 
 const FLOAT = 10_000;
 const DAILY_CAP = 1_000;
-const REOPEN_SECONDS = 10 * 60;
+/** How long a robbed vault stays on the page, frozen, before a fresh one replaces it. */
+const FRESH_AFTER_SECONDS = Number(process.env.KASSA_FRESH_VAULT_SECONDS ?? 60);
 const COOLDOWN_SECONDS = 20;
 const CUSTOMER_FLOAT = '500';
 const BIG_CASH_OUT = '150';
@@ -133,6 +134,11 @@ export class Robbery {
     this.#arm = arm;
     engine.store.atomic(() => {
       for (const statement of SCHEMA.split(';').filter((s) => s.trim())) engine.store.run(statement);
+      // Desks made before each theft got a fresh vault only ever had the current one.
+      if (!engine.store.all<{ name: string }>('pragma table_info(demo_thefts)').some((c) => c.name === 'vault')) {
+        engine.store.run("alter table demo_thefts add column vault text not null default ''");
+        engine.store.run('update demo_thefts set vault = ?', keys.bait);
+      }
     });
     const customer = this.#customer.publicKey();
     engine.store.run("insert or ignore into customers values ('demo-customer', ?, '', '{}', 'ACCEPTED')", customer);
@@ -145,7 +151,7 @@ export class Robbery {
 
   // ---- Watching the practice vault ----
 
-  /** Reads the practice vault's history, freezes it on theft, reopens it later. */
+  /** Reads the practice vault's history, freezes it on theft, then opens a fresh one. */
   async tick() {
     if (this.#ticking) return;
     this.#ticking = true;
@@ -155,7 +161,7 @@ export class Robbery {
         await this.#makeGuard().catch((error) => console.error(`[demo] guard: ${asText(error)}`));
       }
       await this.#watch();
-      await this.#reopen();
+      await this.#restock();
     } catch (error) {
       console.error(`[demo] ${asText(error)}`);
     } finally {
@@ -173,7 +179,7 @@ export class Robbery {
         const [name, ...topics] = event.topic.map((t) => S.scValToNative(t));
         if (name !== 'payout') continue;
         const value = S.scValToNative(event.value);
-        if (store.run('insert or ignore into demo_thefts values (?, ?, ?, ?, ?)', event.id, event.txHash, String(topics[1]), String(value.amount), event.ledgerClosedAt)) {
+        if (store.run('insert or ignore into demo_thefts (event, tx, thief, amount, at, vault) values (?, ?, ?, ?, ?, ?)', event.id, event.txHash, String(topics[1]), String(value.amount), event.ledgerClosedAt, this.#keys.bait)) {
           theft = { at: event.ledgerClosedAt };
         }
       }
@@ -187,14 +193,13 @@ export class Robbery {
     }
   }
 
-  async #reopen() {
+  async #restock() {
     const { store } = this.#engine;
     const bait = await this.#bait();
     const lastFreeze = store.one<{ at: string }>('select at from demo_freezes order by at desc limit 1');
-    if (bait.paused && (!lastFreeze || Date.now() - Date.parse(lastFreeze.at) > REOPEN_SECONDS * 1_000)) {
-      await this.#repairOperator();
-      await send(this.#owner, new S.Contract(this.#keys.bait).call('set_paused', S.xdr.ScVal.scvBool(false)));
-    }
+    const shown = !lastFreeze || Date.now() - Date.parse(lastFreeze.at) > FRESH_AFTER_SECONDS * 1_000;
+    // A robbed vault has no limit left for a day, so the next visitor gets a new one.
+    if (bait.paused ? shown : bait.available === 0n) return this.#freshVault();
     // Keep the practice vault and the practice customer stocked.
     const shortBy = BigInt(FLOAT) * 10_000_000n - bait.balance;
     if (!bait.paused && shortBy > 0n) {
@@ -204,6 +209,17 @@ export class Robbery {
     const customer = await horizon.loadAccount(this.#customer.publicKey());
     const tokens = customer.balances.find((b) => 'asset_code' in b && b.asset_code === asset.code && b.asset_issuer === asset.issuer);
     if (Number(tokens?.balance ?? 0) < 300) await send(this.#issuer, S.Operation.payment({ destination: this.#customer.publicKey(), asset, amount: CUSTOMER_FLOAT }));
+  }
+
+  /** Replaces the practice vault. The robbed one stays on Stellar, frozen, as the record of the theft. */
+  async #freshVault() {
+    await Promise.all([refill(this.#owner), refill(this.#issuer)]);
+    await this.#repairOperator();
+    const vault = await deployVault(this.#owner, this.#owner.publicKey(), this.#operator.publicKey(), this.#config.token.contract, DAILY_CAP);
+    await send(this.#issuer, new S.Contract(this.#config.token.contract).call('transfer', addr(this.#issuer.publicKey()), addr(vault), i128(BigInt(FLOAT) * 10_000_000n)));
+    // Only once it is funded does the page point at it. The event cursor carries on from where it was.
+    this.#keys.bait = vault;
+    save('demo.json', this.#keys);
   }
 
   /** The operator key is public, so someone may have locked or emptied its account. */
@@ -259,7 +275,9 @@ export class Robbery {
     const { store } = this.#engine;
     const bait = await this.#bait();
     const day = new Date(Date.now() - 86_400_000).toISOString();
-    const stolenToday = store.one<{ sum: number | null }>('select sum(amount) sum from demo_thefts where at > ?', day)?.sum ?? 0;
+    // The cap belongs to each vault, so thefts are added up per vault.
+    const stolen = store.all<{ vault: string; sum: number }>('select vault, sum(amount) sum from demo_thefts where at > ? group by vault', day);
+    const stolenToday = stolen.find((v) => v.vault === this.#keys.bait)?.sum ?? 0;
     const last = Object.fromEntries(METHODS.map((m) => [m, this.#view(store.one<Attempt>(
       "select * from demo_attempts where method = ? and state <> 'running' order by started desc limit 1", m))]));
     const running = Object.fromEntries(METHODS.map((m) => [m, store.one<Attempt>("select * from demo_attempts where method = ? and state = 'running'", m)?.id ?? null]));
@@ -277,7 +295,7 @@ export class Robbery {
         paused: bait.paused,
         stolenLastDay: format(BigInt(stolenToday)),
         // The contract counts the cap over 24 one-hour buckets, so this can never pass the cap.
-        lostBeyondCap: format(BigInt(Math.max(0, stolenToday - Number(bait.cap)))),
+        lostBeyondCap: format(BigInt(Math.max(0, ...stolen.map((v) => v.sum - Number(bait.cap))))),
         freezeSeconds: freezes.length ? Math.max(...freezes.map((f) => f.after_seconds)) : null,
       },
       attempts: (store.one<{ n: number }>("select count(*) n from demo_attempts where state = 'done'")?.n ?? 0)
@@ -304,7 +322,8 @@ export class Robbery {
     return store.atomic(() => {
       const running = store.one<Attempt>("select * from demo_attempts where method = ? and state = 'running'", method);
       if (running) return running.id;
-      const recent = store.one<Attempt>('select * from demo_attempts where method = ? and finished > ? order by finished desc limit 1',
+      // A "frozen" answer is never repeated: a fresh vault may have opened since.
+      const recent = store.one<Attempt>("select * from demo_attempts where method = ? and finished > ? and outcome <> 'FROZEN' order by finished desc limit 1",
         method, new Date(Date.now() - COOLDOWN_SECONDS * 1_000).toISOString());
       if (recent) return recent.id;
       const id = randomUUID();
@@ -341,6 +360,7 @@ export class Robbery {
   readonly #attacks: Record<Method, (id: string, saved: Record<string, unknown>) => Promise<{ outcome: string } & Record<string, unknown>>> = {
     // 1. Use the published operator key to take everything.
     steal: async () => {
+      const began = now();
       const before = await this.#bait();
       const pay = (amount: bigint, id = id16()) => [id, addr(this.#thief.publicKey()), i128(amount)];
       const standInId = id16();
@@ -360,7 +380,7 @@ export class Robbery {
       if (before.paused) return { outcome: 'FROZEN', tried: format(before.balance), refusedTx, reason, took: '0' };
       let tookTx: string | undefined;
       if (before.available > 0n) tookTx = (await send(this.#operator, new S.Contract(this.#keys.bait).call('pay', ...pay(before.available)))).hash;
-      const froze = await until(() => this.#engine.store.one<{ tx: string; after_seconds: number }>('select * from demo_freezes where at > ? order by at desc limit 1', new Date(Date.now() - 120_000).toISOString()), 60)
+      const froze = await until(() => this.#engine.store.one<{ tx: string; after_seconds: number }>('select * from demo_freezes where at > ? order by at desc limit 1', began), 60)
         .catch(() => undefined);
       return { outcome: 'CAPPED', tried: format(before.balance), refusedTx, reason, took: format(before.available), tookTx, freezeTx: froze?.tx, freezeSeconds: froze?.after_seconds };
     },

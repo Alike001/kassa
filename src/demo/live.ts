@@ -18,6 +18,8 @@ const SESSION_MS = 60 * 60_000;
 const MAX_SESSIONS = 300;
 const KEEP_RUNS = 40;
 const AGENT_LIMIT = 20;
+/** Agents working at once. The free model is rate-limited, so more would only slow each other down. */
+const MAX_AGENTS = 3;
 const MODEL = process.env.KASSA_AI_MODEL ?? 'openai/gpt-oss-120b';
 const AI_URL = process.env.KASSA_AI_URL ?? 'https://api.groq.com/openai/v1';
 
@@ -57,7 +59,6 @@ export class Live {
   readonly #desk: string;
   readonly #sessions = new Map<string, { agent: Agent; seen: number }>();
   readonly #runs = new Map<string, Run>();
-  #busy: { run?: string; agent?: string } = {};
 
   constructor(desk: string) { this.#desk = desk; }
 
@@ -106,11 +107,12 @@ export class Live {
   }
 
   #start(kind: Run['kind'], task: string | undefined, work: (say: (step: Omit<Step, 'at'>) => void) => Promise<void>): Run {
-    const busy = this.#busy[kind];
-    if (busy && this.#runs.get(busy)?.state === 'running') return this.#runs.get(busy)!; // watch the one already going
+    const going = [...this.#runs.values()].filter((r) => r.kind === kind && r.state === 'running');
+    // The desk's own run is the same for everyone, so visitors share it. An agent has its visitor's task: never share that.
+    if (kind === 'run' && going[0]) return going[0];
+    if (going.length >= MAX_AGENTS) throw new HttpError(429, `${MAX_AGENTS} agents are already working; try again in a minute`);
     const run: Run = { id: randomUUID(), kind, task, state: 'running', steps: [], started: new Date().toISOString() };
     this.#runs.set(run.id, run);
-    this.#busy[kind] = run.id;
     while (this.#runs.size > KEEP_RUNS) this.#runs.delete(this.#runs.keys().next().value!);
     const say = (step: Omit<Step, 'at'>) => { run.steps.push({ at: new Date().toISOString(), ...step }); };
     work(say).then(() => { run.state = 'done'; }, (error: Error) => { say({ kind: 'error', text: short(error.message, 400) }); run.state = 'failed'; });

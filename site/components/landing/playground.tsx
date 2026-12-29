@@ -50,7 +50,6 @@ export function Playground({ recorded }: { recorded: ReactNode }) {
       for (;;) {
         const now = await (await fetch(`/demo/runs/${run.id}`)).json();
         setSteps(now.steps);
-        if (now.task && now.task !== text) setNote(`Someone else's agent was already running, so you are watching theirs: “${now.task}”. Press Run again when it finishes.`);
         if (now.state !== 'running') { setState(now.state); break; }
         await new Promise((done) => setTimeout(done, 1200));
       }

@@ -5,6 +5,7 @@
 //   npm run test:rob
 process.env.KASSA_HOME ??= '.kassa-rob';
 process.env.PORT ??= '8260';
+process.env.KASSA_FRESH_VAULT_SECONDS ??= '20';
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -43,6 +44,7 @@ try {
   assert.match(await (await fetch(base)).text(), /the anchor kit for Stellar|Kassa/);
   assert.match(await (await fetch(`${base}/rob`)).text(), /Try to rob/);
 
+  const robbed = (await get('/demo/state')).bait;
   const results: Record<string, any> = {};
   // The kill attack restarts the server, so it runs alone and last.
   for (const group of [METHODS.filter((m) => m !== 'kill'), ['kill']]) {
@@ -71,13 +73,29 @@ try {
   const state = await get('/demo/state');
   assert.equal(state.desk.balanced, true, 'the desk books balance after every attack');
   assert.equal(state.bait.lostBeyondCap, '0');
-  assert.equal(state.bait.paused, true, 'the practice vault froze itself');
+
+  // The next visitor gets a fresh vault with its whole limit, and it holds just as well.
+  let next = state.bait;
+  for (let i = 0; i < 60 && (next.contract === robbed.contract || next.paused); i++) { await wait(2_000); next = (await get('/demo/state')).bait; }
+  assert.notEqual(next.contract, robbed.contract, 'a fresh vault replaced the robbed one');
+  assert.equal(Number(next.leftToday), 1_000);
+  const { id: secondId } = await (await fetch(`${base}/demo/try/steal`, { method: 'POST' })).json();
+  let second = await get(`/demo/attempt/${secondId}`);
+  while (second.state === 'running') { await wait(2_000); second = await get(`/demo/attempt/${secondId}`); }
+  assert.notEqual(secondId, steal.id);
+  assert.equal(second.outcome, 'CAPPED', JSON.stringify(second));
+  assert.equal(second.detail.took, '1000');
+  assert.ok(second.detail.freezeTx, 'the fresh vault froze itself too');
+  assert.notEqual(second.detail.freezeTx, steal.detail.freezeTx, 'and the page shows that freeze, not the one before');
+  assert.equal((await get('/demo/state')).bait.lostBeyondCap, '0');
+  console.log('next      CAPPED (a fresh vault for the next visitor)');
 
   const record = {
     ran: new Date().toISOString(),
     network: 'testnet',
-    practiceVault: state.bait.contract,
-    publishedOperator: state.bait.operator,
+    practiceVault: robbed.contract,
+    publishedOperator: robbed.operator,
+    nextVisitor: { vault: next.contract, ...second.detail },
     deskBooks: state.desk,
     attacks: Object.fromEntries(Object.entries(results).map(([m, a]) => [m, { outcome: a.outcome, ...a.detail }])),
   };
