@@ -101,12 +101,52 @@
       "hash": "80725e43c9dfbdc19125666ffc0532c30bce7b852ed0c0ddab25ff6112a47f9d",
       "expect": "ok",
       "claim": "SDF's business server, unchanged, cash-out through Kassa"
+    },
+    {
+      "hash": "28674929408856b08d57e15b3f81d60220dc931fd2b9991b8b37e43540eda1cf",
+      "expect": "ok",
+      "claim": "kassa upgrade: the Nigeria desk's 10,377.48 TUSD moved from its first vault to the new guarded vault"
+    },
+    {
+      "hash": "9e233e187407cdce5325f66fe23a9e268f623abd19ba98270bcfce7b93ee4977",
+      "expect": "ok",
+      "claim": "kassa upgrade: the USDC desk's 2 USDC moved to its new vault, signed by its first guard"
+    },
+    {
+      "hash": "a378447143ac7368d7746663e34c4d665f7d66b8ba9ef55318316b8b22a5c0de",
+      "expect": "ok",
+      "claim": "Nigeria desk admin action (daily cap) signed with ML-DSA-65 and Ed25519"
+    },
+    {
+      "hash": "592afacff8c39dbd85c6123f8a1726baa6383370afcc460e4d10f3d5a4ea3495",
+      "expect": "ok",
+      "claim": "first cash-in paid from the Nigeria desk's new vault"
     }
   ],
   "contracts": [
     {
-      "id": "CDBXROLFBCHVTQ2RCXFMIDJR6QQWLKYGSBID4P2CFBNZR4Q7BTSJGWPQ",
+      "id": "CABQL2PIPKIDQMMD3T2TNBW5F3T2LXPJV5NXYO75BNF7WQIWLLENLETI",
       "name": "Nigeria desk vault",
+      "code": "vault"
+    },
+    {
+      "id": "CADVCQDBLBH442OG63T2UYEI6B2EMV7CPW6EF2RZEACB45YZ7NPFA5QR",
+      "name": "Nigeria desk guard (ML-DSA-65 + Ed25519)",
+      "code": "guard"
+    },
+    {
+      "id": "CCU7DKPWQBCCNRVV3AOAOVU4KSGLRX3AO2OV3J4WBMB327I37OB3PZJO",
+      "name": "USDC desk vault",
+      "code": "vault"
+    },
+    {
+      "id": "CCAYY6RCX7Q2LMVC3TYHK4YHUMUUH7UCFSYXGZJQFBFAETYTM75BTZAR",
+      "name": "USDC desk guard (ML-DSA-65 + Ed25519)",
+      "code": "guard"
+    },
+    {
+      "id": "CDBXROLFBCHVTQ2RCXFMIDJR6QQWLKYGSBID4P2CFBNZR4Q7BTSJGWPQ",
+      "name": "Nigeria desk vault, first (until 29 Dec; its admin was the owner key; money moved to the new vault)",
       "code": "vault"
     },
     {
@@ -116,7 +156,7 @@
     },
     {
       "id": "CBMJFHF4Y5HC3ADJ67YF7BRN22YSDLXBQJWW7SLDAD6347IUG5RNKEJK",
-      "name": "USDC desk vault",
+      "name": "USDC desk vault, first (until 29 Dec; money moved to the new vault)",
       "code": "vault"
     },
     {
@@ -131,7 +171,7 @@
     },
     {
       "id": "CDNAQS6F2AO2AZ7XCNV5P4KYZBQM4TDK3TMTLMHLSIJPONM6YDLHLOZY",
-      "name": "USDC desk guard (first version: ML-DSA-65 only)",
+      "name": "USDC desk's first guard (ML-DSA-65 only; retired 29 Dec)",
       "code": "guard_v1"
     },
     {

@@ -15,6 +15,7 @@ npx kassa-kit bank      # only run the practice bank
 npx kassa-kit demo      # add the public "try to rob this desk" practice (run init first)
 npx kassa-kit mcp       # Kassa as tools for AI agents, see the agent guide
 npx kassa-kit admin …   # act as the vault's quantum-safe admin
+npx kassa-kit upgrade   # move an older desk onto a vault with the hybrid admin
 ```
 
 ## What `start` makes
@@ -62,6 +63,16 @@ npx kassa-kit admin operator <new server key>   # after a server key is stolen
 
 Each command is signed with both the ML-DSA-65 key and the Ed25519 key. [Why both](/docs/security#quantum-safe-admin).
 
+### Upgrading an older desk
+
+A vault's admin is fixed when the vault is made. A desk set up before the hybrid admin (its admin is the owner account, or a guard that checks ML-DSA-65 only) moves with one command:
+
+```sh
+npx kassa-kit upgrade   # needs owner.json; then restart the server
+```
+
+It makes a new guard and a new vault with the same server key, token and daily cap, lets the till pay into it, sweeps the old vault's money across, and writes both sides of the move into the books. Customers keep paying the same till. The old keys stay in `owner.json` under `previous`. Our Nigeria and USDC desks were moved this way on 29 Dec 2026, with their books balanced before and after.
+
 ## Deploy
 
 The repo has a `Dockerfile`. Data lives in `/data`: mount a volume there.
@@ -71,4 +82,4 @@ docker build -t kassa .
 docker run -p 8080:8080 -v kassa-data:/data -e KASSA_URL=https://desk.example.com kassa
 ```
 
-Our two live desks run on Fly.io, each on one shared CPU with 512 MB of memory and a 1 GB volume (`fly.toml` and `fly.usdc.toml` in the repo).
+Our live desks run on Fly.io, each on one shared CPU with 512 MB of memory and a 1 GB volume (`fly.toml`, `fly.kes.toml` and `fly.usdc.toml` in the repo).
