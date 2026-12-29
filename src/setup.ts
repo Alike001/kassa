@@ -8,7 +8,7 @@ import { USDC_ISSUER } from './cctp.ts';
 import { GuardKey, deployGuard } from './guard.ts';
 
 /** About 180 days, close to the longest the network allows. */
-const APPROVAL_LEDGERS = 3_110_000;
+export const APPROVAL_LEDGERS = 3_110_000;
 const WASM = new URL('../contracts/wasm/kassa_vault.wasm', import.meta.url);
 const address = (a: string) => new S.Address(a).toScVal();
 const units = (n: number) => S.nativeToScVal(BigInt(n) * 10_000_000n, { type: 'i128' });

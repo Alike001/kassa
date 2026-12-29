@@ -32,7 +32,9 @@ const HELP = `kassa <command>
   admin   act as the vault's quantum-safe admin, signing with the ML-DSA key:
             admin cap <amount>     admin pause     admin resume
             admin sweep <to> <amount>     admin operator <new server key>
-          Reads the keys from KASSA_ADMIN_KEY (a PEM file) and KASSA_ADMIN_CLASSIC_KEY (S...), or owner.json.`;
+          Reads the keys from KASSA_ADMIN_KEY (a PEM file) and KASSA_ADMIN_CLASSIC_KEY (S...), or owner.json.
+  upgrade move a desk made before the hybrid admin onto a new vault that has it (needs owner.json);
+          customers keep paying the same till. Restart the server afterwards.`;
 
 async function runServer() {
   const { config, secrets } = load();
@@ -145,6 +147,7 @@ switch (process.argv[2]) {
     break;
   }
   case 'admin': await admin(process.argv.slice(3)); break;
+  case 'upgrade': await (await import('./upgrade.ts')).upgrade((line) => console.log(line)); break;
   case 'mcp': (await import('./mcp.ts')).serveMcp(); break;
   case 'init': await init(); break;
   case 'server': await runServer(); break;
