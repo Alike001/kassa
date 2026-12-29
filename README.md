@@ -75,7 +75,7 @@ No account, no wallet, nobody from the team around. [TESTING.md](TESTING.md) wal
 | Cash out from the front page: choose a bank, type a 10-digit account, see the name, press | [kassa.iamalikex.tech](https://kassa.iamalikex.tech) (the hero widget) | ~30 s |
 | Watch the desk run a cash-in and a cash-out on itself, with links to each transaction | [/demo/wallet](https://kassa.iamalikex.tech/demo/wallet) → **Run it for me** | ~40 s |
 | Do it yourself with a passkey wallet: no seed phrase, no XLM | [/demo/wallet](https://kassa.iamalikex.tech/demo/wallet) → **Do it yourself** | ~2 min |
-| Use your own wallet (Freighter, xBull, Lobstr, Albedo… on testnet; Albedo needs no install), through Stellar Wallets Kit | [/demo/wallet](https://kassa.iamalikex.tech/demo/wallet) → **Use your own wallet** | ~2 min |
+| Use your own wallet (Varial, formerly Freighter, xBull, Lobstr, Albedo… on testnet; Albedo needs no install), through Stellar Wallets Kit | [/demo/wallet](https://kassa.iamalikex.tech/demo/wallet) → **Use your own wallet** | ~2 min |
 | Give an AI agent a payment task and watch it work | [/#agent](https://kassa.iamalikex.tech/#agent) | ~1 min |
 | Try to rob a practice vault whose real key we published | [/rob](https://kassa.iamalikex.tech/rob) | 1 min |
 | See the operator's screen: books, approvals, alarms. Press **Send 150.00** and approve it | [/desk/practice](https://kassa.iamalikex.tech/desk/practice) | 1 min |

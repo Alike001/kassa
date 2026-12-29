@@ -81,7 +81,7 @@ Open https://kassa.iamalikex.tech/demo/wallet.
 
 - **Watch it**: press **Run it for me**. About 40 s later, both a cash-in and a cash-out are done, with links. The wallet spent 0 XLM.
 - **Do it yourself**: make a passkey wallet (your fingerprint or device PIN), then cash out. No seed phrase, no XLM.
-- **Use your own wallet**: pick Albedo (no install) or Freighter/xBull/Lobstr set to **testnet**. Kassa adds the TUSD trustline, tops you up, and you sign the cash-out yourself.
+- **Use your own wallet**: pick Albedo (no install) or Varial (formerly Freighter), xBull or Lobstr set to **testnet**. Kassa adds the TUSD trustline, tops you up, and you sign the cash-out yourself.
 
 ### 6. Try to rob the desk (2 min)
 

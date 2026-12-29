@@ -151,7 +151,7 @@ export function transferPage(config: Config, t: Transfer) {
   }
   const crossChain = waiting && cashOut && config.token.code === 'USDC' && config.token.issuer === USDC_ISSUER;
   // People holding USDC in MetaMask paste this address there; say first which wallets can use it.
-  if (waiting && cashOut) send = `<p class="note">This is a <b>Stellar</b> address: send from a Stellar wallet such as Freighter, Lobstr or xBull.${crossChain ? ' Your USDC is in MetaMask or on another chain? MetaMask cannot send to Stellar addresses: use <a href="#cctp"><b>Pay from another chain</b></a> below instead.' : ''}</p>` + send;
+  if (waiting && cashOut) send = `<p class="note">This is a <b>Stellar</b> address: send from a Stellar wallet such as Varial, Lobstr or xBull.${crossChain ? ' Your USDC is in MetaMask or on another chain? MetaMask cannot send to Stellar addresses: use <a href="#cctp"><b>Pay from another chain</b></a> below instead.' : ''}</p>` + send;
   const body = `<div class="status ${failed ? 'bad' : t.status === 'completed' ? 'good' : ''}"><span class="lab">Status</span><b>${escape(STATUS[t.status] ?? t.status.replaceAll('_', ' '))}</b></div>
 <div class="amounts"><div><span class="lab">You pay</span><b>${coin(payCode)} ${big(t.amount_in)}</b><small>${payCode}</small></div><span class="arrow" aria-hidden>→</span><div><span class="lab">You get</span><b>${coin(getCode)} ${big(t.amount_out)}</b><small>${getCode}${t.fee ? ` · fee ${show(t.fee)} ${config.token.code}` : ''}</small></div></div>
 ${tracker}
