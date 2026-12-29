@@ -547,14 +547,16 @@ html > body[data-scroll-locked] { margin-right: 0px !important; --removed-body-s
 /* ---------- round 8: hero with the live widget ---------- */
 .lp .hero3 { padding: 56px 0 64px; overflow: hidden; }
 .lp .hero3 .w { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 56px; align-items: center; }
-.lp .hero3 h1 { font-size: clamp(52px, 8vw, 96px); }
+.lp .hero3 h1 { font-size: clamp(52px, 8vw, 96px); margin-top: 24px; }
 .lp .hero3 .lead b { color: var(--ink); font-weight: 600; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--marker) 55%, transparent) 0); }
 .lp .hero3-facts { list-style: none; padding: 0; margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 10px 26px; color: var(--muted); font-size: 14px; }
 .lp .hero3-facts b { color: var(--ink); font-weight: 650; }
 .lp .hero3-demo { position: relative; display: grid; justify-items: center; }
 .lp .hero3-demo::before { content: ""; position: absolute; inset: 6% -12% 12%; background: radial-gradient(closest-side, color-mix(in srgb, var(--marker) 38%, transparent), transparent); filter: blur(24px); z-index: 0; }
 .lp .hero3-demo > .kw, .lp .hero3-demo > .herowidget { position: relative; z-index: 1; }
-.lp .hero3-cap { position: relative; z-index: 1; max-width: 400px; margin: 14px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); text-align: center; }
+.lp .hero3-cap { position: relative; z-index: 1; max-width: 400px; margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); text-align: center; }
+.lp .hero3-cap b { color: var(--ink); font-weight: 600; }
+.lp .hero3-cap a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 900px) { .lp .hero3 .w { grid-template-columns: 1fr; gap: 36px; } }
 
 /* the problem, with faces */

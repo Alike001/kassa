@@ -1,15 +1,15 @@
-// One command that checks Kassa's claims from a fresh clone, against Stellar testnet itself:
+// Checks the README against Stellar testnet.
 //
-//   npm run proof          all five parts
-//   npm run proof -- 1 3   only some parts
+//   npm run proof                  every check
+//   npm run proof -- cited live    only these
 //
-// 1 the record     every transaction the README cites is on Stellar and went the way the README says
-// 2 the contracts  the code running on Stellar is the code in contracts/wasm/, by SHA-256
-// 3 the tests      the offline suite
-// 4 the archive    the signed copies kept in case testnet is reset
-// 5 a new one      a brand-new wallet cashes in and out on the live desk now, spending no XLM
+//   cited     the transactions the README links to went the way it says, refusals included
+//   code      the contracts on Stellar run the files in contracts/wasm/ (compared by SHA-256)
+//   offline   npm test
+//   saved     our signed copies of the cited transactions are intact, in case testnet is reset
+//   live      a wallet made now cashes in and out on the live desk without spending XLM
 //
-// Exit code 0 when everything holds, 1 when something does not.
+// The exit code is 1 if any check fails.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -18,13 +18,20 @@ import { rpc } from '@stellar/stellar-sdk';
 const HORIZON = 'https://horizon-testnet.stellar.org';
 const RPC = 'https://soroban-testnet.stellar.org';
 const claims = JSON.parse(readFileSync('deployments/claims.json', 'utf8'));
-const want = process.argv.slice(2).map(Number);
-const run = (n: number) => !want.length || want.includes(n);
+const CHECKS = ['cited', 'code', 'offline', 'saved', 'live'] as const;
+type Check = (typeof CHECKS)[number];
+const want = process.argv.slice(2);
+const unknown = want.filter((w) => !CHECKS.includes(w as Check));
+if (unknown.length) {
+  console.error(`No check called ${unknown.join(', ')}. Choose from: ${CHECKS.join(', ')}`);
+  process.exit(1);
+}
+const run = (check: Check) => !want.length || want.includes(check);
 const started = Date.now();
-let failed = 0;
-const line = (ok: boolean, n: number, name: string, secs: number, text: string) => {
-  if (!ok) failed++;
-  console.log(`${ok ? '✓' : '✗'} ${n}  ${name.padEnd(14)}${String(Math.round(secs)).padStart(3)}s  ${text}`);
+let passed = 0, failed = 0;
+const line = (ok: boolean, check: Check, secs: number, text: string) => {
+  ok ? passed++ : failed++;
+  console.log(`[${ok ? 'pass' : 'FAIL'}] ${check}: ${text} (${secs.toFixed(1)} s)`);
 };
 const timed = async <T>(f: () => Promise<T>) => { const t = Date.now(); const r = await f(); return [r, (Date.now() - t) / 1000] as const; };
 const npm = (args: string[], env: Record<string, string> = {}) =>
@@ -40,7 +47,7 @@ async function horizon(path: string) {
   return null;
 }
 
-if (run(1)) {
+if (run('cited')) {
   const [problems, secs] = await timed(async () => {
     const bad: string[] = [];
     let ok = 0, refused = 0, feeChecked = 0;
@@ -58,12 +65,12 @@ if (run(1)) {
     return { bad, ok, refused, feeChecked };
   });
   const n = claims.transactions.length;
-  line(!problems.bad.length, 1, 'the record', secs,
+  line(!problems.bad.length, 'cited', secs,
     `${n - problems.bad.length} of ${n} transactions as the README says: ${problems.ok} succeeded, ${problems.refused} refused on purpose; the desk paid the customer's fee`);
   for (const b of problems.bad) console.log(`      ${b}`);
 }
 
-if (run(2)) {
+if (run('code')) {
   const [result, secs] = await timed(async () => {
     const server = new rpc.Server(RPC);
     const local: Record<string, string> = {};
@@ -82,33 +89,33 @@ if (run(2)) {
     return { bad, short };
   });
   const n = claims.contracts.length;
-  line(!result.bad.length, 2, 'the contracts', secs,
+  line(!result.bad.length, 'code', secs,
     `${n - result.bad.length} of ${n} contracts run the committed code (vault ${result.short('vault')}…, guard ${result.short('guard')}…, first guard ${result.short('guard_v1')}…)`);
   for (const b of result.bad) console.log(`      ${b}`);
 }
 
-if (run(3)) {
+if (run('offline')) {
   const [r, secs] = await timed(async () => npm(['test']));
   const out = r.stdout + r.stderr;
   const pass = out.match(/(?:#|ℹ) pass (\d+)/)?.[1] ?? '?', fail = out.match(/(?:#|ℹ) fail (\d+)/)?.[1] ?? '?';
-  line(r.status === 0, 3, 'the tests', secs, `${pass} passed, ${fail} failed (npm test, offline)`);
+  line(r.status === 0, 'offline', secs, `${pass} passed, ${fail} failed (npm test, offline)`);
 }
 
-if (run(4)) {
+if (run('saved')) {
   const [r, secs] = await timed(async () => npm(['archive:verify']));
   const m = (r.stdout + r.stderr).match(/(\d+) of (\d+) saved transactions check out/);
-  line(r.status === 0 && !!m && m[1] === m[2], 4, 'the archive', secs, m ? `${m[1]} of ${m[2]} saved transactions hash to their id and carry valid signatures` : 'did not finish');
+  line(r.status === 0 && !!m && m[1] === m[2], 'saved', secs, m ? `${m[1]} of ${m[2]} saved transactions hash to their id and carry valid signatures` : 'did not finish');
 }
 
-if (run(5)) {
+if (run('live')) {
   const [r, secs] = await timed(async () => npm(['test:client'], { KASSA_NO_SAVE: '1' }));
   const p = (r.stdout.match(/PROOF (.+)/) ?? [])[1];
   const proof = p ? JSON.parse(p) : null;
-  line(r.status === 0 && !!proof, 5, 'a new one', secs, proof
+  line(r.status === 0 && !!proof, 'live', secs, proof
     ? `a new wallet got ${Number(proof.cashIn.got).toFixed(2)} TUSD in and cashed out ${proof.cashOut.sent} for ₦${proof.cashOut.paidOut}, spending 0 XLM`
     : (r.stdout + r.stderr).trim().split('\n').slice(-2).join(' '));
   if (proof) console.log(`      ${'https://kassa.iamalikex.tech/tx/' + proof.cashOut.relayTx}`);
 }
 
-console.log(failed ? `\n${failed} part(s) did not hold.` : `\nEverything holds. ${((Date.now() - started) / 60000).toFixed(1)} minutes.`);
+console.log(`\n${passed} of ${passed + failed} checks passed in ${Math.round((Date.now() - started) / 1000)} s.`);
 process.exit(failed ? 1 : 0);

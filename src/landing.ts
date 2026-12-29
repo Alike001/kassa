@@ -218,7 +218,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;padding-top:22px;p
 <div><span class="lab">Before · how Ali cashes out today</span><h3 class="d">Three middlemen</h3>
 <p>Ali, who built Kassa, is a developer in Nigeria. To turn crypto into naira he uses one of three routes. Each has its own rate, its own fee and its own risk.</p>
 <div class="chips"><span>An exchange, then sell for naira</span><span>An off-ramp app</span><span>A vendor he has to trust</span></div>
-<div class="mini-figs"><div><b>8%+</b><small>to turn stablecoins back into local money in African payment pilots · <a href="https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/">TechCabal</a></small></div><div><b>Feb 2024</b><small>Binance <a href="https://techcabal.com/2024/03/05/breaking-binance-to-discontinue-all-naira-services/">delisted naira</a> from its P2P market</small></div></div>
+<div class="mini-figs"><div><b>Oct 2026</b><small>“The blockchain worked, but the off-ramp did not”: three large African payment firms, in <a href="https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/">TechCabal</a></small></div><div><b>Feb 2024</b><small>Binance <a href="https://techcabal.com/2024/03/05/breaking-binance-to-discontinue-all-naira-services/">delisted naira</a> from its P2P market</small></div></div>
 </div>
 <div><span class="lab">After · a business runs Kassa</span><h3 class="d">One anchor</h3>
 <p>The wallet sends USDC to the business's Kassa desk. Kassa checks the payment on chain, prices it against Stellar's oracles, and pays the bank.</p>
@@ -227,7 +227,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;padding-top:22px;p
 </div></div>
 <p class="note">Exchanges such as Kraken and Coinbase do accept USDC on Stellar. The gap is the last step: from USDC to naira in a bank account. That step is what an anchor does.</p>
 <div class="now">
-<div><span class="lab">Why now</span><b>Q1 2027</b><p>SDF's Anchor Platform reaches end of life. Anchors running it need a new server.</p><a href="https://github.com/stellar/anchor-platform">github.com/stellar/anchor-platform</a></div>
+<div><span class="lab">Why now</span><b>Deprecated</b><p>SDF's Anchor Platform reaches end of life no earlier than the end of Q1 2027. Anchors running it need a new server.</p><a href="https://github.com/stellar/anchor-platform">github.com/stellar/anchor-platform</a></div>
 <div><span class="lab">New in 2026</span><b>CCTP → Stellar</b><p>Circle opened a USDC route into Stellar. A draft standard asks anchors to take it. Kassa does.</p><a href="https://github.com/stellar/stellar-protocol/discussions/2032">stellar-protocol discussion #2032</a></div>
 <div><span class="lab">Coming in 2027</span><b>Quantum-safe</b><p>SDF moved post-quantum signers for accounts up to Q1 2027. Kassa's vault admin already needs one.</p><a href="https://stellar.org/blog/foundation-news/stellars-quantum-preparedness-update">stellar.org · 4 Dec 2026</a></div>
 </div>

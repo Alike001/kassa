@@ -13,7 +13,7 @@ Needs Node 22.18 or later (Node 24 runs the TypeScript directly) and git.
 ```sh
 git clone https://github.com/Alike001/kassa && cd kassa
 npm install
-npm test            # 79 tests, about 5 s, no network
+npm test            # 80 tests, about 5 s, no network
 npm run typecheck   # no output means no errors
 ```
 
@@ -85,7 +85,7 @@ Open https://kassa.iamalikex.tech/demo/wallet.
 
 ### 6. Try to rob the desk (2 min)
 
-Open https://kassa.iamalikex.tech/rob. The practice vault's real key is published on the page. Try each of the five attacks: steal with the published key, underpay, replay a request, kill the server mid-payout, and lie about a payment. Each one fails, and the page shows why and links the transaction. The vault never pays more than its daily cap.
+Open https://kassa.iamalikex.tech/rob. The practice vault's real key is published on the page. Try each of the six attacks: steal with the published key, underpay, replay a request, kill the server mid-payout, lie about a payment, and forge the post-quantum admin signature. Each one fails, and the page shows why and links the transaction. The vault never pays more than its daily cap, and about a minute after a theft a fresh vault takes its place.
 
 ### 7. The operator's screen (1 min)
 
@@ -123,7 +123,7 @@ Run from the repo. Each one makes fresh testnet accounts, so it takes 1 to 5 min
 | `npm run test:mcp` | The agent tools, including the refusal over the daily limit | `deployments/agent.json` |
 | `npm run test:agent-limit` | An agent smart account whose limit the chain itself enforces (an over-limit transfer fails on chain) | `deployments/agent-limit.json` |
 | `npm run test:official` | SDF's own anchor test suite (`@stellar/anchor-tests`), against your desk from step 2 | `deployments/official-suite.txt` holds our last run: 86/86 |
-| `npm run test:rob` | All five robbery attempts on a fresh desk of its own, each failing the way the page says | `deployments/robbery.json` |
+| `npm run test:rob` | All six robbery attempts on a fresh desk of its own, each failing the way the page says | `deployments/robbery.json` |
 
 Compare the hashes in those files with stellar.expert: every one is a real testnet transaction.
 

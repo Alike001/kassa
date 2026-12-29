@@ -1,6 +1,6 @@
 import { DeskWord } from '@/components/landing/desk-words';
 import Link from 'next/link';
-import { Copy, Receipt, Tabs } from '@/components/landing/live';
+import { Copy, Tabs } from '@/components/landing/live';
 import { MoneyFlow } from '@/components/landing/flow';
 import { CountUp, FeatureTabs, Reveal, Ticker, type Feature } from '@/components/landing/motion';
 import { Playground } from '@/components/landing/playground';
@@ -29,21 +29,6 @@ const ADDR = {
 };
 const MCP_URL = 'https://kassa.iamalikex.tech/mcp';
 const file = (name: string) => `${repo}/blob/main/deployments/${name}`;
-
-const clientCode = (
-  <>
-    <span className="k">import</span> {'{ Kassa, fromKeypair }'} <span className="k">from</span> <span className="s">'kassa-kit/client'</span>;{'\n\n'}
-    <span className="c">{'// 1. Any Kassa desk, found from its stellar.toml (SEP-1)'}</span>{'\n'}
-    <span className="k">const</span> kassa = <span className="k">await</span> Kassa.connect(<span className="s">'https://kassa.iamalikex.tech'</span>);{'\n\n'}
-    <span className="c">{'// 2. Sign in: SEP-10 for G… accounts, SEP-45 for passkey wallets'}</span>{'\n'}
-    <span className="k">await</span> kassa.login(fromKeypair(keypair));{'\n\n'}
-    <span className="c">{'// 3. Cash out to a bank account. Kassa pays the network fee.'}</span>{'\n'}
-    <span className="k">const</span> t = <span className="k">await</span> kassa.cashOut({'{'} amount: <span className="s">'10'</span>, bankAccount: <span className="s">'0123456789'</span> {'}'});{'\n'}
-    <span className="k">await</span> kassa.pay(t);{'\n'}
-    <span className="k">await</span> kassa.wait(t.id); <span className="c">{'// → completed, bank paid'}</span>
-  </>
-);
-const install = (cmd: string) => ({ name: cmd.split(' ')[0]!, copy: cmd, body: <><span className="c">$</span> {cmd}{'\n\n'}{clientCode}</> });
 
 const recorded = (
   <>
@@ -86,8 +71,8 @@ const GROUPS: { name: string; blurb: string; items: Feature[] }[] = [
       { name: 'USDC from other chains', line: 'Burn on Arc, Base or Ethereum; Kassa mints on Stellar and pays the bank. Arc is run end to end.', problem: <>USDC can now cross into Stellar by Circle&apos;s CCTP, and a draft standard asks anchors to take it. {ext('https://github.com/stellar/stellar-protocol/discussions/2032', '#2032')}</>, proof: <>{ext(tx(RUNS.mint), `mint ${short(RUNS.mint)}`)} · {ext(`${usdcDesk}/demo/cctp`, 'USDC desk')}</> },
   ] },
   { name: 'Ready to run', blurb: 'What a business or a developer gets: a server to run, a drop-in for Anchor Platform, and the same cash-out for apps and AI agents.', items: [
-      { name: 'An anchor server', line: 'One Node process and a SQLite file. SEP-1, 10, 12, 24, 38 and 45, and Anchor Platform\'s own API.', problem: <>SDF&apos;s Anchor Platform, the server anchors run today, reaches end of life after Q1 2027. {ext('https://github.com/stellar/anchor-platform', 'GitHub')}</>, proof: <>{ext(file('official-suite.txt'), 'Stellar\'s anchor tests: 86 of 86')} · {ext(file('ap-switch.json'), 'SDF\'s business server on Kassa')}</> },
-      { name: 'Cash-out to a bank', line: 'The desk checks the payment on chain, prices it, and pays the bank once. The practice desk charges 1%.', problem: <>Turning stablecoins back into local money costs 8% or more in African payment pilots. {ext('https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/', 'TechCabal')}</>, proof: <><a href="/demo/wallet">Run one now</a> · {ext(tx(RUNS.relay), `tx ${short(RUNS.relay)}`)}</> },
+      { name: 'An anchor server', line: 'One Node process and a SQLite file. SEP-1, 10, 12, 24, 38 and 45, and Anchor Platform\'s own API.', problem: <>SDF&apos;s Anchor Platform, the server anchors run today, is deprecated: end of life no earlier than the end of Q1 2027. {ext('https://github.com/stellar/anchor-platform', 'GitHub')}</>, proof: <>{ext(file('official-suite.txt'), 'Stellar\'s anchor tests: 86 of 86')} · {ext(file('ap-switch.json'), 'SDF\'s business server on Kassa')}</> },
+      { name: 'Cash-out to a bank', line: 'The desk checks the payment on chain, prices it, and pays the bank once. The practice desk charges 1%.', problem: <>Three large African payment firms tried stablecoins and kept bank rails too, because the off-ramp was the weak part. {ext('https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/', 'TechCabal')}</>, proof: <><a href="/demo/wallet">Run one now</a> · {ext(tx(RUNS.relay), `tx ${short(RUNS.relay)}`)}</> },
       { name: 'Agents with a limit', line: 'Each agent gets its own wallet and a daily limit. On an OpenZeppelin smart account the chain itself enforces it: over-limit transfers fail even without Kassa.', problem: <>Agents now hold wallets on Stellar. An agent that can pay must not be able to pay everything, even if its tools are bypassed.</>, proof: <>{ext(tx(RUNS.agentLimit), 'over-limit transfer failed on chain')} · {ext(file('agent-limit.json'), 'agent-limit.json')} · <a href="#agent">try it below</a></> },
   ] },
 ];
@@ -109,8 +94,8 @@ export default function HomePage() {
             </div>
             <h1>USDC in.<br /><DeskWord kind="money" /> out.</h1>
             <p className="lead">
-              Getting paid in dollars on Stellar takes seconds. Getting that money into <DeskWord kind="place" /> still goes through middlemen, at 8% or more.
-              Kassa is the open-source kit that lets any business run the desk that does it, and lets any app or AI agent add <b>cash out to my bank</b>.
+              Kassa is open-source software that lets a business pay Stellar dollars out to <DeskWord kind="place" />, from a vault a stolen server key can&apos;t empty.
+              Any app or AI agent can add <b>cash out to my bank</b>.
             </p>
             <div className="actions">
               <a className="btn y" href="#build-it">Add it to your app →</a>
@@ -124,12 +109,29 @@ export default function HomePage() {
           </div>
           <div className="hero3-demo">
             <HeroWidget />
-            <p className="hero3-cap">This is the real widget on Stellar testnet. Press it: a practice wallet cashes out to a simulated bank, or cashes in from one, and every step links to its transaction. TUSD is this desk's test dollar.</p>
+            <p className="hero3-cap"><b>TUSD is a test dollar</b> standing in for USDC on this desk; <a href={`${usdcDesk}/demo/cctp`}>the USDC desk</a> takes Circle&apos;s own testnet USDC. Press the button: the Stellar payment is real, the bank is simulated.</p>
           </div>
         </div>
       </section>
 
       <Ticker />
+
+      {/* ---------- try it ---------- */}
+      <section className="alt" id="try">
+        <div className="w">
+          <Reveal className="head">
+            <Kicker>Try it · nothing to install, nobody needs to be there</Kicker>
+            <h2>See it work in under a minute.</h2>
+            <p className="sub">Practice money on Stellar testnet and a simulated bank. Every Stellar step is real and links to its transaction.</p>
+          </Reveal>
+          <div className="try3">
+            <a className="big" href="/demo/wallet"><span className="num">01</span><span className="lab">About 40 seconds</span><h3>Cash out to a bank</h3><p>Press one button: the desk makes a new wallet, cashes in, then cashes out to a bank. Or do it yourself with a passkey.</p><span className="go">Run a cash-out →</span></a>
+            <a className="big" href="#agent"><span className="num">02</span><span className="lab">About a minute</span><h3>Ask an AI agent</h3><p>Type a sentence. An agent with its own wallet pays a bank account, and stops at its daily limit.</p><span className="go">Open the playground →</span></a>
+            <a className="big" href="/rob"><span className="num">03</span><span className="lab">One minute</span><h3>Rob the desk</h3><p>We published a practice vault&apos;s real key. Steal, underpay, replay, lie, or crash the server.</p><span className="go">Try to rob it →</span></a>
+          </div>
+          <p className="try-more">Also: <a href="/desk/practice">the operator&apos;s desk</a> · <a href={`${usdcDesk}/demo/cctp`}>pay with USDC from Arc, Base or Ethereum</a> · <a href="/mcp">connect your own agent</a></p>
+        </div>
+      </section>
 
       {/* ---------- the problem, with faces ---------- */}
       <section id="problem">
@@ -137,17 +139,17 @@ export default function HomePage() {
           <Reveal className="head">
             <Kicker>The problem</Kicker>
             <h2>The money reaches Stellar. Then it gets stuck.</h2>
-            <p className="sub">Three people who hit the same wall. The people are examples; the numbers and the gaps are real and linked.</p>
+            <p className="sub">Three people who hit the same wall. The people are examples; the gaps are real and linked.</p>
           </Reveal>
           <div className="faces">
             <article className="face">
               <header><span className="av">T</span><div><b>Tolu, a freelance designer in Lagos</b><small>gets paid in USDC by clients abroad</small></div></header>
-              <div className="pain"><span className="lab">Today</span><p>Sends the USDC to an exchange or a P2P vendor, waits, and trusts a stranger with the naira. Stablecoin-to-cash costs <b>8% or more</b> in African pilots.</p><a href="https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/">TechCabal, Oct 2026</a></div>
+              <div className="pain"><span className="lab">Today</span><p>Sends the USDC to an exchange, an app or a P2P vendor, each with <b>its own rate and its own fee</b>, then waits for the naira. Large African payment firms hit it too: “The blockchain worked, but the off-ramp did not.”</p><a href="https://techcabal.com/2026/10/22/africas-stablecoin-breaks-at-the-off-ramp/">TechCabal, Oct 2026</a></div>
               <div className="fix"><span className="lab">With Kassa</span><p>Her wallet sends to a local desk. Naira lands in her bank, priced against two oracles, and she needs no XLM.</p></div>
             </article>
             <article className="face">
               <header><span className="av">A</span><div><b>A fintech in Abuja</b><small>wants to become a Stellar anchor</small></div></header>
-              <div className="pain"><span className="lab">Today</span><p>The anchor server, SDF&apos;s Anchor Platform, is three Java services and <b>ends after Q1 2027</b>. One stolen hot key can empty the desk.</p><a href="https://github.com/stellar/anchor-platform">stellar/anchor-platform</a></div>
+              <div className="pain"><span className="lab">Today</span><p>The anchor server, SDF&apos;s Anchor Platform, is several Java services and is <b>deprecated</b>: no new features, end of life as early as the end of Q1 2027. One stolen hot key can empty the desk.</p><a href="https://github.com/stellar/anchor-platform">stellar/anchor-platform</a></div>
               <div className="fix"><span className="lab">With Kassa</span><p><code>npx kassa-kit start</code>: one process, the same Platform API, and a vault that caps what a stolen key can take.</p></div>
             </article>
             <article className="face">
@@ -182,7 +184,7 @@ export default function HomePage() {
             <div className="vs-row vs-head" role="row"><span role="columnheader" /><span role="columnheader">Today: exchange or P2P vendor</span><span role="columnheader">A business running Kassa</span></div>
             {[
               ['Steps for the customer', 'Send to an exchange, sell, withdraw, or find a vendor', 'Send from any Stellar wallet; naira arrives'],
-              ['What it costs', '8% or more in African pilots', 'The desk sets one fee (this practice desk: 1%)'],
+              ['What it costs', 'A rate and a fee set by each middleman', 'One fee, shown before you send (this practice desk: 1%)'],
               ['Who holds the money', 'The exchange, or a stranger', 'A vault on Stellar with a daily cap'],
               ['Network fee', 'The customer needs XLM', 'Kassa pays it; the customer needs 0 XLM'],
               ['If the server key is stolen', '—', 'At most the daily cap; the vault freezes'],
@@ -191,43 +193,17 @@ export default function HomePage() {
           </div>
           <h3 className="gap-h">Who else does part of this</h3>
           <div className="gap">
-            <div><b>Anchor Platform</b><span>SDF&apos;s anchor server. Heavy, and ends after Q1 2027.</span></div>
-            <div><b>Hosted off-ramp apps</b><span>Work, but you hand them the money and the customer.</span></div>
+            <div><b>Anchor Platform</b><span>SDF&apos;s anchor server. Deprecated, with no replacement named.</span></div>
+            <div><b>Hosted networks</b><span>{ext('https://brandspurng.com/2026/12/16/onafriq-stellar-usdc-cash-out-nigeria/', 'Onafriq')} is bringing USDC cash-out to Stellar wallets, first payments expected in 2027. One company&apos;s network; Kassa is software any licensed business can run itself.</span></div>
             <div><b>Wallet kits</b><span>Connect a wallet. They stop before the bank.</span></div>
             <div className="us"><b>Kassa</b><span>The open-source desk, the drop-in cash-out and agent limits, together.</span></div>
           </div>
           <h3 className="gap-h">Why now</h3>
           <div className="why">
-            <div><span className="when">Q1 2027</span><h4>Anchor Platform ends</h4><p>SDF&apos;s anchor server reaches end of life. Anchors running it need a new one.</p><a href="https://github.com/stellar/anchor-platform">github.com/stellar/anchor-platform</a></div>
+            <div><span className="when">Deprecated Dec 2026</span><h4>Anchor Platform is winding down</h4><p>End of life comes no earlier than the end of Q1 2027; SDF will give the date 60 days ahead. Anchors running it need a new server.</p><a href="https://github.com/stellar/anchor-platform">github.com/stellar/anchor-platform</a></div>
             <div><span className="when">New in 2026</span><h4>Circle CCTP → Stellar</h4><p>USDC can be burned on another chain and minted on Stellar. A draft standard asks anchors to take it. Kassa does.</p><a href="https://github.com/stellar/stellar-protocol/discussions/2032">stellar-protocol #2032</a></div>
             <div><span className="when">Coming 2027</span><h4>Quantum-safe keys</h4><p>SDF moved post-quantum account signers to Q1 2027. Kassa&apos;s vault admin already needs one.</p><a href="https://stellar.org/blog/foundation-news/stellars-quantum-preparedness-update">stellar.org · 4 Dec 2026</a></div>
           </div>
-        </div>
-      </section>
-
-      <div className="strip">
-        <div className="w">
-          <span className="label">One package · three ways in</span>
-          <div className="mq" aria-hidden><div className="mq-track">
-            {[0, 1].map((k) => ['npx kassa-kit start', 'kassa-kit/client', 'kassa-kit mcp', '/mcp over HTTP', 'SEP-1', 'SEP-10', 'SEP-12', 'SEP-24', 'SEP-38', 'SEP-45', 'Circle CCTP', 'Reflector oracle', 'ML-DSA-65', 'Soroban vault', 'Passkeys', 'Muxed addresses'].map((c) => <span className="chip" key={`${k}${c}`}>{c}</span>))}
-          </div></div>
-        </div>
-      </div>
-
-      {/* ---------- try it ---------- */}
-      <section className="alt" id="try">
-        <div className="w">
-          <Reveal className="head">
-            <Kicker>Try it · nothing to install, nobody needs to be there</Kicker>
-            <h2>See it work in under a minute.</h2>
-            <p className="sub">Practice money on Stellar testnet and a simulated bank. Every Stellar step is real and links to its transaction.</p>
-          </Reveal>
-          <div className="try3">
-            <a className="big" href="/demo/wallet"><span className="num">01</span><span className="lab">About 40 seconds</span><h3>Cash out to a bank</h3><p>Press one button: the desk makes a new wallet, cashes in, then cashes out to a bank. Or do it yourself with a passkey.</p><span className="go">Run a cash-out →</span></a>
-            <a className="big" href="#agent"><span className="num">02</span><span className="lab">About a minute</span><h3>Ask an AI agent</h3><p>Type a sentence. An agent with its own wallet pays a bank account, and stops at its daily limit.</p><span className="go">Open the playground →</span></a>
-            <a className="big" href="/rob"><span className="num">03</span><span className="lab">One minute</span><h3>Rob the desk</h3><p>We published a practice vault&apos;s real key. Steal, underpay, replay, lie, or crash the server.</p><span className="go">Try to rob it →</span></a>
-          </div>
-          <p className="try-more">Also: <a href="/desk/practice">the operator&apos;s desk</a> · <a href={`${usdcDesk}/demo/cctp`}>pay with USDC from Arc, Base or Ethereum</a> · <a href="/mcp">connect your own agent</a></p>
         </div>
       </section>
 
@@ -309,47 +285,26 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ---------- for builders ---------- */}
-      <section id="build">
-        <div className="w qs">
-          <Reveal>
-            <Kicker>For builders</Kicker>
-            <h2>One package, three ways in.</h2>
-            <ol className="steps">
-              <li><span className="n">1</span><div><h4>Run a desk · <code>npx kassa-kit start</code></h4><p>One Node process and a SQLite file. Makes its own testnet vault, till and keys in about 30 seconds. <Link href="/docs/server">Guide →</Link></p></div></li>
-              <li><span className="n">2</span><div><h4>Add cash-out to an app · <code>kassa-kit/client</code></h4><p>Any wallet or app, Node or browser, against any Kassa desk. The code on the right is all of it. <Link href="/docs/client">Reference →</Link></p></div></li>
-              <li><span className="n">3</span><div><h4>Give an agent a cash-out · <code>kassa-kit mcp</code></h4><p>Seven MCP tools, hosted at one URL or run locally, with a daily limit. <Link href="/docs/agent">Guide →</Link></p></div></li>
-            </ol>
-          </Reveal>
-          <Tabs title="Install with" tabs={[install('npm install kassa-kit'), install('pnpm add kassa-kit'), install('bun add kassa-kit')]} />
-        </div>
-      </section>
-
       {/* ---------- proof ---------- */}
       <section className="alt" id="proof">
         <div className="w">
           <div className="head">
             <Kicker>Proof, not a slide deck</Kicker>
             <h2>Live on Stellar testnet.</h2>
-            <p className="sub">Two desks, each on one small cloud machine: a practice token desk and a Circle USDC desk. Each result is a script in the repo you can run again.</p>
+            <p className="sub">Three desks: naira, Kenyan shillings and Circle USDC. Five results are below; <a href={`${repo}#on-chain-references-stellar-testnet`}>all of them, with transactions</a>, are in the repo.</p>
           </div>
           <div className="stats">
             <div className="stat"><b><CountUp to={86} /><small>/ 86</small></b><span>Stellar&apos;s official anchor tests, SEP-1, 10, 12, 24 and 38</span></div>
             <div className="stat"><b><CountUp to={115} /><small>MiB</small></b><span>one process, against about 1.2 GB in 3 containers for Anchor Platform</span></div>
             <div className="stat"><b>0<small>XLM</small></b><span>a customer needs to cash out: Kassa&apos;s relay pays the fee</span></div>
-            <div className="stat"><b><CountUp to={14} /><small>s</small></b><span>from a stolen-key theft to the vault frozen</span></div>
+            <div className="stat"><b><CountUp to={51} /><small>s</small></b><span>from a stolen-key theft to the vault frozen, on the 28 Dec run</span></div>
           </div>
           <div className="ptable">
             <div className="tr th"><span>What we did</span><span>Result</span><span>Transaction</span></div>
             <div className="tr"><span>An agent forces 30 tokens past its 20-a-day limit, without Kassa</span><span className="badge no">failed on chain</span><Tx hash={RUNS.agentLimit} /></div>
-            <div className="tr"><span>An AI agent cashes out about ₦10,000 by itself</span><span className="badge ok">₦9,999.29 paid</span><Tx hash={RUNS.agent} /></div>
             <div className="tr"><span>Cash out with 0 XLM, fee paid by the relay</span><span className="badge ok">paid</span><Tx hash={RUNS.relay} /></div>
             <div className="tr"><span>USDC burned on Arc, minted on Stellar, paid to a bank</span><span className="badge ok">₦1,485 paid once</span><Tx hash={RUNS.mint} /></div>
             <div className="tr"><span>Steal from a vault with its real, published key</span><span className="badge no">capped at 1,000</span><Tx hash={RUNS.refused} /></div>
-            <div className="tr"><span>The vault freezes itself after the theft</span><span className="badge no">frozen</span><Tx hash={RUNS.freeze} /></div>
-            <div className="tr"><span>Raise the cap with a stolen classical key</span><span className="badge no">refused</span><Tx hash={RUNS.guardRefused} /></div>
-            <div className="tr"><span>Pay 9.99 for a 10.00 cash-out</span><span className="badge ok">sent back</span><Tx hash={RUNS.returned} /></div>
-            <div className="tr"><span>Claim a payment of 30 after paying 1</span><span className="badge no">refused</span><Tx hash={RUNS.lie} /></div>
             <div className="tr"><span>Kill the server in the middle of a payout</span><span className="badge ok">bank paid once</span><Tx hash={RUNS.kill} /></div>
           </div>
         </div>
@@ -364,12 +319,8 @@ export default function HomePage() {
           </div>
           <div>
             <details open><summary>Do I need a wallet to try it?</summary><p>No. On the practice page the desk can run a whole cash-in and cash-out for you, or you can make a passkey wallet with your fingerprint or face. To pay from another chain you need MetaMask with testnet USDC.</p></details>
-            <details><summary>Which tokens does it support?</summary><p>Each desk runs one Stellar token. Our live desks use Circle&apos;s USDC and a practice token. A business can point Kassa at any Stellar asset, including one it issues. USDC can also arrive from Arc, Base and Ethereum through Circle&apos;s CCTP; we have run Arc end to end.</p></details>
             <details><summary>Which currencies can it pay out?</summary><p>Two run live: naira to a bank, and Kenyan shillings to M-Pesa, each on its own desk. The price guard reads Stellar&apos;s Reflector oracle, which prices 24 currencies including South African rand, so another currency is a setting (<code>KASSA_FIAT</code>).</p></details>
             <details><summary>Is the bank real?</summary><p>No. On the practice desks the bank is simulated and the money is testnet money. Everything on Stellar (the vault, the payments, the signatures, the oracle prices) is real.</p></details>
-            <details><summary>Which wallets and agents work?</summary><p>Any wallet that speaks SEP-24, plus anything built on kassa-kit/client. We tested SDF&apos;s TypeScript wallet SDK, passkey smart wallets and OpenZeppelin smart accounts. Any agent that speaks MCP can use the hosted tools, and any model with function calling can use examples/agent.ts.</p></details>
-            <details><summary>Can an AI agent empty my account?</summary><p>No more than its limit. kassa mcp refuses a cash-out above the agent&apos;s daily limit, and the desk&apos;s vault has its own cap that no key on the server can raise.</p></details>
-            <details><summary>Who is Kassa for?</summary><p>Businesses that move money between Stellar and bank accounts: fintechs, exchanges, remittance companies and anchors on SDF&apos;s Anchor Platform today. And developers who want cash-out inside their own app or agent.</p></details>
             <details><summary>How is it different from Anchor Platform?</summary><p>Kassa answers Anchor Platform&apos;s own API, so an anchor&apos;s business server moves over unchanged (we ran SDF&apos;s reference business server on it). It is one process and a SQLite file, about 115 MiB against about 1.2 GB in three containers, and it adds the capped vault, the price guard, the fee relay, passkey sign-in and CCTP.</p></details>
             <details><summary>What does it not do yet?</summary><p>SEP-6 and SEP-31, refunds through the Platform API, and more than one token or currency per desk. CCTP from Base and Ethereum is wired but only Arc has been run end to end. The hosted playground&apos;s agent uses a classic wallet, where the limit is kept by the tools; the on-chain limit needs the agent on an OpenZeppelin smart account, as in scripts/agent-limit.ts.</p></details>
             <details><summary>Is it production-ready?</summary><p>No. It runs on testnet and has not been audited. The code, the tests and the live desks are public so anyone can check how far it goes.</p></details>
@@ -401,7 +352,7 @@ export default function HomePage() {
             <div><h5>Try</h5><ul><li><a href="/demo/wallet">Cash out to a bank</a></li><li><a href="#agent">Agent playground</a></li><li><a href="/rob">Rob the desk</a></li><li><a href="/desk/practice">Operator desk</a></li><li><a href={`${usdcDesk}/demo/cctp`}>USDC desk</a></li></ul></div>
             <div><h5>Project</h5><ul><li><a href={repo}>GitHub</a></li><li><a href={npm}>npm</a></li><li><a href="/.well-known/stellar.toml">stellar.toml</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div>
           </div>
-          <div className="base"><span>Apache-2.0 · Stellar testnet · not audited</span><span>kassa-kit 0.1</span></div>
+          <div className="base"><span>Apache-2.0 · Stellar testnet · not audited</span><a href={npm}>kassa-kit</a></div>
         </div>
       </footer>
     </main>
