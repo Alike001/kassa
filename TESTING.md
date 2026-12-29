@@ -13,11 +13,11 @@ Needs Node 22.18 or later (Node 24 runs the TypeScript directly) and git.
 ```sh
 git clone https://github.com/Alike001/kassa && cd kassa
 npm install
-npm test            # 82 tests, about 5 s, no network
+npm test            # 88 tests, about 5 s, no network
 npm run typecheck   # no output means no errors
 ```
 
-You should see `ℹ pass 82` and `ℹ fail 0`.
+You should see `ℹ pass 88` and `ℹ fail 0`.
 
 ### 2. Start your own desk (1 min)
 
