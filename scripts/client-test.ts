@@ -62,5 +62,6 @@ assert.ok(list.some((t) => t.id === cashIn.id) && list.some((t) => t.id === cash
 const proof = { ran: new Date().toISOString(), desk: url, fiat: kassa.desk.fiat, account: key.publicKey(), rate,
   cashIn: { id: cashIn.id, paid: cashIn.amountIn, got: cameIn.amountOut, tx: cameIn.stellarTx },
   cashOut: { id: cashOut.id, sent: done.amountIn, paidOut: done.amountOut, to: payee, relayTx: hash, xlmSpent: '0' } };
-if (url.startsWith('https://')) writeFileSync(kenya ? 'deployments/kenya.json' : 'deployments/client.json', JSON.stringify(proof, null, 2) + '\n');
+if (process.env.KASSA_NO_SAVE) console.log(`PROOF ${JSON.stringify(proof)}`);
+else if (url.startsWith('https://')) writeFileSync(kenya ? 'deployments/kenya.json' : 'deployments/client.json', JSON.stringify(proof, null, 2) + '\n');
 console.log('kassa-kit/client works end to end.');

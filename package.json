@@ -14,6 +14,7 @@
     "build": "tsc -p tsconfig.build.json",
     "prepare": "tsc -p tsconfig.build.json",
     "test": "node --test 'test/*.test.ts'",
+    "proof": "node scripts/proof.ts",
     "typecheck": "tsc --noEmit",
     "vault:theft-test": "node scripts/vault-theft-test.ts",
     "vault:till-test": "node scripts/till-test.ts",

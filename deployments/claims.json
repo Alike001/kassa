@@ -1,0 +1,143 @@
+{
+  "about": "The README's on-chain claims as data. npm run proof checks each one against Stellar testnet.",
+  "transactions": [
+    {
+      "hash": "9e9c7d7f4e349d03f14775206fdc442042bfc44b1eed51a95ac54f8201c05645",
+      "expect": "ok",
+      "claim": "cash-out to a Nigerian bank, the desk pays the fee",
+      "notPaidBy": "GCYQWZ3DJCYUXVE3FNAQINKHTIF3JCC7EU6LDG2OEFFG4XJ3URUXRIC7"
+    },
+    {
+      "hash": "c4a735747a58fe326ac5d2d3c54f07b9d71ca59b86a4452fb96ccd51787f1f80",
+      "expect": "ok",
+      "claim": "cash-in from a Nigerian bank"
+    },
+    {
+      "hash": "9bc7077626c03db8b2bb8d0c69e8e5a8895b0e19dc9e6c597e9269d3a85bece8",
+      "expect": "ok",
+      "claim": "cash-out to an M-Pesa number (Kenya desk)"
+    },
+    {
+      "hash": "27df7dda9e6ddeefce3d38ccd47b2bed07743b5c436051c7f488051fe6c34e76",
+      "expect": "ok",
+      "claim": "cash-in from an M-Pesa number (Kenya desk)"
+    },
+    {
+      "hash": "cb76c0026ff2c063da29be84ea831f89c86e1262f8850ced2361d86f258a5a95",
+      "expect": "failed",
+      "claim": "a stolen key sweeps the vault: refused"
+    },
+    {
+      "hash": "079433bbe098e0baead13320767f8136b15a8f5fea73732fef3caf821fe8206d",
+      "expect": "ok",
+      "claim": "the stolen key gets only the 1,000 daily cap"
+    },
+    {
+      "hash": "a4e413139c14498a3aba28ecbf9fcba8b27f34c7acb9b78fece30aec4c5c19e9",
+      "expect": "failed",
+      "claim": "after the owner swaps the key, the old one is refused"
+    },
+    {
+      "hash": "848cab37a23a9595ee8d52bb9160c1a3e21f9d8f3f97f60db7d6e80db4db90ab",
+      "expect": "failed",
+      "claim": "robbery page: taking all 10,000 refused"
+    },
+    {
+      "hash": "c85b822b3ee05aa05f7b35436395cad97b86333e9afdf776a1fb3d3016dcbc4a",
+      "expect": "ok",
+      "claim": "robbery page: the vault froze itself"
+    },
+    {
+      "hash": "f2a4cbdd34bde1f3edfcd6a4b01ea2da2537cb41ea26844e2239ae05e157572e",
+      "expect": "failed",
+      "claim": "quantum-safe guard: a stolen classical key alone refused"
+    },
+    {
+      "hash": "d56f1b443ed918fe9e0bc75faac6d340a7256d7f114ee7ce86ae286d482fcc73",
+      "expect": "ok",
+      "claim": "quantum-safe guard: ML-DSA-65 and Ed25519 together change the vault"
+    },
+    {
+      "hash": "59696a2b93d81072ef63841237cf37569ddca2532b2782b4c37fcecdb5f001ef",
+      "expect": "failed",
+      "claim": "a forged ML-DSA-65 signature: refused"
+    },
+    {
+      "hash": "a1855d81f1e0b24f52bafdd23d9372225e6ef49908293e024e48c6b27b7ccb11",
+      "expect": "ok",
+      "claim": "USDC burned on Arc, minted on Stellar (CCTP)"
+    },
+    {
+      "hash": "6f6657a9652b04ffa0047793a4e4569beec5fadb17adb77aaa84b3b9ad4d5d5d",
+      "expect": "ok",
+      "claim": "a passkey wallet cashes in"
+    },
+    {
+      "hash": "9150815c63e316d0c761f17ebe54213e367b39af1edf62800689d9d66c2ba1cb",
+      "expect": "ok",
+      "claim": "a passkey wallet cashes out"
+    },
+    {
+      "hash": "3f7a3bbf17cdb0e38406d579167c3b63bb33edc54982f225b27ad13abbf7dfa7",
+      "expect": "ok",
+      "claim": "an agent pays within its limit"
+    },
+    {
+      "hash": "ad0b2327b3ce1c1fb80073c55dd09a88d08b648f5262fe72d44a725ddb2ec2d6",
+      "expect": "failed",
+      "claim": "the agent's over-limit transfer: refused on chain"
+    },
+    {
+      "hash": "185f8e95c65f90f3d11e6c5f3ab1910658cbca8b8514fbcc430ffc1316d4b00c",
+      "expect": "failed",
+      "claim": "an agent smart account's over-limit transfer: refused by the chain's spending-limit policy"
+    },
+    {
+      "hash": "44e2b2083ee0ae321b0d644bcd25849a9a8f8db1086f4e385eecdc8e9fc252df",
+      "expect": "ok",
+      "claim": "SDF's business server, unchanged, cash-in through Kassa"
+    },
+    {
+      "hash": "80725e43c9dfbdc19125666ffc0532c30bce7b852ed0c0ddab25ff6112a47f9d",
+      "expect": "ok",
+      "claim": "SDF's business server, unchanged, cash-out through Kassa"
+    }
+  ],
+  "contracts": [
+    {
+      "id": "CDBXROLFBCHVTQ2RCXFMIDJR6QQWLKYGSBID4P2CFBNZR4Q7BTSJGWPQ",
+      "name": "Nigeria desk vault",
+      "code": "vault"
+    },
+    {
+      "id": "CD4IB5LP4MGG6HII6KMBX7S7UPKDNDFW3HHFPCTYEWM5227ZWIX5EYSW",
+      "name": "Kenya desk vault",
+      "code": "vault"
+    },
+    {
+      "id": "CBMJFHF4Y5HC3ADJ67YF7BRN22YSDLXBQJWW7SLDAD6347IUG5RNKEJK",
+      "name": "USDC desk vault",
+      "code": "vault"
+    },
+    {
+      "id": "CDRI3H3MX7G2AMAZOX7SG5HIOE7W4LZYI2KN74JO2KWMC3YKZQ65PG7V",
+      "name": "theft-test vault",
+      "code": "vault"
+    },
+    {
+      "id": "CC4BGT3SLCD7WAGM264IQIBIEDBK52NFGQGND4QH5R5ALIAFZXX5E5LM",
+      "name": "Kenya desk guard",
+      "code": "guard"
+    },
+    {
+      "id": "CDNAQS6F2AO2AZ7XCNV5P4KYZBQM4TDK3TMTLMHLSIJPONM6YDLHLOZY",
+      "name": "USDC desk guard (first version: ML-DSA-65 only)",
+      "code": "guard_v1"
+    },
+    {
+      "id": "CCKCN46JYEZQCN46VCNT6D56Y4KOA6I3LJRZLTLB4CR7TEYC7TUR3OJN",
+      "name": "guard test",
+      "code": "guard"
+    }
+  ]
+}
