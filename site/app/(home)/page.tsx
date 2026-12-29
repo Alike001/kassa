@@ -5,6 +5,7 @@ import { CountUp, FeatureTabs, Reveal, Ticker, type Feature } from '@/components
 import { Playground } from '@/components/landing/playground';
 import { Builder } from '@/components/landing/builder';
 import { HeroWidget } from '@/components/landing/hero-widget';
+import { RobCount } from '@/components/landing/rob-count';
 import { Logo } from '@/lib/layout.shared';
 import { account, contract, npm, repo, short, tx, usdcDesk } from '@/lib/shared';
 
@@ -126,7 +127,7 @@ export default function HomePage() {
           <div className="try3">
             <a className="big" href="/demo/wallet"><span className="num">01</span><span className="lab">About 40 seconds</span><h3>Cash out to a bank</h3><p>Press one button: the desk makes a new wallet, cashes in, then cashes out to a bank. Or do it yourself with a passkey.</p><span className="go">Run a cash-out →</span></a>
             <a className="big" href="#agent"><span className="num">02</span><span className="lab">About a minute</span><h3>Ask an AI agent</h3><p>Type a sentence. An agent with its own wallet pays a bank in Nigeria or M-Pesa in Kenya, and stops at its daily limit.</p><span className="go">Open the playground →</span></a>
-            <a className="big" href="/rob"><span className="num">03</span><span className="lab">One minute</span><h3>Rob the desk</h3><p>We published a practice vault&apos;s real key. Steal, underpay, replay, lie, or crash the server.</p><span className="go">Try to rob it →</span></a>
+            <a className="big" href="/rob"><span className="num">03</span><span className="lab">One minute</span><h3>Rob the desk</h3><p>We published a practice vault&apos;s real key. Steal, underpay, replay, lie, or crash the server.</p><RobCount /><span className="go">Try to rob it →</span></a>
           </div>
           <p className="try-more">Also: <a href="/desk/practice">the operator&apos;s desk</a> · <a href={`${usdcDesk}/demo/cctp`}>pay with USDC from Arc, Base or Ethereum</a> · <a href="#hosts">connect your own agent</a></p>
         </div>

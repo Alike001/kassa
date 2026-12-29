@@ -441,6 +441,8 @@ html > body[data-scroll-locked] { margin-right: 0px !important; --removed-body-s
 /* try: three big tiles */
 .lp .try3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .lp .try3 .big { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 24px 22px 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); text-decoration: none; transition: transform .2s, border-color .2s, box-shadow .2s; }
+.lp .try3 .robcount { margin: 0; font-size: 13px; color: var(--muted); }
+.lp .try3 .robcount b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .lp .try3 .big:hover { transform: translateY(-3px); border-color: var(--line-2); box-shadow: 0 24px 48px -30px rgba(40,30,20,.4); }
 .lp .try3 .big:first-child { background: color-mix(in srgb, var(--marker) 16%, var(--card)); border-color: color-mix(in srgb, #e9be00 40%, var(--line)); }
 .lp .try3 .num { position: absolute; top: 18px; right: 20px; font: 600 12px var(--font-mono); color: var(--muted); }

@@ -29,7 +29,12 @@ Each live script writes its result with transaction hashes to `deployments/`.
 
 - Hosted MCP (Streamable HTTP): `https://kassa.iamalikex.tech/mcp`. Each session gets its own testnet wallet, limit 20 tokens a day.
 - Local (stdio): `npx -y kassa-kit mcp`. Env: `KASSA_DESK`, `KASSA_AGENT_LIMIT` (default 20), `KASSA_AGENT_SECRET`.
-- Tools: `kassa_rate`, `kassa_quote`, `kassa_wallet`, `kassa_practice_top_up` (1–500 tokens of practice naira), `kassa_cash_out` (1–500 tokens), `kassa_transfer`, `kassa_transfers`.
+- Tools: `kassa_cash_out` (country, account, and `amount` in tokens or `pays` in naira or shillings; checks the daily limit first), `kassa_quote`, `kassa_wallet`, `kassa_rate`, `kassa_transfer`, `kassa_transfers`, `kassa_practice_top_up`. With no `KASSA_DESK` they use both public desks, Nigeria and Kenya.
+
+## Connect a bank
+
+- `npx kassa-kit new-bank` writes `bank.mjs` (from `examples/bank.mjs`): four functions to fill in with a bank partner's API.
+- `npx kassa-kit check-bank --account <n> --bank <code>` tests it. It moves no money without `--pay`.
 
 ## Layout
 
