@@ -14,7 +14,7 @@ npm start            # first start ~30 s: makes a testnet token, vault, till; op
 ## Check
 
 ```sh
-npm test             # offline, ~5 s, 94 tests
+npm test             # offline, ~5 s, 95 tests
 npm run proof        # ~1 min: README's transactions, deployed contract code, tests, archive, a new live cash-out
 npm run typecheck
 npm run test:client  # live, against https://kassa.iamalikex.tech

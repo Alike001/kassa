@@ -1,6 +1,6 @@
 {
   "name": "kassa-kit",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "description": "Self-hosted anchor server for Stellar: cash-in and cash-out between a bank and any Stellar wallet, with a guarded vault",
   "license": "Apache-2.0",
   "type": "module",
@@ -94,5 +94,8 @@
     "react": {
       "optional": true
     }
+  },
+  "overrides": {
+    "axios": "^1.23.0"
   }
 }

@@ -33,7 +33,7 @@ interface Tool { name: string; title: string; description: string; inputSchema: 
 
 const str = (description: string) => ({ type: 'string', description });
 /** Hints for the host: only a cash-out needs the person's approval. */
-const READS = { readOnlyHint: true, openWorldHint: true };
+const READS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 const PAYS = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true };
 
 export interface AgentOptions {

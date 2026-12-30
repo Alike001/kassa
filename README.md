@@ -45,7 +45,7 @@ Fewer working anchors means fewer places where a Stellar dollar becomes money pe
 | **Who it's for** | Fintechs, exchanges and remittance companies; anchors that must leave Anchor Platform; wallet, app and agent developers |
 | **The claim to test** | A stolen server key cannot take more than the daily limit. The rule is in the contract: [`contracts/vault/src/lib.rs`](contracts/vault/src/lib.rs). [Try to break it](https://kassa.iamalikex.tech/rob) |
 | **On Stellar** | 3 live testnet desks, 11 contracts, 24 cited transactions, 7 of them attacks the network refused ([list](#on-chain-references-stellar-testnet)) |
-| **Tests** | 94 offline, 21 for the contracts, and SDF's own anchor suite at [86 of 86](deployments/official-suite.txt) |
+| **Tests** | 95 offline, 21 for the contracts, and SDF's own anchor suite at [86 of 86](deployments/official-suite.txt) |
 | **Run it** | `npm install && npm start`. No account, API key or environment variable ([How to run](#how-to-run)) |
 | **Real** | Everything on Stellar testnet: vault, payments, signatures, oracle prices |
 | **Simulated** | The bank, M-Pesa, account names and identity checks. A business connects its own bank with [one file and a test command](https://kassa.iamalikex.tech/docs/real-business#2-connect-the-bank) |
@@ -72,7 +72,7 @@ Press the button on [the live site](https://kassa.iamalikex.tech) to do the same
 ```sh
 git clone https://github.com/Alike001/kassa && cd kassa
 npm install
-npm test           # 94 offline tests, about 5 s, no network
+npm test           # 95 offline tests, about 5 s, no network
 npm run proof      # checks the README's claims against Stellar testnet, about 1 minute
 npm start          # your own desk on testnet; or, without cloning: npx kassa-kit start
 ```
@@ -193,7 +193,7 @@ It also uses passkeys and OpenZeppelin smart accounts, for sign-in with a finger
 | **Working product** (30): does it build, run and do what the README says? | `npm install && npm start` with no settings; `npm run proof` checks the main claims from a clone; three live desks | [How to run](#how-to-run) |
 | **Innovation** (25): new for Stellar, or a real twist? | An anchor whose money rules live in a contract, so a stolen server key cannot empty it; a hybrid ML-DSA-65 + Ed25519 admin; an agent limit enforced by the chain; a public robbery page with the real key | [/rob](https://kassa.iamalikex.tech/rob), [`contracts/`](contracts/) |
 | **Market fit** (25): who is it for, would they use it? | Anchors that must replace the deprecated Anchor Platform (9 of 13 live anchors we read look like it), fintechs paying out to banks, and wallet and agent developers who want cash-out | [The evidence](#the-evidence), [Who it's for](#who-its-for) |
-| **Code quality** (20): would another developer trust it and build on it? | Small contracts (280 and 147 lines), one engine, 94 + 21 tests, SDF's 86-test suite, a typed npm package, CI on every push | [Code map](#code-map) |
+| **Code quality** (20): would another developer trust it and build on it? | Small contracts (280 and 147 lines), one engine, 95 + 21 tests, SDF's 86-test suite, a typed npm package, CI on every push | [Code map](#code-map) |
 | "Contract IDs or a few transaction hashes" | 3 desks, 11 contracts, 24 transactions, all checked by `npm run proof` | [On-chain references](#on-chain-references-stellar-testnet) |
 | "If something is unfinished or mocked, say so" | One table, below | [Real, simulated or unfinished](#what-is-real-simulated-or-unfinished) |
 
@@ -277,7 +277,7 @@ Tools: `kassa_rate`, `kassa_quote`, `kassa_wallet`, `kassa_cash_out`, `kassa_tra
 | --- | --- |
 | `npm run proof -- cited` | Did the 24 transactions cited here go the way we say, attacks refused included, and did the desk pay the customer's fee? |
 | `npm run proof -- code` | Is the contract code running on Stellar byte for byte the code in [`contracts/wasm/`](contracts/wasm/)? |
-| `npm run proof -- offline` | Do the 94 offline tests pass? |
+| `npm run proof -- offline` | Do the 95 offline tests pass? |
 | `npm run proof -- saved` | Are our signed copies of 95 transactions intact, in case Stellar resets its testnet? |
 | `npm run proof -- live` | Can a wallet made this minute cash in and out on the live desk without spending XLM? |
 
@@ -287,7 +287,7 @@ Each claim has its own longer script too. They write their results, with transac
 
 | The claim | Run | You should see |
 | --- | --- | --- |
-| Money rules hold offline | `npm test` | 94 passed |
+| Money rules hold offline | `npm test` | 95 passed |
 | It is a standards-compliant anchor | `npm start`, then `npm run test:official` | SDF's own anchor suite: 86 of 86 |
 | Real payments work, crashes do not pay twice, a theft is caught | `npm run test:live` | 12 of 12, a vault frozen by itself |
 | A stolen key gets only the cap | `npm run vault:theft-test` | thief capped at 1,000 of 10,000; old key refused after rotation |
@@ -351,7 +351,7 @@ Every command in [Check it yourself](#check-it-yourself) was run on 28 Dec 2026,
 | Check | Result |
 | --- | --- |
 | `npm run proof` | 5 of 5 checks passed |
-| `npm test` (offline) | 94 of 94 (29 Dec) |
+| `npm test` (offline) | 95 of 95 (30 Dec) |
 | `cargo test` (vault and guard contracts) | 21 of 21 |
 | `npm run test:official`: SDF's anchor test suite | 86 of 86 |
 | `npm run test:live`: payments by M, memo and W address, dust held and sent back, operator approval, a brand-new wallet opened, two crashes, a theft spotted and frozen, books balanced | 12 of 12 |

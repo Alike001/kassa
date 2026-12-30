@@ -69,3 +69,20 @@ test('a cash-out that never started does not use up the limit', async (t) => {
   await assert.rejects(agent.call('kassa_cash_out', { amount: '15', account: '0123456789' }));
   assert.equal((await agent.call('kassa_quote', { amount: '15' }) as { leftToday: number }).leftToday, 20);
 });
+
+test('every tool tells the host whether it moves money, and only reads are marked safe to repeat', async (t) => {
+  const ng = await standIn('NGN', 1400);
+  t.after(ng.close);
+  const agent = new Agent({ desks: { Nigeria: ng.base }, limit: 20 });
+  const hints = Object.fromEntries(agent.tools.map((x) => [x.name, x.annotations as Record<string, boolean>]));
+  for (const [name, h] of Object.entries(hints)) {
+    for (const key of ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint']) assert.equal(typeof h[key], 'boolean', `${name} ${key}`);
+  }
+  const reads = ['kassa_quote', 'kassa_rate', 'kassa_transfer', 'kassa_transfers', 'kassa_wallet'];
+  assert.deepEqual(Object.keys(hints).filter((n) => hints[n]!.readOnlyHint).sort(), reads);
+  assert.deepEqual(Object.keys(hints).filter((n) => hints[n]!.idempotentHint).sort(), reads);
+  assert.deepEqual(Object.keys(hints).filter((n) => hints[n]!.destructiveHint), ['kassa_cash_out']);
+  const rate = await agent.call('kassa_rate', {}) as { currency: string; summary: string };
+  assert.equal(rate.currency, 'NGN');
+  assert.match(rate.summary, /1 TUSD = ₦1,400/);
+});
