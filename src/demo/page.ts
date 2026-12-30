@@ -30,7 +30,7 @@ ${PAPER}
 .whyany{max-width:760px;margin:44px 0 8px}.whyany h2{margin:0 0 10px;font:650 22px/1.25 Geist,system-ui,sans-serif;letter-spacing:-.02em;text-transform:none;color:var(--ink)}.whyany p,.whyany li{color:var(--ink-2,var(--ink));line-height:1.6}.whyany ul{margin:10px 0 0;padding-left:20px}
 .score dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 0}.score dl div{background:var(--paper-2);border-radius:10px;padding:10px 12px}
 .score dt{font:500 10.5px 'Geist Mono',monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}.score dd{margin:3px 0 0;font:600 18px 'Geist Mono',monospace}
-.score .frz{margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--muted)}.score .frz b{color:var(--refused)}
+.score .frz{margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--muted)}.score .frz b{color:var(--refused)}.score .frz b.bk{display:inline-block;margin-top:8px;color:var(--ink)}
 .entry.running{border-color:#e9be00;box-shadow:0 0 0 4px color-mix(in srgb,var(--stellar) 25%,transparent)}
 .entry.running .result{position:relative;padding-bottom:10px}
 .entry.running .result::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:100%;border-radius:3px;background:linear-gradient(90deg,var(--stellar) 30%,var(--line) 30%);background-size:300% 100%;animation:run 1.4s linear infinite}
@@ -209,7 +209,8 @@ async function refresh() {
     $('lost').textContent = money(s.bait.lostBeyondCap);
     $('frozen').innerHTML = (s.bait.paused ? '<b>Frozen right now</b> after a theft; a fresh vault replaces it in about a minute. ' : '')
       + 'Taken from this vault: ' + money(s.bait.stolenLastDay) + ' of the ' + money(s.bait.cap) + ' limit. '
-      + 'The desk itself holds ' + money(Number(s.desk.vault) + Number(s.desk.till)) + ' and its books say ' + money(s.desk.expected) + '.';
+      + '<br><b class="bk">Desk&#39;s books</b> compares the money the desk really holds on Stellar (' + money(Number(s.desk.vault) + Number(s.desk.till)) + ') with what its own records say it should hold (' + money(s.desk.expected) + '). '
+      + (s.desk.balanced ? 'Balanced means they match: no money is missing.' : 'Off means they do not match, so someone must check before the next payout.');
     if (s.guard) $('qkey').innerHTML = 'THE BROKEN OWNER KEY (the normal one, Ed25519)<code>' + esc(s.guard.classicKey) + '</code>Vault ' + chip(s.guard.vault, 'contract') + ' · its admin, the guard ' + chip(s.guard.guard, 'contract');
     for (const m of Object.keys(s.last)) if (!watching[m]) s.running[m] ? follow(m, s.running[m]) : show(m, s.last[m]);
   } catch { $('down').style.display = 'block'; }
