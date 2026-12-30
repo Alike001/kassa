@@ -102,6 +102,15 @@ The first start takes about 30 to 40 seconds. It prints the new vault's stellar.
 | `http://localhost:8100/desk` | the operator's screen (the desk key is in `.kassa/secrets.json`) |
 | `http://localhost:8100/tx/<hash>` | a receipt for any testnet transaction, in plain words |
 
+**Environment variables: none are required.** There is no `.env` file to fill in. These are the ones a judge might want; put them in front of the command, as in the examples below ([every setting](#configuration)):
+
+| Variable | Set it to | When you want |
+| --- | --- | --- |
+| `PORT` | `8300` | another port, if 8100 is busy. Choose it on the first start, because the desk remembers it (the practice bank takes the next one up) |
+| `GROQ_API_KEY` | your own free key from [console.groq.com](https://console.groq.com) | the AI agent playground |
+| `KASSA_FIAT` | `KES` | a Kenya desk that pays M-Pesa numbers |
+| `KASSA_HOME` | `.kassa-kes` | a second desk next to the first |
+
 **Optional extras, each one command:**
 
 ```sh
@@ -527,11 +536,16 @@ test/               the offline suite
 | `KASSA_PUBLIC_DESK` | server: `1` opens the practice operator screen (`/desk/practice`) on a testnet desk without `npm run demo` | off |
 | `KASSA_DESKS` | server: the Nigeria/Kenya switch on the operator screen, as `Name=url,Name=url` | none |
 | `KASSA_SITE_URL`, `KASSA_TRY_URL` | server: where the menu and the "try it" button point | this desk, or the live site if it has no site built |
-| `GROQ_API_KEY` or `KASSA_AI_KEY` | the agent playground, `examples/agent.ts` (free key: [console.groq.com](https://console.groq.com)) | off without it |
+| `GROQ_API_KEY` or `KASSA_AI_KEY` | the agent playground (`examples/agent.ts` reads `GROQ_API_KEY`) (free key: [console.groq.com](https://console.groq.com)) | off without it |
 | `KASSA_AI_URL`, `KASSA_AI_MODEL` | any OpenAI-compatible model instead of Groq | Groq, `openai/gpt-oss-120b` |
 | `KASSA_DESK` | `kassa-kit mcp`: use one desk only | both public desks, Nigeria and Kenya |
 | `KASSA_AGENT_LIMIT` | `kassa-kit mcp`: daily limit in tokens | 20 |
 | `KASSA_AGENT_SECRET` | `kassa-kit mcp`: reuse a wallet | a new one, saved to `.kassa-agent.json` |
+| `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | `examples/agent.ts`: another OpenAI-compatible model instead of Groq | Groq, `openai/gpt-oss-120b` |
+| `KASSA_BANK_SECRET` | your bank service (`examples/bank.mjs`) and `kassa-kit check-bank`: the shared secret, `bank` in the desk's `secrets.json` | `check-bank` reads it from the desk's folder |
+| `KASSA_MAINNET_RPC` | server: where it reads mainnet oracle prices | `https://mainnet.sorobanrpc.com` |
+| `KASSA_SITE` | server: folder of the built front page | `site/out` |
+| `KASSA_FRESH_VAULT_SECONDS` | server: how long a robbed practice vault stays on `/rob` before a new one | 60 |
 | `KASSA_ADMIN_KEY`, `KASSA_ADMIN_CLASSIC_KEY` | `kassa admin`: the quantum-safe admin keys, once moved off the server | from `.kassa/owner.json` |
 
 </details>
