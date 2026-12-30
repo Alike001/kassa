@@ -27,6 +27,7 @@ ${PAPER}
 .score .lab{display:block;font:500 11px 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .score strong{display:block;margin:6px 0 2px;font:700 64px/1 Geist,sans-serif;letter-spacing:-.04em;color:var(--paid);font-variant-numeric:tabular-nums}
 .score .sub{font-size:13px;color:var(--muted)}
+.whyany{max-width:760px;margin:44px 0 8px}.whyany h2{margin:0 0 10px;font:650 22px/1.25 Geist,system-ui,sans-serif;letter-spacing:-.02em;text-transform:none;color:var(--ink)}.whyany p,.whyany li{color:var(--ink-2,var(--ink));line-height:1.6}.whyany ul{margin:10px 0 0;padding-left:20px}
 .score dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 0}.score dl div{background:var(--paper-2);border-radius:10px;padding:10px 12px}
 .score dt{font:500 10.5px 'Geist Mono',monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}.score dd{margin:3px 0 0;font:600 18px 'Geist Mono',monospace}
 .score .frz{margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--muted)}.score .frz b{color:var(--refused)}
@@ -103,6 +104,9 @@ h2{font:500 11.5px 'Geist Mono',monospace;letter-spacing:.09em;text-transform:up
   <b>THE VAULT</b><code id="bait">…</code>
   <details><summary>Rob it yourself with the Stellar CLI</summary><pre id="cli"></pre></details>
 </div>
+<div class="whyany"><h2>Why can a thief get anything at all?</h2>
+ <p>A business pays its customers all day, with nobody awake to approve each payment. So one key has to stay on the server, and a server can be broken into. Kassa limits what that key can ever take, then locks the vault.</p>
+ <ul><li><b>With an ordinary server key</b> the thief takes everything: 10,000.</li><li><b>With Kassa</b> the thief gets one day&apos;s limit, here 1,000. The owner chooses it.</li><li><b>To raise the limit or reopen the vault</b> takes the owner&apos;s two keys, which a real business keeps offline. One is quantum-safe.</li></ul></div>
 <h2 class="in" id="ways">Ways to try</h2>
 <section>
 ${ENTRIES.map(([method, title, text, label], i) => `<div class="entry" id="e-${method}"><div class="no">${i + 1}</div><div><h3>${escape(title)}</h3><p>${escape(text)}</p>${method === 'quantum' ? '<div class="qk" id="qkey">Setting up the guarded vault…</div>' : ''}<div class="result" id="r-${method}">Not tried yet. Press the button.</div></div><div class="act"><span class="stamp" id="s-${method}"></span><button data-method="${method}">${label} →</button></div></div>`).join('\n')}

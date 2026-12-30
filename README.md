@@ -4,7 +4,7 @@
 
 **Stellar dollars into bank money, and back. From a vault a stolen server key can't empty.**
 
-**[Try it live](https://kassa.iamalikex.tech) · [Rob it](https://kassa.iamalikex.tech/rob) · [Run it](#how-to-run) · [Docs](https://kassa.iamalikex.tech/docs) · [npm](https://www.npmjs.com/package/kassa-kit) · [Transactions](#on-chain-references-stellar-testnet)**
+**[Watch the demo (2:16)](https://youtu.be/CukU5P07oZg) · [Try it live](https://kassa.iamalikex.tech) · [Rob it](https://kassa.iamalikex.tech/rob) · [Run it](#how-to-run) · [Docs](https://kassa.iamalikex.tech/docs) · [npm](https://www.npmjs.com/package/kassa-kit) · [Transactions](#on-chain-references-stellar-testnet)**
 
 ![A cash-out on the live desk: type the account, see the name, press, and the bank is paid (sped up)](.github/assets/cash-out.gif)
 
@@ -27,6 +27,21 @@ Fewer working anchors means fewer places where a Stellar dollar becomes money pe
 - **It answers Anchor Platform's own API.** SDF's reference business server runs on Kassa without changes. [What is not covered yet](https://kassa.iamalikex.tech/docs/anchor-platform).
 - **Customers need nothing extra.** No XLM for fees, no memo to forget, and they see the name and the exact amount before they pay.
 - **Apps and AI agents plug in.** One React component for apps. One address for Claude, ChatGPT or any agent, with a daily limit it cannot pass.
+
+## Demo video
+
+[![The demo: the thief wanted 10,000 and got 1,000, then the vault locked itself](.github/assets/demo-video.jpg)](https://youtu.be/CukU5P07oZg)
+
+**[Watch it on YouTube](https://youtu.be/CukU5P07oZg)** (2:16, with captions). Recorded on the live site; waiting is sped up where the screen says so.
+
+| Time | What you see |
+| --- | --- |
+| [0:00](https://youtu.be/CukU5P07oZg?t=0) | The problem: dollars that arrive in seconds but can't pay rent, and anchors losing their software |
+| [0:34](https://youtu.be/CukU5P07oZg?t=34) | The solution: a cash-out to a bank account, with its receipt |
+| [0:57](https://youtu.be/CukU5P07oZg?t=57) | The attack: a real vault key, used to steal |
+| [1:29](https://youtu.be/CukU5P07oZg?t=89) | An AI agent pays M-Pesa, then is refused over its limit |
+| [1:46](https://youtu.be/CukU5P07oZg?t=106) | How a business starts a desk and connects its bank |
+| [1:57](https://youtu.be/CukU5P07oZg?t=117) | What is real and what is simulated |
 
 ## Check it in two minutes
 
@@ -538,6 +553,10 @@ test/               the offline suite
 **Do I need an API key or any environment variable to run it?** No. `npm install && npm start` makes its own testnet keys and funds them. The only optional key is your own free Groq key, for the agent playground.
 
 **What if the testnet is reset before I look?** The links stop opening, but [`deployments/archive/`](deployments/archive/) keeps signed copies of all 95 cited transactions, which `npm run archive:verify` checks offline, and `npm start` builds a fresh desk on the new testnet.
+
+**Why can a thief get anything at all?** A business pays its customers all day, with nobody awake to approve each payment, so one key has to stay on the server. Kassa limits what that key can ever take, then locks the vault. The owner chooses the limit. Raising it or reopening the vault takes the owner's two offline keys. If a thief also stops the server that does the locking, the contract still holds them to the daily limit until the owner notices.
+
+**Why not pay the landlord in USDC directly?** If your landlord takes USDC, do that. Kassa is for everyone who wants money in their bank. The account you cash out to doesn't have to be yours: send dollars, and the landlord gets local money.
 
 **Can I really rob the vault on /rob?** Try. The server key is on the page. You can take at most the daily cap; everything else is refused on chain, and the vault freezes itself. About a minute later the page opens a fresh vault for the next visitor.
 

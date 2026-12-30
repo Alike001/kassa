@@ -129,7 +129,7 @@ export default function HomePage() {
             <a className="big" href="#agent"><span className="num">02</span><span className="lab">About a minute</span><h3>Ask an AI agent</h3><p>Type a sentence. An agent with its own wallet pays a bank in Nigeria or M-Pesa in Kenya, and stops at its daily limit.</p><span className="go">Open the playground →</span></a>
             <a className="big" href="/rob"><span className="num">03</span><span className="lab">One minute</span><h3>Rob the desk</h3><p>We published a practice vault&apos;s real key. Steal, underpay, replay, lie, or crash the server.</p><RobCount /><span className="go">Try to rob it →</span></a>
           </div>
-          <p className="try-more">Also: <a href="/desk/practice">the operator&apos;s desk</a> · <a href={`${usdcDesk}/demo/cctp`}>pay with USDC from Arc, Base or Ethereum</a> · <a href="#hosts">connect your own agent</a></p>
+          <p className="try-more">Also: <a href="https://youtu.be/CukU5P07oZg" target="_blank" rel="noreferrer">watch the 2-minute demo</a> · <a href="/desk/practice">the operator&apos;s desk</a> · <a href={`${usdcDesk}/demo/cctp`}>pay with USDC from Arc, Base or Ethereum</a> · <a href="#hosts">connect your own agent</a></p>
         </div>
       </section>
 
@@ -354,7 +354,7 @@ export default function HomePage() {
             </div>
             <div><h5>Docs</h5><ul><li><Link href="/docs/quickstart">Quickstart</Link></li><li><Link href="/docs/server">Run a desk</Link></li><li><Link href="/docs/client">Client</Link></li><li><Link href="/docs/agent">Agent tools</Link></li><li><Link href="/docs/security">How money is protected</Link></li></ul></div>
             <div><h5>Try</h5><ul><li><a href="/demo/wallet">Cash out to a bank</a></li><li><a href="#agent">Agent playground</a></li><li><a href="/rob">Rob the desk</a></li><li><a href="/desk/practice">Operator desk</a></li><li><a href={`${usdcDesk}/demo/cctp`}>USDC desk</a></li></ul></div>
-            <div><h5>Project</h5><ul><li><a href={repo}>GitHub</a></li><li><a href={npm}>npm</a></li><li><a href="/.well-known/stellar.toml">stellar.toml</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div>
+            <div><h5>Project</h5><ul><li><a href="https://youtu.be/CukU5P07oZg">Demo video</a></li><li><a href={repo}>GitHub</a></li><li><a href={npm}>npm</a></li><li><a href="/.well-known/stellar.toml">stellar.toml</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div>
           </div>
           <div className="base"><span>Apache-2.0 · Stellar testnet · not audited</span><a href={npm}>kassa-kit</a></div>
         </div>
