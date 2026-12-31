@@ -66,6 +66,8 @@ Fewer working anchors means fewer places where a Stellar dollar becomes money pe
 | **Simulated** | The bank, M-Pesa, account names and identity checks. A business connects its own bank with [one file and a test command](https://kassa.iamalikex.tech/docs/real-business#2-connect-the-bank) |
 | **Not there yet** | Mainnet, an audit, a real bank partner ([full list](#what-is-real-simulated-or-unfinished)) |
 
+**The keys shown on [/rob](https://kassa.iamalikex.tech/rob) are published on purpose.** They belong to practice vaults on testnet, made to be attacked, and hold no real money. No secret key is in this repository or its history.
+
 **Reviewing with an AI?** [AGENTS.md](AGENTS.md) has the commands, [llms-full.txt](https://kassa.iamalikex.tech/llms-full.txt) has every docs page as text, and `npm run proof` checks the claims. Built during Stellar Hacks: Full Orbit, first commit 20 Dec 2026.
 
 ## Why I built it
