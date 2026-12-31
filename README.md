@@ -176,6 +176,16 @@ The people below are examples; the gaps are real.
 - **What Kassa does.** It answers Anchor Platform's own Platform API, and SDF's reference business server runs on it unchanged ([the run](deployments/ap-switch.json)), and it passes [86/86 of SDF's anchor tests](deployments/official-suite.txt). It is one Node process and a SQLite file, and it adds what 2026 asks for: a capped vault, a price guard, fee-free cash-out, passkey sign-in, CCTP and agents with limits.
 - **Who is affected.** Of 13 live anchors whose stellar.toml we read, 9 use Anchor Platform-style paths, one of them SDF's own test anchor ([anchor-probe.json](deployments/anchor-probe.json)). That is consistent with Anchor Platform, not proof of it. SDF's [Anchor Platform docs](https://developers.stellar.org/docs/platforms/anchor-platform) still present it as the way to build a ramp, with no deprecation notice (checked 26 Dec 2026).
 
+## Feedback from outside
+
+> "Explaining every attack in plain words is a really good idea."
+>
+> [@chainsmt7](https://x.com/chainsmt7), also building for Full Orbit, quoted with permission
+
+They read [the rob page](https://kassa.iamalikex.tech/rob) and told us that "desk's books balanced" was unclear. We added a line saying what it means the same day ([the change](https://github.com/Alike001/kassa/commit/1d493bc)).
+
+**Tried it too?** Tell us what confused you in [an issue](https://github.com/Alike001/kassa/issues) or [under this post](https://x.com/IamAlikeX/status/2138207901541859833).
+
 ## Features: problem, fix, proof
 
 | Feature | Problem | What Kassa does | Proof |
@@ -216,7 +226,7 @@ It also uses passkeys and OpenZeppelin smart accounts, for sign-in with a finger
 | --- | --- | --- |
 | **Working product** (30): does it build, run and do what the README says? | `npm install && npm start` with no settings; `npm run proof` checks the main claims from a clone; three live desks | [How to run](#how-to-run) |
 | **Innovation** (25): new for Stellar, or a real twist? | An anchor whose money rules live in a contract, so a stolen server key cannot empty it; a hybrid ML-DSA-65 + Ed25519 admin; an agent limit enforced by the chain; a public robbery page with the real key | [/rob](https://kassa.iamalikex.tech/rob), [`contracts/`](contracts/) |
-| **Market fit** (25): who is it for, would they use it? | Anchors that must replace the deprecated Anchor Platform (9 of 13 live anchors we read look like it), fintechs paying out to banks, and wallet and agent developers who want cash-out | [The evidence](#the-evidence), [Who it's for](#who-its-for) |
+| **Market fit** (25): who is it for, would they use it? | Anchors that must replace the deprecated Anchor Platform (9 of 13 live anchors we read look like it), fintechs paying out to banks, and wallet and agent developers who want cash-out | [The evidence](#the-evidence), [Feedback](#feedback-from-outside), [Who it's for](#who-its-for) |
 | **Code quality** (20): would another developer trust it and build on it? | Small contracts (280 and 147 lines), one engine, 95 + 21 tests, SDF's 86-test suite, a typed npm package, CI on every push | [Code map](#code-map) |
 | "Contract IDs or a few transaction hashes" | 3 desks, 11 contracts, 24 transactions, all checked by `npm run proof` | [On-chain references](#on-chain-references-stellar-testnet) |
 | "If something is unfinished or mocked, say so" | One table, below | [Real, simulated or unfinished](#what-is-real-simulated-or-unfinished) |
